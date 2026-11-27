@@ -1,7 +1,7 @@
 // How a day adds up (R-20: the day's points are the sum of each step's points after its dare),
 // what a double pays on the 0-to-100 scale, and the simulated field's day, so the scorecard can
 // say "better than N in 100 today". The steps and their order are src/lib/run.ts.
-// STAND-IN (G-05 ruling 6) and rulings 9 to 14 in tasks/G-06-home.md. Pure and seeded.
+// STAND-IN (G-05 ruling 6) and rulings 8 to 19 in tasks/G-06-home.md. Pure and seeded.
 import { config } from '../config';
 import { crowdFor } from '../crowd';
 import { dgauss } from '../dmath';
@@ -77,7 +77,7 @@ export const abandonedStep = (): StepResult => ({ hands: 0, hunch: 0, abandoned:
 /** Does this step offer double or bank (V2)? */
 export const doubles = (step: StepId, p = screens().dares): boolean => p.doubleOn.includes(step);
 
-/** What "right" means for a double on this step (ruling 11). facts: only the one the step needs. */
+/** What "right" means on this step (ruling 11): pass the base always, and the step's own fact. */
 export function rightFor(step: StepId, facts: { exact?: boolean; twin?: boolean; perfect?: boolean; base?: number }, p = screens().dares): boolean {
   const kind = p.right[step];
   if (!kind) throw new Error(`rightFor: ${step} has no double`);
@@ -89,13 +89,12 @@ export function rightFor(step: StepId, facts: { exact?: boolean; twin?: boolean;
 }
 
 /**
- * Double or bank on the 0-to-100 scale (ruling 11). The base already says how right you were, so
- * banking keeps it whole. Doubling is the signed rule (dare.ts doubleOrBank): 2 x base if right,
- * - base if wrong.
+ * Double or bank on the 0-to-100 scale: the signed rule, whole (dare.ts doubleOrBank; ruling 11
+ * as revised after review). Bank: the base if right, 0 if wrong. Double: 2 x base if right,
+ * - base if wrong. What "right" means is rightFor.
  */
 export function dared(base: number, right: boolean, choice: DareChoice): number {
-  const b = whole(base, 'dared');
-  return choice === 'bank' ? b : doubleOrBank(right, b, 'double');
+  return doubleOrBank(right, whole(base, 'dared'), choice);
 }
 
 export interface DayScore {
@@ -174,7 +173,8 @@ export function fieldDay(card: number): FieldDay {
   const jump = takeoffs.map((t, i) => jumpScore(t, takeoffs.filter((_, j) => j !== i)));
   const hides = values(F.hideSeek.hides);
   const seeks = values(F.hideSeek.seeks);
-  const hideseek = hides.map((h, i) => hideSeekPoints(hideScore(h, seeks), seekScore(seeks[i], hides)));
+  const rest = <T>(xs: T[], i: number) => xs.filter((_, j) => j !== i);
+  const hideseek = hides.map((h, i) => hideSeekPoints(hideScore(h, rest(seeks, i)), seekScore(seeks[i], rest(hides, i))));
   const pf = pairField(card);
   const pair = pf.ms.map((ms, i) => pairPickScore(ms !== null, ms ?? 0, pf.ms.filter((_, j) => j !== i)));
   const sortKeys = crowd.players.map((p) => rankKey('sort', p.results.sort));
@@ -194,9 +194,15 @@ export function fieldDay(card: number): FieldDay {
     read = Array.from({ length: n }, () => Math.round(adjustScore(shift, -shift + Math.round(S.adjustSd * dgauss(rng)))));
   }
 
+  const paidHands = { count, repeat, jump, pair, sort };
+  const handsOf = Array.from({ length: n }, (_, i) => Object.values(paidHands).reduce((t, xs) => t + xs[i], 0));
+  // Find yourself, like with like: a simulated player's truth is the share of the field their
+  // Hands beats today; their guess is that truth plus the pride (or modesty) the old crowd
+  // model gave them, its guess minus its own truth.
+  const truthNow = sharesWithin(handsOf.map((h) => [-h]));
   const guesses = values(F.find.guesses);
   const truths = values(F.find.truths);
-  const find = guesses.map((g, i) => Math.round(findYourself(g, truths[i]).hunch));
+  const find = truthNow.map((t, i) => Math.round(findYourself(Math.min(100, Math.max(0, Math.round(t) + guesses[i] - truths[i])), Math.round(t)).hunch));
 
   const paid: Record<StepId, number[]> = { stop, count, repeat, jump, hideseek, pair, sort, read, find };
   const sum = (bucket: 'hands' | 'hunch') => Array.from({ length: n }, (_, i) => STEPS.reduce((t, s) => t + (BUCKET[s] === bucket ? paid[s][i] : 0), 0));

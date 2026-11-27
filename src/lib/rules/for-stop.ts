@@ -1,6 +1,6 @@
 // Stop on the open track, scored "most to least", 0 to 100 (R-19), and the free peek (R-21).
-// STAND-IN (G-05 ruling 6): the rules session has these uncommitted in ../daily-game-rules
-// (dare.ts, fields.ts). The names and meanings here match theirs, so merging is a swap of
+// STAND-IN (G-05 ruling 6): the rules session has these on its own branch (g02b-rules, 1996e59:
+// dare.ts, fields.ts), not merged here. The names and meanings here match theirs, so merging is a swap of
 // imports. The signed 1-to-5 price (openStopPrice) is untouched and stays for the probes.
 import { config } from '../config';
 import { stream } from '../rng';
@@ -53,7 +53,7 @@ export function openStopScore(pos: number, field: number[], p = rules().dareStop
   const mine = business(nearCount(pos, sorted, w), pos, w);
   let s = 0;
   for (const x of field) {
-    const youNear = Math.abs(x - pos) <= w + EDGE ? 1 : 0;
+    const youNear = pos >= x - w - EDGE && pos <= x + w + EDGE ? 1 : 0; // the same cut as nearCount
     const theirs = business(nearCount(x, sorted, w) - 1 + youNear, x, w);
     if (theirs > mine) s += 1;
     else if (theirs === mine) s += 0.5;

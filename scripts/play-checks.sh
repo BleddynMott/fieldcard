@@ -9,7 +9,7 @@ port="${PLAY_PORT:-$((5200 + RANDOM % 600))}"
 log="$(mktemp -t fieldcard-vite)"
 VITE_PREVIEW=1 npx vite --port "$port" --strictPort >"$log" 2>&1 &
 server=$!
-trap 'kill $server 2>/dev/null' EXIT
+trap 'kill $server 2>/dev/null; rm -f "$log"' EXIT
 for _ in $(seq 1 60); do curl -s -o /dev/null "http://localhost:$port/" && break; sleep 0.25; done
 if ! curl -s -o /dev/null "http://localhost:$port/"; then cat "$log"; echo "play-checks: FAIL the server did not start" >&2; exit 1; fi
 if [ "$#" -gt 0 ]; then files=(); for n in "$@"; do files+=("tests/browser/$n.play.mjs"); done

@@ -27,8 +27,10 @@
     return out;
   });
   const seatX = (c: number) => (c < 0 ? xs[0] - 27 : c >= xs.length ? xs[xs.length - 1] + 27 : xs[c]);
-  const up = (i: number, c: number) => c >= 0 && c < xs.length && (i < (counts[c] ?? 0) || (you.includes(c) && i === (counts[c] ?? 0)));
-  const mine = (i: number, c: number) => you.includes(c) && i === (counts[c] ?? 0);
+  // a column you stand on keeps its last row for your card, so yours always shows
+  const n = (c: number) => (you.includes(c) ? Math.min(counts[c] ?? 0, rows - 1) : (counts[c] ?? 0));
+  const up = (i: number, c: number) => c >= 0 && c < xs.length && (i < n(c) || (you.includes(c) && i === n(c)));
+  const mine = (i: number, c: number) => you.includes(c) && i === n(c);
 </script>
 
 {#if floor}<path d="M0 {y0 - 50} H390 V720 H0Z" style="fill:var(--house-floor)" />{/if}

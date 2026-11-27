@@ -1,6 +1,6 @@
 // Pair as one pick (R-22): one shape is lit and you tap its twin; then the four's picks, and keep
-// or switch (R-7). STAND-IN (G-05 ruling 6): pairPickScore matches the rules session's uncommitted
-// function; pairPickCard is the smallest version (no trap-day decoy: nothing feeds it yet).
+// or switch (R-7). STAND-IN (G-05 ruling 6): pairPickScore matches the rules session's
+// function (g02b-rules, not merged here); pairPickCard is the smallest version (no trap-day decoy: nothing feeds it yet).
 import { config, pairParams } from '../config';
 import { crowdFor } from '../crowd';
 import { generatePair, type Shape } from '../events/pair';
