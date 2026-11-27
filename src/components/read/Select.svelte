@@ -88,10 +88,8 @@
       <rect x="0" y={t.y} width="390" height={t.h} opacity=".55" style="fill:var(--dark)" />
     {/if}
     {#if picked === t.id}
-      <Mark n={done ? 2 : 0}>
-        <rect x="0" y={t.y} width="390" height={t.h} opacity=".1" class="screen" style="fill:var(--you)" />
-        <rect x="9" y={t.y + 7} width="372" height={t.h - 14} rx="12" fill="none" class="pick" data-picked={t.id} />
-      </Mark>
+      <rect x="0" y={t.y} width="390" height={t.h} opacity=".1" class="screen" style="fill:var(--you)" />
+      <rect x="9" y={t.y + 7} width="372" height={t.h - 14} rx="12" fill="none" class="pick" data-picked={t.id} />
     {/if}
     {#if done && t.id === sel.real}
       <rect x="4" y={t.y + 2} width="382" height={t.h - 4} rx="15" fill="none" stroke-width="8" opacity=".5" filter="url(#fc-blur6)" style="stroke:var(--truth)" />
@@ -121,6 +119,10 @@
 </Stage>
 
 <style>
+  .hit:focus-visible rect {
+    stroke: var(--you);
+    stroke-width: var(--line-ring);
+  }
   .pick {
     stroke: var(--you);
     stroke-width: var(--line-ring);

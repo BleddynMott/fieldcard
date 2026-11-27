@@ -40,6 +40,9 @@
   let slide = $state(0);
   let dragging = $state(false);
   let out = $state<number | null>(null);
+  let seats = $state(0);
+  let finger: number | null = null; // the one pointer that holds the lamp
+  let grab = 0; // where on the lamp it was taken hold of
   let points = $state(0);
   const done = $derived(out !== null);
   const kx = $derived(195 + slide * gear);
@@ -47,7 +50,6 @@
   // where you left the crowd, as a line over the true one
   const saidYs = $derived(out === null ? null : shiftCols(pileHeights(setup.pile, rows), out).map((h) => heightY(frame, h / rows)));
   const saidAt = $derived(saidYs ? saidYs.indexOf(Math.max(...saidYs)) : 0);
-  const seats = $derived(Math.abs(out ?? 0));
 
   function set(n: number) {
     if (done) return;
@@ -60,14 +62,18 @@
     return new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM()!.inverse()).x;
   }
   function down(e: PointerEvent) {
-    if (done) return;
+    if (done || finger !== null) return;
+    finger = e.pointerId;
+    grab = stageX(e) - kx;
     dragging = true;
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
   }
   function move(e: PointerEvent) {
-    if (dragging) set((stageX(e) - 195) / gear);
+    if (dragging && e.pointerId === finger) set((stageX(e) - grab - 195) / gear);
   }
-  function up() {
+  function up(e: PointerEvent) {
+    if (e.pointerId !== finger) return;
+    finger = null;
     dragging = false;
   }
   function keys(e: KeyboardEvent) {
@@ -89,6 +95,7 @@
     onstart();
     const r = scoreAdjust(shift, slide);
     points = onfinish(r.score, { form: 'adjust', shift, slide });
+    seats = r.seats;
     out = r.out;
   }
 </script>
@@ -158,6 +165,10 @@
 </Stage>
 
 <style>
+  .grab:focus-visible {
+    stroke: var(--you);
+    stroke-width: var(--line-ring);
+  }
   .said {
     stroke: var(--you);
     stroke-width: var(--line-mark);

@@ -1,7 +1,7 @@
 // G-14: the graph read's own functions (src/lib/rules/for-read.ts, src/components/read/geometry.ts),
 // by hand and over 60 cards. The signed rules they call are tested in tests/read.test.ts.
 import { describe, expect, it } from 'vitest';
-import { binXs, frameOf, heightY, linePath, notchCols, toRule } from '../src/components/read/geometry';
+import { areaPath, binXs, frameOf, heightY, linePath, notchCols, toRule } from '../src/components/read/geometry';
 import { factLine } from '../src/components/read/words';
 import { overlap } from '../src/lib/reads';
 import { values } from '../src/lib/rules/field';
@@ -129,6 +129,7 @@ describe("the stroke's screen-to-rule units (ruling 94)", () => {
   });
   it('the line runs through a point over each column and out to both sides', () => {
     expect(linePath([10, 20, 30], [1, 2, 3])).toBe('M-12.0 1.0 L10.0 1.0 Q10.0 1.0 15.0 1.5 Q20.0 2.0 25.0 2.5 L52.0 3.0');
+    expect(areaPath([10, 20, 30], [1, 2, 3], 0)).toBe('M-12.0 1.0 L10.0 1.0 Q10.0 1.0 15.0 1.5 Q20.0 2.0 25.0 2.5 L52.0 3.0 V0 H-12.0Z');
   });
 });
 
@@ -186,6 +187,7 @@ describe('the three scores are the signed rules', () => {
       expect(s.score).toBe(by.score);
       expect(s.badge).toBe(by.badge);
       expect(s.crowdScore).toBe(by.crowdScore);
+      expect(s.crowdPoints).toBe(Math.round(by.crowdScore!));
       expect(s.score).toBeGreaterThanOrEqual(0);
       expect(s.score).toBeLessThanOrEqual(100);
       expect(scoreDraw(card, stroke, real)).toEqual(s);
@@ -205,10 +207,10 @@ describe('the three scores are the signed rules', () => {
   });
   it('Adjust: sliding back by the shift is 100; each seat out costs a third', () => {
     expect(slideLimit()).toBe(rules().adjust.maxShift);
-    expect(scoreAdjust(2, -2)).toEqual({ out: 0, score: 100 });
+    expect(scoreAdjust(2, -2)).toEqual({ out: 0, seats: 0, score: 100 });
     expect(scoreAdjust(2, -1).out).toBe(1);
     expect(scoreAdjust(2, -1).score).toBeCloseTo(66.667, 2);
-    expect(scoreAdjust(-1, -2)).toEqual({ out: -3, score: 0 });
+    expect(scoreAdjust(-1, -2)).toEqual({ out: -3, seats: 3, score: 0 });
     expect(scoreAdjust(3, 3).score).toBe(0);
     expect(clampSlide(9)).toBe(3);
     expect(clampSlide(-9)).toBe(-3);

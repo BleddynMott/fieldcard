@@ -39,7 +39,7 @@ export function readSetup(card: number): ReadSetup | null {
   return { form, pile };
 }
 
-/** The rule's side for a tier, and back (ruling 92: left is upstairs). */
+/** The rule's side for a tier (ruling 92: left is upstairs). */
 export const sideOf = (t: Tier): 'left' | 'right' => (t === 'up' ? 'left' : 'right');
 
 // ---- the house is the graph -------------------------------------------------------------------
@@ -86,7 +86,8 @@ const unit = (x: number) => Math.min(1, Math.max(0, x));
 export const binOf = (x: number, bins = rules().draw.bins): number => Math.min(bins - 1, Math.max(0, Math.floor(unit(x) * bins)));
 
 /** The finger moved from `from` to `to` (rule units; from is null where it first touched): every
- *  column it passed over takes the line's height there, replacing what was drawn (ruling 93). */
+ *  column it passed over takes the line's height there; coming back over a column replaces it
+ *  (ruling 93). */
 export function paintLine(line: Line, from: StrokePoint | null, to: StrokePoint): Line {
   const out = line.slice();
   const bins = out.length;
@@ -129,6 +130,7 @@ export interface DrawScore {
   average: number[] | null; // everyone's average drawing
   score: number;
   crowdScore: number | null; // what everyone's average drawing scores
+  crowdPoints: number | null; // the same as whole points, for the reveal's line
   badge: boolean;
 }
 
@@ -137,7 +139,8 @@ export function scoreDraw(card: number, stroke: StrokePoint[], real: number[]): 
   const mine = strokeToBins(stroke, real.length);
   if (!mine) return null;
   const everyone = drawField(card);
-  return { mine, average: averageDrawing(everyone), ...drawResult(mine, real, everyone) };
+  const r = drawResult(mine, real, everyone);
+  return { mine, average: averageDrawing(everyone), ...r, crowdPoints: r.crowdScore === null ? null : Math.round(r.crowdScore) };
 }
 
 // ---- Select -------------------------------------------------------------------------------------
@@ -153,7 +156,8 @@ export function scoreSelect(real: Tier, picked: Tier): { right: boolean; score: 
 export const slideLimit = (): number => rules().adjust.maxShift;
 export const clampSlide = (n: number): number => Math.min(slideLimit(), Math.max(-slideLimit(), Math.round(n)));
 
-/** Adjust's score, and how many seats out of place you left the crowd (signed: right is positive). */
-export function scoreAdjust(shift: number, slide: number): { out: number; score: number } {
-  return { out: shift + slide, score: adjustScore(shift, slide) };
+/** Adjust's score, and how far out of place you left the crowd: `out` signed (right is positive),
+ *  `seats` how many. */
+export function scoreAdjust(shift: number, slide: number): { out: number; seats: number; score: number } {
+  return { out: shift + slide, seats: Math.abs(shift + slide), score: adjustScore(shift, slide) };
 }

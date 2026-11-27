@@ -35,6 +35,7 @@
   let res = $state<DrawScore | null>(null);
   let points = $state(0);
   let prev: StrokePoint | null = null;
+  let finger: number | null = null; // the one pointer that is drawing
 
   const stroke = $derived(strokeOf(line));
   const drawn = $derived(drawnHeights(stroke, bins));
@@ -52,22 +53,27 @@
   }
   function paint(e: PointerEvent) {
     const to = at(e);
-    line = paintLine(line.length ? line : emptyLine(bins), prev, to);
+    line = paintLine(line, prev, to);
     prev = to;
     tip = binOf(to.x, bins);
   }
   function down(e: PointerEvent) {
-    if (res) return;
+    if (res || finger !== null) return;
     onstart();
+    finger = e.pointerId;
     dragging = true;
     prev = null;
+    // a new stroke is a new line, so a stray touch is never scored with the last one (ruling 93)
+    line = emptyLine(bins);
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
     paint(e);
   }
   function move(e: PointerEvent) {
-    if (dragging && !res) paint(e);
+    if (dragging && !res && e.pointerId === finger) paint(e);
   }
-  function up() {
+  function up(e: PointerEvent) {
+    if (e.pointerId !== finger) return;
+    finger = null;
     dragging = false;
     prev = null;
   }
@@ -85,7 +91,7 @@
   <Tag label="STOP" gel="var(--stop)" />
   {#if res}
     <Title lines={[factLine(setup.pile)]} />
-    {#if res.crowdScore !== null}<text x="24" y="116" class="t-body sub crowd">Everyone’s guess matched {Math.round(res.crowdScore)}.</text>{/if}
+    {#if res.crowdPoints !== null}<text x="24" y="116" class="t-body sub crowd">Everyone’s guess matched {res.crowdPoints}.</text>{/if}
   {:else}
     <Title lines={['Draw the crowd.']} sub="Where did everyone stop?" />
   {/if}

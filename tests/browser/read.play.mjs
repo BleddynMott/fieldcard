@@ -56,6 +56,10 @@ try {
     for (const [x, y] of hills[card]) pts.push(await b.stagePoint(x, y));
     await b.drag(pts);
     expect((await disabled()) === 'false', 'Done to come on once a line is drawn');
+    await b.tapStage(60, 560); // a stray touch starts a new line: it is not scored with the last one
+    expect((await disabled()) === 'true', 'a stray touch to clear the line, so it is never scored with it');
+    await b.drag(pts);
+    expect((await disabled()) === 'false', 'Done to come on again once the line is redrawn');
     expect(await b.eval('!!document.querySelector("[data-line=you]")'), 'your line to be drawn');
     await b.press('done');
     const { points, play } = await stored();
@@ -94,15 +98,16 @@ try {
     }
   }
 
-  // ---- Adjust: slide the lamp by drag, Done; once into place and once a seat past it ----
+  // ---- Adjust: slide the lamp by drag, Done; once into place and once two seats past it ----
   {
     const card = 45;
     const shift = R.adjustShift(card);
     for (const slide of [-shift, Math.max(-3, Math.min(3, -shift - Math.sign(shift) * 2))]) {
       await open(card, 'adjust');
-      const from = await b.stagePoint(195, 582);
-      const mid = await b.stagePoint(195 + slide * 22, 580);
-      const to = await b.stagePoint(195 + slide * 45, 582);
+      // taken hold of off its middle: the lamp must not jump, only follow
+      const from = await b.stagePoint(195 + 20, 582);
+      const mid = await b.stagePoint(195 + 20 + slide * 22, 580);
+      const to = await b.stagePoint(195 + 20 + slide * 45, 582);
       await b.drag([from, mid, to]);
       expect((await b.eval('document.querySelector("[data-knob]").getAttribute("aria-valuenow")')) === String(slide), `the lamp to stand at ${slide}`);
       await b.press('done');
