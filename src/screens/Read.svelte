@@ -7,7 +7,8 @@
   import Adjust from '../components/read/Adjust.svelte';
   import Draw from '../components/read/Draw.svelte';
   import Select from '../components/read/Select.svelte';
-  import Button from '../components/stage/Button.svelte';
+  import NextButton from '../components/stage/NextButton.svelte';
+  import Score from '../components/stage/Score.svelte';
   import Stage from '../components/stage/Stage.svelte';
   import Tag from '../components/stage/Tag.svelte';
   import Title from '../components/stage/Title.svelte';
@@ -17,10 +18,11 @@
   let { card, onstart, onresult, onnext }: { card: number; results: Partial<Record<StepId, StepResult>>; onstart: () => void; onresult: (r: StepResult) => void; onnext: () => void } = $props();
 
   const setup = $derived(readSetup(card));
-  let started = false;
+  let started = $state(false);
   let stored = $state<StepResult | null>(null);
 
-  /** Play begins at the first touch (ruling 96). */
+  /** Play begins when the day's puzzle is shown (Select, Adjust) or at the first touch (Draw):
+   *  G-17 ruling 122. Each form calls this; it fires once. */
   function start() {
     if (started) return;
     started = true;
@@ -47,7 +49,9 @@
   <Stage label="The graph read: no crowd today">
     <Tag label="STOP" gel="var(--stop)" />
     <Title lines={['No crowd yet.']} sub="Nothing to read today." />
-    <Button y={630} label="Next" onclick={none} id="next" />
+    <!-- nothing to read pays nothing; Next where every reveal has it (ruling 123) -->
+    <Score value={0} caption="OF 100 · NO CROWD TODAY" sim={false} />
+    <NextButton onclick={none} />
   </Stage>
 {:else if setup.form === 'draw'}
   <Draw {card} {setup} onstart={start} onfinish={finish} {onnext} />
@@ -56,4 +60,4 @@
 {:else}
   <Adjust {card} {setup} onstart={start} onfinish={finish} {onnext} />
 {/if}
-<output hidden data-read={setup?.form ?? 'none'} data-state={stored ? 'reveal' : 'play'} data-points={stored ? stored.hunch : ''} data-play={stored ? JSON.stringify(stored.play) : ''}></output>
+<output hidden data-read={setup?.form ?? 'none'} data-started={started} data-state={stored ? 'reveal' : 'play'} data-points={stored ? stored.hunch : ''} data-play={stored ? JSON.stringify(stored.play) : ''}></output>

@@ -3,8 +3,9 @@
 ## Restart point (update after every step)
 
 - **Done:** the eleven merged worktrees and their branches are removed; `g02b-rules` (`1996e59`, R-19 to R-23) is merged into `g02-card` and the stand-ins for Stop, Pair and Repeat now are the signed rules.
-- **Next:** the consistency pass (spec 2); the graph read on the open track (spec 3); the lever's stake drawn as options for him (spec 4); then his look on a phone.
-- **Rulings:** from 120, at the bottom.
+- **Done, on the builder's branch `worktree-agent-a8d33f91e59dff445`, not merged:** the consistency pass (spec 2), rulings 122 to 130 on all nine steps; the table (named check 3) is in the Log; rulings 140 to 149 are the builder's.
+- **Next:** merge that branch if he agrees; the shared `Button`'s focus ring (see "For the shared pieces"); the lever's stake drawn as options for him (spec 4); then his look on a phone.
+- **Rulings:** from 120, at the bottom; 140 to 149 are the consistency pass's own.
 
 Size: project, and why: it merges scoring rules and changes which field the graph read is about. The interview is his reply of 27 Nov, after the run's summary (`tasks/G-16-scorecard.md`): "go and merge rules and clean worktrees, if it makes sense to do that first adn then me to check it?" That grants the merge of `g02b-rules` into `g02-card` and the removal of the worktrees, and takes my recommendations for the rest: ruling 11 stands, a consistency pass, the read on the open track, and options drawn for the lever.
 
@@ -41,6 +42,60 @@ User can now: play the card on the rules session's real rules, with the worktree
   - Not used yet from the merge: Count's look at five (R-23: `countLooks`, `lookFor`, `lookLine`), which has no screen; `doubleOn(card)`, which drops Count's lever on look days; Pair's trap-day decoy (nothing feeds it yesterday's wrong picks).
   - Checks: `ci-checks`: see the next entry · `design-check: pass` · `play-checks: 13 passed` · 345 unit tests.
 
+- 27 Nov. **The consistency pass (spec 2), rulings 122 to 130 applied to all nine steps** by a builder in its own worktree. Rulings 140 to 149 are the builder's, where 122 to 130 did not settle something. Scoring is untouched: no rule file changed, and every play test still recomputes the stored result in Node.
+  - **Two small pieces now carry the lever on all four steps,** so the four cannot drift again: `src/components/lever/Ask.svelte` (the shared `Lever`, the step's tag, "Sure of 50?" and its sub line) and `src/components/lever/Paid.svelte` (the shared `Score` with `lose` for a lost double, `leverCaption` as the caption, and the Hunch line). They compose the shared pieces and change none (ruling 141).
+  - **122, how a step starts.** Sort has a Ready state: the closed curtain, no pool, `onstart()` and the clock on the tap. Repeat's instruction is now the title's sub line ("Watch the lamps." / "Then press them back."), as on Count and Pair. The graph read's Select and Adjust call `onstart()` when shown; Draw still at the first touch. Stop, Long jump, Hide and Seek and Find yourself already matched.
+  - **123, Next.** Find yourself: `NextButton` and `Score` back at their own places (were y 614 and 660). Repeat's end: the shared `Score` at the left with "OF 100" and the shared `NextButton` at the right (was one full-width button at y 636); the flap number stays as the picture, and the dot-matrix line under it now shows on the bank screen only, since `Score` says it at the end. Hide and Seek's reveal: the big left number is what the step paid, through `Score`; the two halves are two small lines over it; Next is the shared one (was a 144-wide button at y 634); the two small lamps and the right-hand number are gone, because the caption now says the same thing (ruling 142). The graph read's no-crowd screen: `Score` 0 and the shared `NextButton` (ruling 143).
+  - **124, after the lever.** Count, Pair, Sort and Hide and Seek draw `Paid`: no plus sign (Count had "+122"), `--lose` for a lost double, `leverCaption` and nothing else (gone: "RIGHT · BANKED", "DOUBLED · OF 200", "POINTS · UNDER HALF", "POINTS · 42 IS UNDER 50"). The Hunch line is the same piece on Count and Pair; Pair's sub line no longer says "Kept: Hunch +2." (ruling 148).
+  - **125, the lever.** All four draw `Ask`. Gone: "Sure about 14?", "Beat half the crowd?" (twice, at two sizes), Hide and Seek's own sub line.
+  - **126, title sizes.** Every `size="l"` is gone (Count ready, play and reveal; Repeat watch and turn; Long jump's start; Hide; Seek). Every `s` that fits at `m` is `m` (Count's keep or switch, Pair's reveal, Sort's reveal, Select's reveal). Sort's "Smallest to largest." would end at x 375 at `m`, so it is two lines at `m`. One `s` is left: Select's "Which crowd is real?" (ruling 144).
+  - **127, focus.** White on Repeat's lamps, Select's crowds, Adjust's lamp, Pair's cut-outs, the dial, Hide and Seek's pieces and follow spot (were cream), Count's rail (was cream) and Sort's pool under a keyboard (was the yellow edge; the pool under a finger keeps it). Long jump's call is now inside its tap target, so it has a focus mark at all (ruling 147). **Not done, because it is a shared piece:** the shared `Button`'s focus ring is `--sign` (dark ink) in `src/stage.css`; ruling 127 says shared pieces too. See "For the shared pieces" below.
+  - **128.** Every reveal says SIMULATED CROWD through `Score` (read off each page, table below); Repeat's bank screen keeps its line.
+  - **129.** Count's reveal follows the lever after `--dur-step` (was `--dur-reveal`). Hide and Seek's timer is now cleared if the screen goes.
+  - **130.** Long jump draws no crowd card on "Tap to start": 0 before the tap, 55 once the light runs, on card 43.
+  - **Also:** the notice reads "You left Stop, Count and Repeat before it finished" (`src/lib/run.ts`, with its test). All eleven play tests and the table script load the rules through one `rulesServer()` in `tests/browser/same.mjs` (a temporary `cacheDir` outside the tree, `server: { watch: null }`), so none writes `node_modules/.vite`.
+- 27 Nov. **Named check 3: the table, read off the running screens** by `tests/browser/settle.table.mjs` (it plays every step in headless Chrome at 390 by 720 and reads positions, text, classes and computed paint from the page; `BASE=http://localhost:5331 node tests/browser/settle.table.mjs`). Places are in the drawing's own units.
+
+  | step | how it starts | Next | lever: title / sub | title size: play · lever · reveal | focus mark |
+  |---|---|---|---|---|---|
+  | Stop | "Tap to start", a tap anywhere | (206, 604), score (28, 652) | none | m · none · m | white |
+  | Count | Ready (45, 630) under "They cross once." | (206, 604), score (28, 652) | "Sure of 50?" / "Right is a score of 50 or more." | m · m · m | white |
+  | Repeat | Ready (45, 630) under "Then press them back." | (206, 604), score (28, 652) | none | m · none · m | white |
+  | Long jump | "Tap to start", a tap anywhere; 0 crowd cards before it | (206, 604), score (28, 652) | none | m · none · m | white |
+  | Hide and Seek | shown at once, started when shown | (206, 604), score (28, 652) | "Sure of 50?" / "Right is a score of 50 or more." | m · m · m | white |
+  | Pair | Ready (45, 630) under "One shadow is lit. Tap its twin." | (206, 604), score (28, 652) | "Sure of 50?" / "Right is a score of 50 or more." | m · m · m | white |
+  | Sort | Ready (45, 630) under "Drag the pools into order."; 0 pools before it | (206, 604), score (28, 652) | "Sure of 50?" / "Right is a score of 50 or more." | m · m · m | white |
+  | The graph read | shown at once; Select and Adjust started when shown, Draw at the first touch | (206, 604), score (28, 652) | none | Draw m, Select **s**, Adjust m · none · m | white (Select, Adjust) |
+  | Find yourself | shown at once, started at the first touch | (206, 604), score (28, 652) | none | m · none · m | white |
+
+  The reveal's big number, its paint and its caption (every caption ends "· SIMULATED CROWD"; the lever's word "Bank" stands at (103, 608) on all four):
+
+  | step | banked, right | banked, under 50 | doubled, right | doubled, lost |
+  |---|---|---|---|---|
+  | Count | 94 yellow "94 BANKED" + "KEEP OR SWITCH · HUNCH +2" | 0 yellow "9 · UNDER 50" + "KEEP OR SWITCH · HUNCH −1" | 122 yellow "61 DOUBLED" | −9 `--lose` "9 · DOUBLE LOST" + "KEEP OR SWITCH · HUNCH −1" |
+  | Hide and Seek | 56 yellow "56 BANKED" (halves 96, 16) | 0 yellow "42 · UNDER 50" (83, 0) | 116 yellow "58 DOUBLED" (95, 20) | −42 `--lose` "42 · DOUBLE LOST" (84, 0) |
+  | Pair | 100 yellow "100 BANKED" + "KEEP OR SWITCH · HUNCH +2" | 0 yellow "0 · UNDER 50" | 200 yellow "100 DOUBLED" | −39 `--lose` "39 · DOUBLE LOST" + "KEEP OR SWITCH · HUNCH +2" (the twin, found slowly); 0 `--lose` "0 · DOUBLE LOST" + "KEEP OR SWITCH · HUNCH −1" (a wrong shape) |
+  | Sort | 100 yellow "100 BANKED" | 0 yellow "0 · UNDER 50" | 200 yellow "100 DOUBLED" | −5 `--lose` "5 · DOUBLE LOST" |
+
+  Steps with no lever: Stop 70 "OF 100"; Repeat 9 "OF 100" banked and 0 "OF 100" missed; Long jump 12 "OF 100"; Draw 78 "IN 100 MATCHED"; Select 0 "OF 100 · ALL OR NONE"; Adjust 33 "OF 100 · BY SEATS OUT"; Find yourself −9 "TOO PROUD". All yellow, all through `Score`.
+
+  **Every cell in a column is the same, except these, each by a ruling:**
+  - *How it starts:* three ways, as ruling 122 sets them (Ready for a clock or a one-time show; "Tap to start" where the gesture is a tap anywhere; shown at once where there is no clock).
+  - *Title size:* Select's play title is `s` (ruling 144). No `l` anywhere.
+  - *Focus:* Draw has no control of its own that takes focus (the seats are a drawing pad; its one button is the shared one). **The shared `Button`'s focus ring reads `--sign`, not white, on every screen** (not mine to change; below).
+  - *The big number:* Find yourself's is a minus number in yellow: its scores run −100 to 0, it has no lever, and ruling 124 keeps `--lose` for a lost double. Captions on steps with no lever say what each number is in that step's own words, since `leverCaption` is the lever's.
+  - Not rendered: the graph read's no-crowd screen. No card has an empty field under the simulated crowd, so `readSetup` never returns null; its change was type-checked only.
+- 27 Nov. **Named check 4: looked at, at 390 by 720** (PNGs from `settle.table.mjs` with `SHOTS=`, and six states beside their mock-ups with `shot.mjs`: t6, t7, t15b, m1, t12, t13a). What I saw:
+  - *The lever* (Count, Pair, Sort, Hide and Seek): one picture on all four but for the tag and the stage light; "Sure of 50?" on one line at `m` with its sub line; nothing else moved against t6.
+  - *Count's reveal:* "94" with "94 BANKED · SIMULATED CROWD" and the Hunch line under it in the dimmer yellow; a lost double is "−9" in the loss paint with a true minus. Against t7 the number has no plus sign and the caption carries the base.
+  - *Hide and Seek's reveal:* the two halves are two small lines ("96 IN 100 MISSED YOU", "16 IN 100 YOU FOUND") over the big "56" and its caption; Next at the right. Against t15b the halves are small and the paid number is big, which is ruling 123 and 124 overruling the picked page. My first layout put the halves side by side and they ran into each other; they are stacked now.
+  - *Repeat's end:* the flap number in its window, the two sentences, the house, then "9" at the left with "OF 100 · SIMULATED CROWD" and Next at the right. The number shows twice (flap and score), as the brief allowed.
+  - *Find yourself's reveal:* Next and the score 10 units higher than m1; they clear "Each card is someone's guess." by 26.
+  - *Sort:* Ready on the closed curtain with SMALL and LARGE and no pool; then five pools and Done. The title is two lines at `m`. On the reveal the yellow sub line sits close under the second title line (10 units), tighter than at `s`; readable, not touching.
+  - *Long jump's start:* the dark runway, your lamp at the back, no teal card; cards beside the runway once the light runs.
+  - *Focus:* a white ring on Count's lamp, Repeat's lamp and the dial; a white dashed ring on a cut-out; a white frame on a Select crowd with the picked crowd's frame still yellow; a white edge on a Sort pool.
+- 27 Nov. **Named check 2: the play tests.** `tests/browser/same.mjs` holds what every test now checks the same way: `readyInPlace` (the shared Button at (45, 630), "Ready", one sub line), `revealInPlace` (Next at (206, 604), `Score` at (28, 652), SIMULATED CROWD, no plus sign, no `l` title), `leverAsks` (title, sub, size, place), `paidSays` (the number, the paint, `leverCaption` recomputed in Node by the caller, the Hunch line's exact words), `revealAfterStep` (the screen's own timer is read: `--dur-step`, never `--dur-reveal`) and `focusIsWhite`. New: Sort opens on Ready with no pool, and its stored time runs from Ready (the test waits 1.5 s on Ready first); Select and Adjust are started when shown and Draw is not until touched; Count has a fifth play (banked under 50); Long jump has no crowd card before the tap; Sort's edge is yellow under a finger and white under a key.
+
 ## Rulings
 
 Mine, under K03. Numbering runs on from the run (1 to 118).
@@ -57,3 +112,21 @@ Mine, under K03. Numbering runs on from the run (1 to 118).
 129. **The reveal follows the lever after `--dur-step`** on all four steps.
 130. **Long jump shows the crowd's take-off cards only once the light is running,** not on its start state, so nothing of the day shows before `onstart()`.
 131. **The graph read stays on plain Stop's notch for now; his to rule.** My recommendation in the run's summary was to move it to the open track. On building it I saw that Stop's own reveal already shows that exact crowd at step 1, so the read at step 8 would be a memory test of a picture the player has seen. Three ways: it stays as it is (a Stop nobody played today); it moves to the open track (already revealed); or it reads a game whose crowd is never drawn in full, such as how far everyone got in Repeat. I recommend the third.
+
+140. **A lost double is drawn in the loss paint even when it lost nothing.** A wrong tap on Pair doubled reads "0" in `--lose` over "0 · DOUBLE LOST". The paint follows the caption (`choice` is double and it was not right), the same test on all four steps, instead of "the number is below 0", which Count and Pair used and Sort and Hide and Seek did not.
+141. **The lever's two states are two small pieces of their own,** `src/components/lever/Ask.svelte` and `Paid.svelte`, used by all four steps. They only put shared pieces together (`Lever`, `Tag`, `Title`, `Score`) and call `leverCaption`. They are not in `src/components/stage/` because I may not change that folder; they belong there.
+142. **Hide and Seek's reveal shows the halves as two small lines over the score,** and drops the two small lamps and the right-hand number. With the paid number big at the left and `leverCaption` under it ("42 · DOUBLE LOST"), the lamps said the same thing a third time. The picked page (15b) has the halves big; rulings 123 and 124 overrule it here.
+143. **The graph read with no crowd pays 0 and says so through `Score`: "OF 100 · NO CROWD TODAY", without SIMULATED CROWD,** because there is no crowd to simulate. It cannot be reached today (every card has a field), so it was not looked at.
+144. **"Fits at m" means the line ends by x 366,** the left margin (24) mirrored. Two titles did not: Sort's "Smallest to largest." (375) is now two lines at `m`; Select's "Which crowd is real?" (378) stays one line at `s`, because the bulb bar sits 28 units under it and there is no room for a second line. It is the only `s` on the card.
+145. **The words on the new start states:** Repeat "Watch the lamps." with "Then press them back." under it; Sort "Smallest / to largest." with "Drag the pools into order." The sub line stays up while you sort, as Pair's does while you look.
+146. **Sort hands the keyboard to the first pool when Ready is pressed.** Ready is removed once pressed, and without this a keyboard's next Tab landed on Done, past the pools.
+147. **Long jump's "Tap to start" is inside its tap target,** as Stop's is, so the shared rule that turns a focused control's words white applies to it. It had no focus mark before.
+148. **Keep or switch's Hunch is said in one place.** Pair's sub line no longer says "Kept: Hunch +2."; a Hunch of 0 is not said at all (ruling 124: "where it is not 0").
+149. **Two files for the checks:** `tests/browser/same.mjs` (the shared assertions and the one rules server) and `tests/browser/settle.table.mjs` (named check 3; it reports and asserts nothing, so `play-checks` does not run it). The graph read's hidden `output` gained `data-started` so a test can see when `onstart()` fired.
+
+### For the shared pieces (not changed; his or the next task's)
+
+- `src/stage.css`: `.btn:focus-visible .btn-face > rect:first-child { stroke: var(--sign) }`. Ruling 127 wants `--white`. Read off the page: the shared Button's focus ring is `--sign` on every screen.
+- `src/components/stage/`: `Ask.svelte` and `Paid.svelte` (ruling 141) belong here.
+- `Title.svelte` puts a sub line 24 units under a second title line whatever the sub's size; at `subTone="you"` (19 units tall) that is tight (Sort's reveal).
+- Not in rulings 122 to 130, left as they are: the main button of a play state sits at y 620 (Draw), 628 (Adjust), 630 (Count, Pair, Sort), 632 (Hide, Seek), 634 (Find yourself), 636 (Select); two-button rows at 606 (Stop's peek, Count's keep or switch), 630 (Pair) and 636 (Repeat).

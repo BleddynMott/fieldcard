@@ -5,6 +5,8 @@
   // Every score comes from src/lib/rules/for-count.ts, which calls the rules; this file draws.
   import ArcRail from '../components/count/ArcRail.svelte';
   import Figure from '../components/count/Figure.svelte';
+  import Ask from '../components/lever/Ask.svelte';
+  import Paid from '../components/lever/Paid.svelte';
   import Apron from '../components/stage/Apron.svelte';
   import Beam from '../components/stage/Beam.svelte';
   import Boards from '../components/stage/Boards.svelte';
@@ -13,10 +15,8 @@
   import FlapNumber from '../components/stage/FlapNumber.svelte';
   import Heads from '../components/stage/Heads.svelte';
   import House from '../components/stage/House.svelte';
-  import Lever from '../components/stage/Lever.svelte';
   import NextButton from '../components/stage/NextButton.svelte';
   import Rail from '../components/stage/Rail.svelte';
-  import Score from '../components/stage/Score.svelte';
   import Shade from '../components/stage/Shade.svelte';
   import Stage from '../components/stage/Stage.svelte';
   import Tag from '../components/stage/Tag.svelte';
@@ -91,7 +91,7 @@
     outcome = countOutcome(card, n, meet, choice);
     onresult(outcome.result);
     // the lever is seen to land before the lights change
-    timers.push(setTimeout(() => (phase = 'reveal'), tokenMs('--dur-reveal')));
+    timers.push(setTimeout(() => (phase = 'reveal'), tokenMs('--dur-step')));
   }
 
   $effect(() => () => {
@@ -117,12 +117,6 @@
     if (crowd === blind) return off === 0 ? `You and the crowd said ${f}.` : `You and the crowd said ${f}: ${how}.`;
     return `${f === blind ? `You kept ${f}` : `You switched to ${f}`}. The crowd was ${how}.`;
   });
-  // what the lever paid, as the rules returned it: banked and right is your score, banked and
-  // wrong is 0, doubled and right is twice it, doubled and wrong is minus it (the loss colour)
-  const lost = $derived(!!outcome && outcome.points < 0);
-  const paid = $derived(!outcome ? '' : outcome.points < 0 ? `−${-outcome.points}` : outcome.play.choice === 'double' && outcome.points > 0 ? `+${outcome.points}` : `${outcome.points}`);
-  const caption = $derived(!outcome ? '' : `${outcome.right ? 'RIGHT' : 'WRONG'} · ${outcome.play.choice === 'bank' ? 'BANKED' : 'DOUBLED'}`);
-  const hunchLine = $derived(!outcome || outcome.hunch === 0 ? '' : `KEEP OR SWITCH · HUNCH ${outcome.hunch > 0 ? '+' : '−'}${Math.abs(outcome.hunch)}`);
 </script>
 
 {#if phase === 'ready' || phase === 'watch' || phase === 'answer'}
@@ -144,9 +138,9 @@
       <Curtains w={40} y2={front} />
       <Tag label="COUNT" {gel} />
       {#if phase === 'ready'}
-        <Title lines={['Count the', 'lit ones.']} sub="They cross once." size="l" />
+        <Title lines={['Count the', 'lit ones.']} sub="They cross once." />
       {:else}
-        <Title lines={['How many?']} size="l" />
+        <Title lines={['How many?']} />
       {/if}
       <Apron y={front} sill />
       <ArcRail value={n} max={day.max} active={phase !== 'ready'} onchange={(v) => (n = v)} />
@@ -165,7 +159,7 @@
     <g data-count data-state={phase} data-value={n} data-crowd={day.crowd}>
       <Wash {gel} />
       <Tag label="COUNT" {gel} />
-      <Title lines={[`The crowd says ${day.crowd}.`]} sub={`You said ${n}.`} subTone="you" size="s" />
+      <Title lines={[`The crowd says ${day.crowd}.`]} sub={`You said ${n}.`} subTone="you" />
       <TopStage />
       <Rail y={192} numbers={meetNumbers} you={n} crowd={day.crowd} />
       <House counts={meetHill} seed={181} />
@@ -176,40 +170,22 @@
 {:else if phase === 'dare'}
   <Stage label="Count: double or bank">
     <g data-count data-state={phase} data-value={mine.final} data-crowd={day.crowd}>
-      <Lever {gel} onchoose={choose} seed={182} />
-      <Tag label="COUNT" {gel} />
-      <Title lines={[`Sure about ${mine.final}?`]} sub="Right is closer than half the crowd." />
+      <Ask tag="COUNT" {gel} onchoose={choose} />
     </g>
   </Stage>
 {:else if outcome}
   <Stage label="Count: the reveal">
-    <g data-count data-state={phase} data-value={outcome.play.final} data-crowd={day.crowd} data-points={outcome.points} data-right={outcome.right} data-lost={lost} data-hunch={outcome.hunch} data-result={JSON.stringify(outcome.result)}>
+    <g data-count data-state={phase} data-value={outcome.play.final} data-crowd={day.crowd} data-points={outcome.points} data-base={outcome.base} data-right={outcome.right} data-hunch={outcome.hunch} data-result={JSON.stringify(outcome.result)}>
       <Wash {gel} />
       <Tag label="COUNT" {gel} />
-      <Title lines={[`It was ${outcome.play.truth}.`]} sub={fact} size="l" />
+      <Title lines={[`It was ${outcome.play.truth}.`]} sub={fact} />
       <TopStage />
       <Rail y={192} {numbers} you={outcome.play.final} crowd={day.crowd} truth={outcome.play.truth} />
       <House counts={crowdHill} you={yourColumn >= 0 ? [yourColumn] : []} seed={181} />
       {#if truthColumn >= 0}<Beam x={CX[truthColumn]} y1={204} truth />{/if}
       <Shade y={560} />
-      {#if lost}
-        <text x="28" y="652" class="t-dots dots-score lost" filter="url(#fc-blur6)" opacity=".8" data-score={paid}>{paid}</text>
-        <text x="28" y="652" class="t-dots dots-score lost">{paid}</text>
-        <text x="30" y="682" class="t-dots dots-xs cap" style="fill:var(--amber)">{caption} · SIMULATED CROWD</text>
-      {:else}
-        <Score value={paid} {caption} />
-      {/if}
-      {#if hunchLine}<text x="30" y="702" class="t-dots dots-xs cap hunch" data-hunch-line>{hunchLine}</text>{/if}
+      <Paid paid={outcome.result.hands} base={outcome.base} right={outcome.right} choice={outcome.play.choice} hunch={outcome.result.hunch} />
       <NextButton onclick={onnext} />
     </g>
   </Stage>
 {/if}
-
-<style>
-  .lost {
-    fill: var(--lose);
-  }
-  .hunch {
-    fill: var(--you-dim);
-  }
-</style>

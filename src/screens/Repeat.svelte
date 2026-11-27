@@ -12,6 +12,8 @@
   import Heads from '../components/stage/Heads.svelte';
   import House from '../components/stage/House.svelte';
   import Lens from '../components/stage/Lens.svelte';
+  import NextButton from '../components/stage/NextButton.svelte';
+  import Score from '../components/stage/Score.svelte';
   import Shade from '../components/stage/Shade.svelte';
   import Stage from '../components/stage/Stage.svelte';
   import Tag from '../components/stage/Tag.svelte';
@@ -220,9 +222,8 @@
       <FlapNumber cx={195} y={148} {value} w={f.w} h={148} gap={f.gap} window />
       <ellipse cx="195" cy="330" rx="150" ry="16" opacity=".3" filter="url(#fc-blur6)" style="fill:var(--you)" />
 
-      <Dots x={195} y={344} text="OF 100 · SIMULATED CROWD" />
-
       {#if offer}
+        <Dots x={195} y={344} text="OF 100 · SIMULATED CROWD" />
         <Title lines={['Bank or go on?']} />
         <text x="195" y="372" class="t-body say cream mid">Round {offer.nextRound} makes it {offer.next}.</text>
         <text x="195" y="398" class="t-body line crowd mid">{offer.inTen === 0 ? 'Fewer than 1' : offer.inTen} in 10 cleared it.</text>
@@ -230,7 +231,7 @@
         <Shade y={560} />
         <text x="195" y="618" class="t-body note mid">Miss a round and the {offer.hold} is gone.</text>
         <TwoButtons y={636} a={`Bank ${offer.hold}`} b="Go on" ona={bank} onb={goOn} />
-      {:else if end}
+      {:else if end && stored}
         <Title lines={end.outcome === 'failed' ? ['Missed.'] : end.outcome === 'banked' ? ['Banked.'] : ['Every round', 'cleared.']} />
         <text x="195" y="372" class="t-body say cream mid" class:lost={end.lost > 0}>
           {end.outcome === 'failed' ? (end.lost > 0 ? `The ${end.lost} is gone.` : 'A miss pays nothing.') : `You beat ${end.points} in 100.`}
@@ -240,7 +241,9 @@
         </text>
         <House counts={end.counts} you={end.you} xs={CX10} rows={4} y0={466} dy={40} seed={172} rise />
         <Shade y={560} />
-        <Button y={636} label="Next" onclick={next} id="next" />
+        <!-- what the step paid at the left, Next at the right, as on every reveal (ruling 123) -->
+        <Score value={stored.hands} caption="OF 100" />
+        <NextButton onclick={next} />
       {/if}
     {:else}
       <rect width="390" height="720" style="fill:var(--stage-dark)" />
@@ -270,11 +273,11 @@
       <Tag label="REPEAT" {gel} />
 
       {#if phase === 'ready'}
-        <Title lines={['Watch the lamps.', 'Press them back.']} />
+        <Title lines={['Watch the lamps.']} sub="Then press them back." />
         <Shade y={560} />
         <Button y={630} label="Ready" onclick={begin} id="ready" />
       {:else}
-        <Title lines={[phase === 'watch' ? 'Watch.' : 'Your turn.']} size="l" />
+        <Title lines={[phase === 'watch' ? 'Watch.' : 'Your turn.']} />
         {#each lamps as l (l.cell)}
           <g
             class="hit"
@@ -311,9 +314,9 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  /* a keyboard's place on the wall: your ring round the lamp */
+  /* a keyboard's place on the wall: a white ring round the lamp (ruling 127) */
   .hit:focus-visible circle {
-    stroke: var(--you);
+    stroke: var(--white);
     stroke-width: var(--line-truth);
   }
   /* what a miss cost, with its number */

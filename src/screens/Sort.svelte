@@ -1,8 +1,11 @@
 <script lang="ts">
-  // Sort (picked screen 12): five pools of light on a closed grey curtain. Drag them into order,
+  // Sort (picked screen 12): five pools of light on a closed grey curtain. Ready brings the pools
+  // up and starts the clock (G-17 ruling 122). Drag them into order,
   // smallest to largest, and press Done; then double or bank on the shared lever (picked screen
   // 6); then the reveal on the same curtain. Every number comes from src/lib/rules/ (G-13).
-  import { onMount } from 'svelte';
+  import { tick } from 'svelte';
+  import Ask from '../components/lever/Ask.svelte';
+  import Paid from '../components/lever/Paid.svelte';
   import Cards from '../components/sort/Cards.svelte';
   import Drape from '../components/sort/Drape.svelte';
   import Front from '../components/sort/Front.svelte';
@@ -10,9 +13,7 @@
   import Button from '../components/stage/Button.svelte';
   import Dots from '../components/stage/Dots.svelte';
   import Heads from '../components/stage/Heads.svelte';
-  import Lever from '../components/stage/Lever.svelte';
   import NextButton from '../components/stage/NextButton.svelte';
-  import Score from '../components/stage/Score.svelte';
   import Shade from '../components/stage/Shade.svelte';
   import Stage from '../components/stage/Stage.svelte';
   import Tag from '../components/stage/Tag.svelte';
@@ -41,8 +42,8 @@
   const c = $derived(generateSort(card));
   const shapes = $derived(c.blobs.map((b) => ({ d: blobPath(b), r: blobRadius(b) * 50 * K })));
 
-  type Phase = 'play' | 'dare' | 'reveal';
-  let phase = $state('play' as Phase);
+  type Phase = 'ready' | 'play' | 'dare' | 'reveal';
+  let phase = $state('ready' as Phase);
   let order: number[] = $state([]); // your order, smallest first, as indexes into the blobs
   let drag = $state(null as { id: number; pointer: number; off: number; x: number } | null);
   let focused = $state(null as number | null);
@@ -55,12 +56,16 @@
   let right = $state(false); // what the rules said: did you beat half the crowd?
   let timer: ReturnType<typeof setTimeout> | undefined;
 
-  onMount(() => {
+  function ready() {
+    if (phase !== 'ready') return;
     onstart(); // the step counts as started before a pool is shown, so a reload buys no second look
     order = c.start.slice();
     started = performance.now();
-    return () => clearTimeout(timer);
-  });
+    phase = 'play';
+    // Ready is gone once pressed: hand the keyboard to the first pool, as Stop hands it to its tap
+    void tick().then(() => root?.querySelector<SVGGElement>('[data-pool]')?.focus({ preventScroll: true }));
+  }
+  $effect(() => () => clearTimeout(timer));
 
   const stageX = (e: PointerEvent) => new DOMPoint(e.clientX, e.clientY).matrixTransform(root!.ownerSVGElement!.getScreenCTM()!.inverse()).x;
 
@@ -134,24 +139,18 @@
   const perfect = $derived(perfectShare(field));
   const wrong = $derived(mine ? outOfPlace(mine.order) : []);
   const places = $derived(mine ? truePlaces(mine.order) : []);
-  const points = $derived(stored ? stored.hands : 0);
-  // a double that was wrong is a loss, drawn with its number; a bank that was wrong pays nothing
-  const lost = $derived(choice === 'double' && !right);
-  const caption = $derived(lost ? 'POINTS · DOUBLE LOST' : !right ? 'POINTS · UNDER HALF' : choice === 'bank' ? 'POINTS · BANKED' : 'POINTS · DOUBLED');
   const said = $derived(mine ? `${mine.pairsOut === 0 ? 'All in order.' : `${mine.pairsOut} ${mine.pairsOut === 1 ? 'pair' : 'pairs'} out.`} You beat ${base} in 100.` : '');
 </script>
 
 {#if phase === 'dare'}
   <Stage label="Sort: double or bank">
     <g data-sort="dare">
-      <Lever gel={GEL} onchoose={choose} seed={SEED} />
-      <Tag label="SORT" gel={GEL} />
-      <Title lines={['Beat half the crowd?']} size="s" />
+      <Ask tag="SORT" gel={GEL} onchoose={choose} />
     </g>
   </Stage>
-{:else if phase === 'reveal' && mine && stored}
+{:else if phase === 'reveal' && mine && stored && choice}
   <Stage label="Sort: how it came out">
-    <g data-sort="reveal" data-result={JSON.stringify(stored)} data-perfect={perfect}>
+    <g data-sort="reveal" data-result={JSON.stringify(stored)} data-perfect={perfect} data-base={base} data-right={right}>
       <Drape gel={GEL} hem={HEM} />
       {#each mine.order as id, at (id)}
         <g transform="translate({XS[at]} {Y0})" class="screen lamp-on">
@@ -171,24 +170,17 @@
       <Dots x={XS[4]} y={Y0 + 86} text="LARGE" size="s" paint="var(--pool-label)" />
       <Front hem={HEM} />
       <Tag label="SORT" gel={GEL} />
-      <Title lines={perfect === 0 ? ['Nobody got', 'it perfect.'] : [`${perfect} in 100`, 'got it perfect.']} sub={said} subTone="you" size="s" />
+      <Title lines={perfect === 0 ? ['Nobody got', 'it perfect.'] : [`${perfect} in 100`, 'got it perfect.']} sub={said} subTone="you" />
       <Heads rows={ROWS} rim="var(--pool-label)" seed={SEED} />
       <Cards row={ROWS[0]} up={cardsUp(perfect, ROWS[0][2])} seed={SEED} />
       <Shade y={590} />
-      {#if lost}
-        <!-- a loss is never yellow: the shared Score piece is, so this one is drawn here -->
-        <text x="28" y="652" class="t-dots dots-score" filter="url(#fc-blur6)" opacity=".8" style="fill:var(--lose)" data-score={points}>{points < 0 ? `−${-points}` : points}</text>
-        <text x="28" y="652" class="t-dots dots-score" style="fill:var(--lose)">{points < 0 ? `−${-points}` : points}</text>
-        <text x="30" y="682" class="t-dots dots-xs cap" style="fill:var(--amber)">{caption} · SIMULATED CROWD</text>
-      {:else}
-        <Score value={points} {caption} />
-      {/if}
+      <Paid paid={stored.hands} {base} {right} {choice} />
       <NextButton onclick={onnext} />
     </g>
   </Stage>
 {:else}
   <Stage label="Sort: drag the pools into order, smallest to largest">
-    <g bind:this={root} data-sort="play">
+    <g bind:this={root} data-sort={phase}>
       <Drape gel={GEL} hem={HEM} />
       {#each c.start as id, k (id)}
         {@const at = order.indexOf(id)}
@@ -217,21 +209,25 @@
           </g>
         {/if}
       {/each}
-      <!-- the one you hold has a yellow edge -->
+      <!-- the one you hold has a yellow edge; a keyboard's place is a white one (ruling 127) -->
       {#if held !== null && order.includes(held)}
-        <g style:transform="translate({xOf(held)}px, {yOf(held)}px)" class:slide={drag?.id !== held} pointer-events="none" data-held>
+        <g style:transform="translate({xOf(held)}px, {yOf(held)}px)" class:slide={drag?.id !== held} class:focus={drag?.id !== held} pointer-events="none" data-held={drag?.id === held ? 'hand' : 'focus'}>
           <path d={shapes[held].d} transform="scale({K * 1.1}) translate(-50 -50)" fill="none" opacity=".5" filter="url(#fc-blur6)" class="edge glow" />
-          <path d={shapes[held].d} transform="scale({K * 1.1}) translate(-50 -50)" fill="none" class="edge" />
+          <path d={shapes[held].d} transform="scale({K * 1.1}) translate(-50 -50)" fill="none" class="edge" data-edge />
         </g>
       {/if}
       <Dots x={XS[0]} y={Y0 + 86} text="SMALL" size="s" paint="var(--pool-label)" />
       <Dots x={XS[4]} y={Y0 + 86} text="LARGE" size="s" paint="var(--pool-label)" />
       <Front hem={HEM} />
       <Tag label="SORT" gel={GEL} />
-      <Title lines={['Smallest to largest.']} size="s" />
+      <Title lines={['Smallest', 'to largest.']} sub="Drag the pools into order." />
       <Heads rows={ROWS} rim="var(--pool-label)" seed={SEED} />
       <Shade y={590} />
-      <Button y={630} label="Done" onclick={done} id="done" />
+      {#if phase === 'ready'}
+        <Button y={630} label="Ready" onclick={ready} id="ready" />
+      {:else}
+        <Button y={630} label="Done" onclick={done} id="done" />
+      {/if}
     </g>
   </Stage>
 {/if}
@@ -245,5 +241,8 @@
   }
   .edge.glow {
     stroke-width: calc(var(--line-mark) * 3.2);
+  }
+  .focus .edge {
+    stroke: var(--white);
   }
 </style>

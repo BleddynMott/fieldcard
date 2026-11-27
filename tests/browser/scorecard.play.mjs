@@ -4,11 +4,11 @@
 // Share and checks the text copied, and the text shown when copying fails, against shareText.
 // Then a varied day, stored on the device as a finished card, is opened the way a returning
 // player opens it: the lamps' states, the minus signs and the personality line.
-import { createServer } from 'vite';
+import { rulesServer } from './same.mjs';
 import { expect, launch } from './cdp.mjs';
 
 const BASE = process.env.BASE;
-const vite = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'silent' });
+const vite = await rulesServer('scorecard');
 const b = await launch();
 try {
   const { dayRecord, stepResult, abandonedStep, STEPS } = await vite.ssrLoadModule('/src/lib/rules/for-day.ts');

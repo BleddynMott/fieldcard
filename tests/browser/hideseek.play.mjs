@@ -2,16 +2,16 @@
 // bank that pays nothing, a double that loses and a double that comes off. The stored result is then worked out again here
 // in Node, from the rules' own functions and the stored `play` record, and must be the same: the
 // screen did not compute the score. The rules are loaded through Vite (they are TypeScript).
-import { createServer } from 'vite';
 import { expect, launch } from './cdp.mjs';
+import { focusIsWhite, leverAsks, paidSays, revealAfterStep, rulesServer, watchTimers } from './same.mjs';
 
-const vite = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'silent' });
+const vite = await rulesServer('hideseek');
 const load = (p) => vite.ssrLoadModule(p);
 const { fieldsFor } = await load('/src/lib/rules/fields.ts');
 const { values } = await load('/src/lib/rules/field.ts');
 const { hideScore, seekScore, spotsFound } = await load('/src/lib/rules/hideseek.ts');
 const { hideSeekPoints } = await load('/src/lib/rules/for-events.ts');
-const { dared, rightFor, stepResult } = await load('/src/lib/rules/for-day.ts');
+const { dared, leverCaption, rightFor, stepResult } = await load('/src/lib/rules/for-day.ts');
 const { toStage, onPlayground } = await load('/src/components/hideseek/floor.ts');
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -43,6 +43,7 @@ async function play(b, card, kind, choice) {
   expect(await b.eval(sealed), 'nothing of the crowd on Hide');
   expect(words(await b.eval(svgText), 'HIDE') <= 20, 'Hide to keep to 20 words');
 
+  if (kind === 'best' && choice === 'bank') await focusIsWhite(b, 'Hide', `[data-btn=spot-${spot}]`, 'circle');
   // "Hide here" does nothing until a piece is picked
   await b.press('hide-here');
   expect(await b.eval('!!document.querySelector("[data-state=hide]")'), 'Hide to wait for a piece');
@@ -76,13 +77,15 @@ async function play(b, card, kind, choice) {
   await b.waitFor('document.querySelector("[data-state=dare]")', 3000, 'double or bank after Seek is locked');
   expect(await b.eval(sealed), 'nothing of the crowd on double or bank');
   expect(words(await b.eval(svgText), 'HIDE AND SEEK') <= 20, 'double or bank to keep to 20 words');
+  await leverAsks(b, 'Hide and Seek');
+  await watchTimers(b);
 
   await b.press(choice);
   await b.waitFor('document.querySelector("[data-state=reveal]")', 4000, 'the reveal after the lever');
-  const shown = await b.eval('(() => { const g = document.querySelector("[data-state=reveal]"); return { result: JSON.parse(g.dataset.result), points: Number(g.dataset.points), crowd: document.querySelectorAll("[data-crowd-card]").length, you: document.querySelectorAll("[data-you-card]").length, hide: document.querySelector("[data-hide]").dataset.hide, seek: document.querySelector("[data-seek]").dataset.seek, paid: document.querySelector("[data-paid]").dataset.paid }; })()');
+  await revealAfterStep(b, 'Hide and Seek');
+  const shown = await b.eval('(() => { const g = document.querySelector("[data-state=reveal]"); return { result: JSON.parse(g.dataset.result), points: Number(g.dataset.points), crowd: document.querySelectorAll("[data-crowd-card]").length, you: document.querySelectorAll("[data-you-card]").length, hide: document.querySelector("[data-hide]").dataset.hide, seek: document.querySelector("[data-seek]").dataset.seek }; })()');
   const text = await b.text();
   expect(words(await b.eval(svgText), 'HIDE AND SEEK') <= 25, 'the reveal to keep to 25 words');
-  expect(text.includes('SIMULATED CROWD'), 'the reveal to say SIMULATED CROWD');
   expect(text.includes('IN 100 MISSED YOU') && text.includes('IN 100 YOU FOUND'), 'both halves to have their captions');
   expect(shown.crowd > 0 && shown.you === 1, 'the crowd\'s cards and your one card to be up');
 
@@ -99,7 +102,12 @@ async function play(b, card, kind, choice) {
   const taken = rec.choice === 'double' ? 1 : 0;
   const expected = stepResult('hideseek', points, { dares: { taken, offered: 1, cameOff: taken && right ? 1 : 0 }, play: { spot: rec.spot, seek: rec.seek, hide: Math.round(hide), seekScore: Math.round(seek), choice: rec.choice } });
   expect(same(shown.result, expected), `the stored result to be the rules' own: stored ${JSON.stringify(shown.result)}, rules ${JSON.stringify(expected)}`);
-  expect(shown.points === points && Number(shown.paid) === points, 'the points shown to be the points stored');
+  expect(shown.points === points, 'the points on the page to be the points stored');
+  // the big left number is what the step paid into Hunch, through the shared Score; the two
+  // halves are the smaller numbers over it; the caption is the rules' leverCaption (ruling 124)
+  await paidSays(b, 'Hide and Seek', { paid: shown.result.hunch, caption: leverCaption(base, right, rec.choice), choice: rec.choice, right });
+  const sizes = await b.eval('["[data-hide]", "[data-seek]", "[data-score]"].map((s) => parseFloat(getComputedStyle(document.querySelector(s)).fontSize))');
+  expect(sizes[0] < sizes[2] && sizes[1] < sizes[2], `the two halves to be smaller than what the step paid, got ${sizes}`);
   expect(Number(shown.hide) === Math.round(hide) && Number(shown.seek) === Math.round(seek), 'the two halves shown to be the rules\' halves');
   expect(shown.result.hands === 0 && shown.result.hunch === points, 'Hide and Seek to pay into Hunch');
 

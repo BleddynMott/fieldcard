@@ -2,13 +2,14 @@
 // is on the runway, and a go where the player never taps (a no-jump). The stored result is
 // recomputed in Node from the play record with the rules' own functions, loaded from source, to
 // prove the screen did not compute the score.
-import { createServer } from 'vite';
 import { expect, launch } from './cdp.mjs';
+import { focusIsWhite, revealInPlace, rulesServer } from './same.mjs';
 
-const vite = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'silent' });
+const vite = await rulesServer('jump');
 const b = await launch();
 const state = () => b.eval('document.querySelector("[data-state]").dataset.state');
 const light = () => b.eval('Number(document.querySelector("[data-light]").dataset.light)');
+const crowdCards = () => b.eval('document.querySelectorAll("[data-crowd-card]").length');
 
 async function open(card) {
   await b.goto(`${process.env.BASE}/?card=${card}&at=jump`);
@@ -19,6 +20,9 @@ async function open(card) {
   expect(words.includes('Tap to start') && words.includes('LONG JUMP'), 'the first call to say Tap to start');
   await b.sleep(400);
   expect((await state()) === 'ready' && (await light()) === 100, 'the light not to start on its own');
+  // nothing of the day shows before the tap: the crowd's take-off cards come with the light (ruling 130)
+  expect((await crowdCards()) === 0, 'no crowd card on Tap to start, got ' + (await crowdCards()));
+  expect((await b.eval('document.querySelectorAll("svg.stage .title-l").length')) === 0, 'no title at the large size');
 }
 
 async function check(card, wantNoJump) {
@@ -36,9 +40,11 @@ async function check(card, wantNoJump) {
   expect(JSON.stringify(stored) === JSON.stringify(again), `card ${card}: the stored result to be the rules' own: ${JSON.stringify(stored)} against ${JSON.stringify(again)}`);
   expect(stored.hunch === 0 && stored.hands >= 0 && stored.hands <= 100, 'Long jump to pay Hands, 0 to 100');
   const words = await b.text();
-  expect(words.includes('SIMULATED CROWD') && words.includes('OF 100'), 'the reveal to say OF 100 and SIMULATED CROWD');
-  const shown = await b.eval('document.querySelector("[data-score]").dataset.score');
-  expect(Number(shown) === stored.hands, `the big number to be the stored score, got ${shown}`);
+  await b.waitFor('document.querySelector("[data-btn=next]")', 4000, 'Next');
+  const s = await revealInPlace(b, 'Long jump');
+  expect(s.caption === 'OF 100 · SIMULATED CROWD', 'the reveal to say OF 100 and SIMULATED CROWD');
+  expect(Number(s.number) === stored.hands, `the big number to be the stored score, got ${s.number}`);
+  expect((await crowdCards()) > 0, 'the crowd\'s cards to be up on the reveal');
   await b.press('next');
   await b.waitFor('document.querySelector("[data-screen]").dataset.screen === "hideseek"', 4000, 'the next step to open');
   return { stored, words };
@@ -54,6 +60,8 @@ try {
   await b.sleep(200);
   expect((await state()) === 'run', 'a double tap on the start not to spend the go');
   expect((await b.text()).includes('Tap to jump'), 'the call to say Tap to jump');
+  expect((await crowdCards()) > 0, 'the crowd\'s take-off cards to be up once the light is running');
+  await focusIsWhite(b, 'Long jump', '[data-btn=go]', 'text.call:not([filter])', 'fill');
   await b.waitFor('Number(document.querySelector("[data-light]").dataset.light) < 50', 6000, 'the light to pass 50');
   await b.tapStage(195, 400);
   await b.waitFor('document.querySelector("[data-state]").dataset.state === "reveal"', 2000, 'the reveal');
