@@ -72,9 +72,13 @@ export function lightAt(t: number, run: JumpRun): number {
   return 100 - (100 + run.overrun) * along;
 }
 
-/** A take-off at time t: how far behind the edge the light was (below 0: over it, a no-jump). */
+/** Where on the runway (100 at the back, 0 the edge) a take-off in the rule's units stands. */
+export const lightOf = (takeoff: number, p = screens().jump): number => (takeoff * 100) / p.span;
+
+/** A take-off at time t: how far behind the edge the light was, in the rule's units (the runway
+ *  is `span` of them; below 0: over the edge, a no-jump). */
 export function takeoffAt(t: number, run: JumpRun, p = screens().jump): number {
-  const x = lightAt(t, run);
+  const x = (lightAt(t, run) * p.span) / 100;
   const r = round(x, p.decimals);
   // over the edge stays over it: a hair past must not round back onto the line
   return x < 0 && !(r < 0) ? -1 / Math.pow(10, p.decimals) : r;

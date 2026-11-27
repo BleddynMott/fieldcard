@@ -14,7 +14,7 @@ const varied = (): Results => ({
   stop: stepResult('stop', 64),
   count: stepResult('count', -60, { dares: { taken: 1, offered: 1, cameOff: 0 } }),
   repeat: stepResult('repeat', 80, { dares: { taken: 1, offered: 1, cameOff: 1 } }),
-  jump: abandonedStep(),
+  jump: abandonedStep('jump'),
   hideseek: stepResult('hideseek', 120, { dares: { taken: 1, offered: 1, cameOff: 1 } }),
   pair: stepResult('pair', 160, { dares: { taken: 1, offered: 1, cameOff: 1 } }),
   sort: stepResult('sort', 70, { dares: { taken: 0, offered: 1, cameOff: 0 } }),

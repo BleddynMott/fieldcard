@@ -4,7 +4,7 @@ import raw from '../../../config/screens.json';
 
 export interface ScreenParams {
   peek: { minGroup: number; simShare: number };
-  jump: { runMsMonday: number; runMsStepPerDay: number; runMsFloor: number; runMsJitter: number; ease: number; overrun: number; decimals: number };
+  jump: { runMsMonday: number; runMsStepPerDay: number; runMsFloor: number; runMsJitter: number; ease: number; overrun: number; decimals: number; span: number };
   read: { forms: ReadForm[]; selectRight: number };
   sim: { selectRight: number; adjustSd: number; pairNear: number; dareMean: number; dareSd: number };
   dares: { doubleOn: string[]; right: Record<string, 'exact' | 'twin' | 'perfect' | 'half'>; halfAt: number };

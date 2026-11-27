@@ -72,7 +72,7 @@ try {
   await b.sleep(120);
   expect((await state()) === 'run', 'letting go of a long press on the start not to spend the go');
   const c = await check(46, true);
-  expect(c.stored.hands === 0 && c.stored.play.takeoff === -14, 'a no-jump to store 0 at the end of the overrun, got ' + JSON.stringify(c.stored));
+  expect(c.stored.hands === 0 && c.stored.play.takeoff === -4.2, 'a no-jump to store 0 at the end of the overrun, got ' + JSON.stringify(c.stored));
   expect(c.words.includes('Over the edge.') && c.words.includes('A no-jump scores nothing.'), 'the no-jump to be told plainly');
 
   expect(b.errors.length === 0, 'no page errors, got: ' + b.errors.join('; '));

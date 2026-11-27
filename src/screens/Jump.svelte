@@ -22,7 +22,7 @@
   import { values } from '../lib/rules/field';
   import { fieldsFor } from '../lib/rules/fields';
   import { stepResult, type StepId, type StepResult } from '../lib/rules/for-day';
-  import { jumpRun, jumpScore, lightAt, takeoffAt } from '../lib/rules/for-events';
+  import { jumpRun, jumpScore, lightAt, lightOf, takeoffAt } from '../lib/rules/for-events';
   import { JUMP_ARM_MS, jumpCrowd, jumpFact, type JumpFact } from '../lib/rules/for-jump';
 
   let { card, onstart, onresult, onnext }: { card: number; results: Partial<Record<StepId, StepResult>>; onstart: () => void; onresult: (r: StepResult) => void; onnext: () => void } = $props();
@@ -48,7 +48,7 @@
 
   const run = $derived(jumpRun(card));
   const field = $derived(values(fieldsFor(card).longJump.takeoffs));
-  const crowd = $derived(jumpCrowd(field));
+  const crowd = $derived(jumpCrowd(field.map((t) => Math.min(100, lightOf(t))))); // ranks along the runway
 
   // each teal card: where it stands. Half a rank on each side of the runway, outwards from the bulbs.
   const standing = $derived(
@@ -118,7 +118,7 @@
     try {
       onresult(r);
     } finally {
-      light = takeoff;
+      light = lightOf(takeoff);
       fact = jumpFact(takeoff, field);
       stored = r;
       phase = 'reveal';
