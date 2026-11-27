@@ -83,15 +83,31 @@ try {
   // a sheet that fails is a copy; a sheet the player closes says nothing, and clears "Copied"
   await b.goto(`${BASE}/?card=7&at=scorecard`);
   await onScorecard();
-  await b.eval('navigator.clipboard.writeText("old"); Object.defineProperty(navigator, "share", { value: () => Promise.reject(new DOMException("no", "NotAllowedError")), configurable: true }); true');
+  await b.eval('navigator.clipboard.writeText("old").then(() => true)');
+  expect((await b.eval('navigator.clipboard.readText()')) === 'old', 'the clipboard to start with something else');
+  await b.eval('Object.defineProperty(navigator, "share", { value: () => Promise.reject(new DOMException("no", "NotAllowedError")), configurable: true }); true');
   await b.press('share');
   await b.waitFor('document.querySelector("[data-btn=share]").getAttribute("aria-label") === "Copied"', 3000, 'a failed sheet to fall back to copying');
-  expect((await b.eval('navigator.clipboard.readText()')).startsWith('Fieldcard 7\n'), 'the fallback copy to be the share text');
+  const seven = shareText(dayRecord(7, Object.fromEntries(STEPS.map((s) => [s, stepResult(s, s === 'find' ? -10 : 50)]))), 7);
+  expect((await b.eval('navigator.clipboard.readText()')) === seven, 'the fallback copy to be the share text');
   await b.eval('Object.defineProperty(navigator, "share", { value: () => Promise.reject(new DOMException("closed", "AbortError")), configurable: true }); true');
   await b.press('share');
   await b.waitFor('document.querySelector("[data-btn=share]").getAttribute("aria-label") === "Share"', 1000, 'a closed sheet to leave the button saying Share');
   await b.sleep(300);
   expect((await q('[data-share-text]')) === null && (await q('[data-btn=share]', 'aria-label')) === 'Share', 'a closed sheet to say nothing');
+
+  // one press at a time: a second press while the sheet is open does not open another, or copy
+  await b.eval('window.fcSheets = 0; Object.defineProperty(navigator, "share", { value: () => { window.fcSheets++; return new Promise((res) => { window.fcClose = res; }); }, configurable: true }); true');
+  await b.press('share');
+  await b.press('share');
+  await b.sleep(200);
+  expect((await b.eval('window.fcSheets')) === 1, 'one sheet for two presses, got ' + (await b.eval('window.fcSheets')));
+  expect((await q('[data-btn=share]', 'aria-label')) === 'Share', 'nothing copied behind an open sheet');
+  await b.eval('window.fcClose(); true');
+  await b.sleep(100);
+  await b.press('share');
+  await b.waitFor('window.fcSheets === 2', 2000, 'Share to work again once the sheet has closed');
+  await b.eval('window.fcClose(); true');
 
   // 2. Play again (preview builds) goes back to Home
   await b.press('again');

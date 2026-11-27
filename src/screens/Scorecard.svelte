@@ -2,7 +2,7 @@
   // The scorecard (picked screen 21): the curtain is down. The lit sign holds the day's points,
   // one sentence says where that stands, and on the stage's edge is one footlight a game, in its
   // stage light, with what it paid. It reads the day's record, fixed when the card was finished,
-  // and never recomputes it (G-06 spec 4). Rulings 110 to 117 in tasks/G-16-scorecard.md.
+  // and never recomputes it (G-06 spec 4). Rulings 110 to 118 in tasks/G-16-scorecard.md.
   import Footlight from '../components/scorecard/Footlight.svelte';
   import Button from '../components/stage/Button.svelte';
   import Dots from '../components/stage/Dots.svelte';
@@ -28,6 +28,7 @@
   // works the text is shown, so it can be copied by hand (ruling 116).
   let said: '' | 'copied' | 'byhand' = $state('');
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let gone = false; // the screen has been left: start no timer
   let busy = false; // one press at a time: a second tap while the sheet is open does nothing
   const text = $derived(shareText(day, card));
   async function share() {
@@ -46,16 +47,20 @@
       }
       try {
         await navigator.clipboard.writeText(text);
+        if (gone) return;
         said = 'copied';
         timer = setTimeout(() => (said = ''), tokenMs('--copied-shows'));
       } catch {
-        said = 'byhand';
+        if (!gone) said = 'byhand';
       }
     } finally {
       busy = false;
     }
   }
-  $effect(() => () => clearTimeout(timer));
+  $effect(() => () => {
+    gone = true;
+    clearTimeout(timer);
+  });
   function againKey(e: KeyboardEvent) {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
@@ -111,7 +116,8 @@
 
   <Button y={648} label={said === 'copied' ? 'Copied' : 'Share'} onclick={share} id="share" />
 </Stage>
-{#if said === 'byhand'}<pre class="byhand" role="status" data-share-text>{text}</pre>{/if}
+<!-- always in the page, so a screen reader is told when the text arrives -->
+<div role="status">{#if said === 'byhand'}<pre class="byhand" data-share-text>{text}</pre>{/if}</div>
 
 <style>
   .amber {
