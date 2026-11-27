@@ -3,14 +3,21 @@
 // (for-events.ts) and the double is dared (for-day.ts). No existing rule's numbers change.
 import { crowdFor } from '../crowd';
 import type { SortResult } from '../events/sort';
+import type { DareChoice } from './dare';
+import type { Dares } from './for-day';
 
 /** The field for Sort: every simulated player's result on the same five pools. */
 export const sortField = (card: number): SortResult[] => crowdFor(card).players.map((p) => p.results.sort);
 
-/** How many in 100 of the field had nothing out of order, as a whole number. An empty field: 0. */
+/** How many in 100 of the field had nothing out of order, as a whole number. An empty field: 0.
+ *  0 only if nobody did and 100 only if everybody did. */
 export function perfectShare(field: SortResult[]): number {
   if (field.length === 0) return 0;
-  return Math.round((field.filter((r) => r.pairsOut === 0).length / field.length) * 100);
+  const n = field.filter((r) => r.pairsOut === 0).length;
+  if (n === 0) return 0;
+  if (n === field.length) return 100;
+  // never "nobody" when somebody did, never "everybody" when somebody did not
+  return Math.min(99, Math.max(1, Math.round((n / field.length) * 100)));
 }
 
 function checked(order: number[], who: string): number[] {
@@ -38,4 +45,11 @@ export function cardsUp(share: number, seats: number): number {
   if (share === 0) return 0;
   if (share === 100) return seats;
   return Math.min(seats - 1, Math.max(1, Math.round((share / 100) * seats)));
+}
+
+/** Sort's one dare, for the day's tally: offered once; taken if you doubled; it came off if you
+ *  doubled and were right. Banking is not a dare taken. */
+export function sortDares(choice: DareChoice, right: boolean): Dares {
+  const taken = choice === 'double' ? 1 : 0;
+  return { taken, offered: 1, cameOff: taken === 1 && right ? 1 : 0 };
 }

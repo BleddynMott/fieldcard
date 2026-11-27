@@ -9,7 +9,8 @@
 </script>
 
 <!-- the one who draws it sets the blend (screen) on the group it moves, so the light adds to the curtain -->
-<g>
+<!-- light takes no finger: the one who draws it gives the pool its own round place to press -->
+<g pointer-events="none">
   <path d="M-8 {-(y + 10)} L{(-r * 0.9).toFixed(1)} 0 H{(r * 0.9).toFixed(1)} L8 {-(y + 10)}Z" opacity=".34" filter="url(#fc-blur6)" style:fill={gel} />
   <path {d} transform="scale({k * 1.25}) translate(-50 -50)" opacity=".55" filter="url(#fc-blur6)" style:fill={gel} />
   <path {d} transform="scale({k}) translate(-50 -50)" opacity=".86" data-shape={k} style="fill:var(--pool)" />

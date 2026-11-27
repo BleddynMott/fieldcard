@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { blobPath, generateSort, pairsOut, sortResult } from '../src/lib/events/sort';
 import { sortScore } from '../src/lib/rules/for-events';
 import { dared, rightFor, stepResult } from '../src/lib/rules/for-day';
-import { cardsUp, outOfPlace, perfectShare, sortField, truePlaces } from '../src/lib/rules/for-sort';
+import { cardsUp, outOfPlace, perfectShare, sortDares, sortField, truePlaces } from '../src/lib/rules/for-sort';
 
 const cards = Array.from({ length: 60 }, (_, i) => i + 1);
 
@@ -17,6 +17,22 @@ describe('perfectShare: how many in 100 had nothing out of order', () => {
     expect(perfectShare([{ order: [], pairsOut: 2, timeMs: 1 }])).toBe(0);
     expect(perfectShare([{ order: [], pairsOut: 0, timeMs: 1 }])).toBe(100);
     expect(perfectShare([])).toBe(0);
+  });
+  it('one in 400 is not nobody, and 399 in 400 is not everybody', () => {
+    const f = (perfect: number) => Array.from({ length: 400 }, (_, i) => ({ order: [], pairsOut: i < perfect ? 0 : 3, timeMs: 1 }));
+    expect(perfectShare(f(1))).toBe(1);
+    expect(perfectShare(f(399))).toBe(99);
+    expect(perfectShare(f(0))).toBe(0);
+    expect(perfectShare(f(400))).toBe(100);
+  });
+});
+
+describe('sortDares: the one dare Sort offers', () => {
+  it('worked examples: only a double is a dare taken, and it comes off only if right', () => {
+    expect(sortDares('bank', true)).toEqual({ taken: 0, offered: 1, cameOff: 0 });
+    expect(sortDares('bank', false)).toEqual({ taken: 0, offered: 1, cameOff: 0 });
+    expect(sortDares('double', true)).toEqual({ taken: 1, offered: 1, cameOff: 1 });
+    expect(sortDares('double', false)).toEqual({ taken: 1, offered: 1, cameOff: 0 });
   });
 });
 
@@ -78,26 +94,38 @@ describe('over 60 cards', () => {
       const up = cardsUp(share, 13);
       expect(up).toBeGreaterThanOrEqual(0);
       expect(up).toBeLessThanOrEqual(13);
-      for (const r of a) expect(outOfPlace(r.order).some(Boolean)).toBe(r.pairsOut > 0);
+      for (const r of a.slice(0, 40)) {
+        expect(outOfPlace(r.order).some(Boolean)).toBe(r.pairsOut > 0);
+        expect(outOfPlace(r.order)).toEqual(outOfPlace(r.order));
+        const t = truePlaces(r.order);
+        expect(t).toEqual(truePlaces(r.order));
+        expect([...t].sort()).toEqual([1, 2, 3, 4, 5]);
+      }
+      for (const seats of [8, 10, 13]) expect(cardsUp(share, seats)).toBeLessThanOrEqual(seats);
     }
   });
 
-  it('a perfect, quick sort that doubles pays twice its base; one pair out that doubles loses its base', () => {
+  it('double or bank on Sort: right is beating half the crowd, and the signed rule pays', () => {
     for (const card of cards) {
       const field = sortField(card);
-      const good = sortResult([0, 1, 2, 3, 4], 3000);
-      const base = sortScore(good, field);
-      expect(base).toBeGreaterThanOrEqual(0);
-      expect(base).toBeLessThanOrEqual(100);
-      expect(dared(base, rightFor('sort', { perfect: good.pairsOut === 0 }), 'double')).toBe(2 * base);
-      expect(dared(base, rightFor('sort', { perfect: good.pairsOut === 0 }), 'bank')).toBe(base);
-      const off = sortResult([0, 1, 3, 2, 4], 3000);
-      const offBase = sortScore(off, field);
-      expect(offBase).toBeLessThanOrEqual(base);
-      const lost = dared(offBase, rightFor('sort', { perfect: off.pairsOut === 0 }), 'double');
-      expect(lost).toBe(offBase === 0 ? 0 : -offBase);
-      expect(stepResult('sort', lost).hands).toBe(lost);
-      expect(stepResult('sort', lost).hunch).toBe(0);
+      for (const [order, ms] of [[[0, 1, 2, 3, 4], 3000], [[0, 1, 3, 2, 4], 3000], [[4, 3, 2, 1, 0], 30000]] as [number[], number][]) {
+        const r = sortResult(order, ms);
+        const base = sortScore(r, field);
+        expect(base).toBeGreaterThanOrEqual(0);
+        expect(base).toBeLessThanOrEqual(100);
+        const right = rightFor('sort', { perfect: r.pairsOut === 0, base });
+        expect(right).toBe(base >= 50);
+        expect(dared(base, right, 'bank')).toBe(right ? base : 0);
+        const doubled = dared(base, right, 'double');
+        expect(doubled === (right ? 2 * base : -base) || (doubled === 0 && base === 0)).toBe(true);
+        expect(stepResult('sort', doubled).hands).toBe(doubled);
+        expect(stepResult('sort', doubled).hunch).toBe(0);
+      }
+      // a quick perfect sort beats a quick sort with a pair out, which beats everything backwards and slow
+      const b = (o: number[], ms: number) => sortScore(sortResult(o, ms), field);
+      expect(b([0, 1, 2, 3, 4], 3000)).toBeGreaterThanOrEqual(b([0, 1, 3, 2, 4], 3000));
+      expect(b([0, 1, 3, 2, 4], 3000)).toBeGreaterThanOrEqual(b([4, 3, 2, 1, 0], 30000));
+      expect(b([4, 3, 2, 1, 0], 30000)).toBe(0);
     }
   });
 

@@ -21,7 +21,7 @@
   import type { DareChoice } from '../lib/rules/dare';
   import { dared, rightFor, stepResult, type StepId, type StepResult } from '../lib/rules/for-day';
   import { sortScore } from '../lib/rules/for-events';
-  import { cardsUp, outOfPlace, perfectShare, sortField, truePlaces } from '../lib/rules/for-sort';
+  import { cardsUp, outOfPlace, perfectShare, sortDares, sortField, truePlaces } from '../lib/rules/for-sort';
   import { tokenMs } from '../lib/tokens';
 
   let { card, onstart, onresult, onnext }: { card: number; results: Partial<Record<StepId, StepResult>>; onstart: () => void; onresult: (r: StepResult) => void; onnext: () => void } = $props();
@@ -52,11 +52,12 @@
   let base = $state(0);
   let stored = $state(null as StepResult | null);
   let choice = $state(null as DareChoice | null);
+  let right = $state(false); // what the rules said: did you beat half the crowd?
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   onMount(() => {
+    onstart(); // the step counts as started before a pool is shown, so a reload buys no second look
     order = c.start.slice();
-    onstart();
     started = performance.now();
     return () => clearTimeout(timer);
   });
@@ -71,7 +72,7 @@
   }
 
   function down(id: number, e: PointerEvent) {
-    if (phase !== 'play' || drag) return; // one finger at a time
+    if (phase !== 'play' || drag || !e.isPrimary || e.button > 0) return; // one finger at a time, and not a right click
     e.preventDefault();
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
     const x = XS[order.indexOf(id)];
@@ -112,12 +113,11 @@
 
   function choose(ch: DareChoice) {
     if (!mine || stored) return;
-    const right = rightFor('sort', { perfect: mine.pairsOut === 0 });
-    const points = dared(base, right, ch);
-    const taken = ch === 'double' ? 1 : 0;
+    right = rightFor('sort', { perfect: mine.pairsOut === 0, base });
+    const paid = dared(base, right, ch);
     choice = ch;
-    stored = stepResult('sort', points, {
-      dares: { taken, offered: 1, cameOff: taken && right ? 1 : 0 },
+    stored = stepResult('sort', paid, {
+      dares: sortDares(ch, right),
       play: { order: mine.order, timeMs: mine.timeMs, pairsOut: mine.pairsOut, choice: ch },
     });
     onresult(stored);
@@ -135,9 +135,9 @@
   const wrong = $derived(mine ? outOfPlace(mine.order) : []);
   const places = $derived(mine ? truePlaces(mine.order) : []);
   const points = $derived(stored ? stored.hands : 0);
-  // a double that did not come off is a loss, whatever it cost (the rules say which: dares.cameOff)
-  const lost = $derived(!!stored?.dares && stored.dares.taken > stored.dares.cameOff);
-  const caption = $derived(choice === 'bank' ? 'POINTS · BANKED' : lost ? 'POINTS · DOUBLE LOST' : 'POINTS · DOUBLED');
+  // a double that was wrong is a loss, drawn with its number; a bank that was wrong pays nothing
+  const lost = $derived(choice === 'double' && !right);
+  const caption = $derived(lost ? 'POINTS · DOUBLE LOST' : !right ? 'POINTS · UNDER HALF' : choice === 'bank' ? 'POINTS · BANKED' : 'POINTS · DOUBLED');
   const said = $derived(mine ? `${mine.pairsOut === 0 ? 'All in order.' : `${mine.pairsOut} ${mine.pairsOut === 1 ? 'pair' : 'pairs'} out.`} You beat ${base} in 100.` : '');
 </script>
 
@@ -146,7 +146,7 @@
     <g data-sort="dare">
       <Lever gel={GEL} onchoose={choose} seed={SEED} />
       <Tag label="SORT" gel={GEL} />
-      <Title lines={["Sure it's in order?"]} size="s" />
+      <Title lines={['Beat half the crowd?']} size="s" />
     </g>
   </Stage>
 {:else if phase === 'reveal' && mine && stored}
@@ -209,7 +209,7 @@
             onpointercancel={up}
             onlostpointercapture={up}
             onkeydown={(e) => key(id, e)}
-            onfocus={() => (focused = id)}
+            onfocus={(e) => (focused = !drag && e.currentTarget.matches(':focus-visible') ? id : null)}
             onblur={() => focused === id && (focused = null)}
           >
             <Pool d={shapes[id].d} k={K} r={shapes[id].r} y={yOf(id)} gel={GEL} />
