@@ -72,7 +72,9 @@ export function stepResult(step: StepId, points: number, o: { extraHunch?: numbe
   return r;
 }
 
-export const abandonedStep = (): StepResult => ({ hands: 0, hunch: 0, abandoned: true });
+/** A step left after it started pays its worst (G-02 R11). That is 0 everywhere but Find yourself,
+ *  whose scores run -100 to 0: there 0 is the best, so leaving it pays -100 (ruling 12). */
+export const abandonedStep = (step: StepId): StepResult => ({ hands: 0, hunch: step === 'find' ? -100 : 0, abandoned: true });
 
 /** Does this step offer double or bank (V2)? */
 export const doubles = (step: StepId, p = screens().dares): boolean => p.doubleOn.includes(step);

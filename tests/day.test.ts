@@ -234,7 +234,9 @@ describe('the day adds up (R-20)', () => {
 
   it('an empty day is 0, and an abandoned step pays nothing', () => {
     expect(dayScore({}).points).toBe(0);
-    expect(dayScore({ jump: abandonedStep() }).paid).toEqual({ jump: 0 });
+    expect(dayScore({ jump: abandonedStep('jump') }).paid).toEqual({ jump: 0 });
+    // leaving Find yourself must not beat playing it: 0 is its best score
+    expect(abandonedStep('find').hunch).toBe(-100);
   });
 
   it('the graph read rotates through its three forms; Select is all or nothing', () => {
@@ -301,7 +303,7 @@ describe('the run: one attempt, in order', () => {
   it('a step left after it started counts as played, pays nothing, and the player is told', () => {
     const m = nextMove({ stop: stepResult('stop', 50), 'count:started': true }, false);
     expect(m.screen).toBe('repeat');
-    expect(m.record).toEqual([['count', abandonedStep()]]);
+    expect(m.record).toEqual([['count', abandonedStep('count')]]);
     expect(m.notice).toBe('You left Count before it finished, so it counts as played.');
   });
 

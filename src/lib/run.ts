@@ -32,7 +32,7 @@ export function nextMove(steps: Record<string, unknown>, finished: boolean): Nex
   for (const s of STEPS) {
     if (s in steps) continue;
     if (`${s}:started` in steps) {
-      record.push([s, abandonedStep()]);
+      record.push([s, abandonedStep(s)]);
       left.push(STEP_NAME[s]);
       continue;
     }
