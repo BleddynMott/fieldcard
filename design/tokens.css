@@ -235,4 +235,7 @@
   /* ---- G-15 Find yourself: tokens its task adds go under this line ---- */
 
   /* ---- G-16 the scorecard: tokens its task adds go under this line ---- */
+  --curtain-fall: 700ms;     /* the curtain comes down when the scorecard opens */
+  --foot-gap: 150ms;         /* between one footlight clicking on and the next */
+  --copied-shows: 1600ms;    /* how long the Share button says Copied */
 }
