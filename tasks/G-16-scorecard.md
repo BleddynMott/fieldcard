@@ -27,7 +27,7 @@ Every score comes from `src/lib/rules/` and every reveal says SIMULATED CROWD. G
 - `CI=1 bash scripts/ci-checks.sh`: `ci-checks: all passed` (319 unit tests, types, build, lockfile, audit).
 - `bash scripts/ci-checks.sh` without `CI=1`: **stops** at `FAIL pre-commit is off: run  git config core.hooksPath .githooks`. The hook still runs on every commit; the setting became an absolute path when the first worktree was made, and a guard hook refuses any change to it, so it is left for you (item 1 below).
 - `bash scripts/design-check.sh`: `design-check: pass`.
-- `bash scripts/play-checks.sh`: `play-checks: 13 passed` (twelve passed together; the thirteenth, the whole card played twice from Home to the scorecard, passed on its own after its timing was fixed; the full thirteen were not rerun together after the last commit).
+- `bash scripts/play-checks.sh`: `play-checks: 13 passed`, all thirteen run together on the final tree (each screen by tap or drag, and the whole card twice from Home to the scorecard).
 - Not run: nothing was tried on a real phone. Reviews: G-05 and G-06 one round each by a fresh reviewer; each screen one round (the scorecard two) started by its builder; one fresh review of the whole card. No round 3 anywhere.
 
 ### What I ruled, by number (overrule by number; the reason is in the file named)
