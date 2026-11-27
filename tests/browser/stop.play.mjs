@@ -3,10 +3,10 @@
 // valid stop). The result the screen handed over is read from the page, and its points are
 // recomputed here in Node, by the rules' own functions, from the stored play record: the screen
 // did not make the score. The rules are TypeScript, so Vite loads them (no browser involved).
-import { createServer } from 'vite';
 import { expect, launch } from './cdp.mjs';
+import { focusIsWhite, revealInPlace, rulesServer } from './same.mjs';
 
-const vite = await createServer({ server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', optimizeDeps: { noDiscovery: true }, logLevel: 'error' });
+const vite = await rulesServer('stop');
 let b;
 const state = (s) => `document.querySelector('[data-state]')?.dataset.state === '${s}'`;
 const data = () => b.eval(`(() => { const d = document.querySelector('[data-state]'); return d ? { ...d.dataset } : null; })()`);
@@ -34,6 +34,8 @@ try {
     }
     expect((await b.text()).includes('YESTERDAY') === (mode === 'peek'), `YESTERDAY to show only having peeked (${mode})`);
 
+    expect((await b.text()).includes('Tap to start'), 'Stop to start on a tap anywhere (ruling 122)');
+    if (mode === 'none') await focusIsWhite(b, 'Stop', '[data-btn=tap]', 'text.call:not([filter])', 'fill');
     if (mode === 'blind') {
       // a click with no finger behind it, as a screen reader sends, starts the light too
       await b.eval(`document.querySelector('[data-btn="tap"]').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 })) && true`);
@@ -72,7 +74,7 @@ try {
     expect(JSON.stringify(shown) === JSON.stringify(each), `each go's number: ${shown} against ${each}`);
     const over = await b.eval('[...document.querySelectorAll("[data-go-score]")].map((t) => [Number(t.dataset.col), Number(t.getAttribute("x"))])');
     places.forEach((x, i) => expect(over[i][0] === stopColumn(x) && over[i][1] === 33 + 27 * stopColumn(x), `go ${i + 1}'s number to stand over bulb ${stopColumn(x)}`));
-    expect((await b.eval('document.querySelector("[data-score]").dataset.score')) === String(points), 'the big number to be the stored points');
+    expect((await revealInPlace(b, 'Stop')).number === String(points), 'the big number to be the stored points');
 
     const text = await b.text();
     expect(text.includes('OF 100 · SIMULATED CROWD'), 'the caption under the score');

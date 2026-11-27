@@ -162,8 +162,8 @@
       <Button y={634} label={moved ? `Ahead of ${guess} in 100` : 'Push the needle'} disabled={!moved} onclick={lock} id="lock" />
     {:else if phase >= 4}
       <g class="lamp-on">
-        <Score value={signed(hunch)} caption={findCaption(play.gap)} y={660} />
-        <NextButton y={614} onclick={onnext} />
+        <Score value={signed(hunch)} caption={findCaption(play.gap)} />
+        <NextButton onclick={onnext} />
       </g>
     {/if}
   </g>

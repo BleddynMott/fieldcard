@@ -4,21 +4,17 @@
 // themselves (loaded through Vite, never through the screen), so the screen cannot have made up
 // a score. The truth is the signed game's target, computed here too.
 import { deepStrictEqual } from 'node:assert';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { createServer } from 'vite';
 import { expect, launch } from './cdp.mjs';
+import { focusIsWhite, leverAsks, paidSays, readyInPlace, revealAfterStep, rulesServer, watchTimers } from './same.mjs';
 
-const cache = mkdtempSync(join(tmpdir(), 'fieldcard-count-'));
-const vite = await createServer({ server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', logLevel: 'silent', cacheDir: cache, optimizeDeps: { noDiscovery: true, include: [] } });
+const vite = await rulesServer('count');
 const load = (f) => vite.ssrLoadModule(f);
 const { generateCount } = await load('/src/lib/events/count.ts');
 const { countParams } = await load('/src/lib/config.ts');
 const { fieldsFor } = await load('/src/lib/rules/fields.ts');
 const { values } = await load('/src/lib/rules/field.ts');
 const { countScore } = await load('/src/lib/rules/for-events.ts');
-const { dared, rightFor, stepResult } = await load('/src/lib/rules/for-day.ts');
+const { dared, leverCaption, rightFor, stepResult } = await load('/src/lib/rules/for-day.ts');
 const { countPeak, meetHunch, numberDistance } = await load('/src/lib/rules/read.ts');
 
 const MAX = countParams().guessMax;
@@ -49,7 +45,7 @@ async function play(b, card, blind, meet, choice, sure) {
 
   await b.goto(`${process.env.BASE}/?card=${card}&at=count`);
   await state(b, 'ready');
-  expect((await b.text()).includes('They cross once.'), 'the play screen to say what to do');
+  await readyInPlace(b, 'Count', 'They cross once.');
   expect(Number(await data(b, 'max')) === MAX, 'the rail to run to guessMax');
   expect(Number(await data(b, 'figures')) === game.figures.length, 'the screen to run the signed game');
 
@@ -64,6 +60,7 @@ async function play(b, card, blind, meet, choice, sure) {
   expect((await flap()) === String(blind), `the flap number to show ${blind}, got ${await flap()}`);
   expect((await b.text()).includes(`Lock in ${blind}`), 'the button to name the number');
   await state(b, 'answer');
+  if (sure.focus) await focusIsWhite(b, 'Count', '[data-rail]', '[data-focus-ring]');
   // a tap on the rail beside the lamp is one step that way; so is an arrow key
   if (blind + 6 <= MAX && blind >= 6) {
     await b.tapStage(...bulb(blind + 6));
@@ -88,9 +85,8 @@ async function play(b, card, blind, meet, choice, sure) {
   }
   const final = agreed || meet === 'keep' ? blind : crowd;
   await state(b, 'dare');
-  const lever = await b.text();
-  expect(lever.includes(`Sure about ${final}?`), 'the lever to ask about your final number');
-  expect(lever.includes('Right is closer than half the crowd.'), 'the lever to say what right means');
+  await leverAsks(b, 'Count');
+  await watchTimers(b);
   if (choice === 'bank') await b.press('bank');
   else {
     const from = await b.stagePoint(195, 474);
@@ -99,6 +95,7 @@ async function play(b, card, blind, meet, choice, sure) {
   }
 
   await state(b, 'reveal');
+  await revealAfterStep(b, 'Count');
   const stored = JSON.parse(await data(b, 'result'));
   // recomputed from the play record, with the rules and nothing of the screen's
   const p = stored.play;
@@ -114,16 +111,12 @@ async function play(b, card, blind, meet, choice, sure) {
 
   const t = await b.text();
   expect(t.includes(`It was ${truth}.`), 'the reveal to say the truth');
-  expect(t.includes('SIMULATED CROWD'), 'the reveal to say SIMULATED CROWD');
-  expect(t.includes(`${right ? 'RIGHT' : 'WRONG'} · ${choice === 'bank' ? 'BANKED' : 'DOUBLED'}`), 'the score to have its caption');
-  // what the big number reads: banked and right the base, banked and wrong 0, doubled and right
-  // twice it, doubled and wrong minus it, in the loss colour
-  const shown = choice === 'bank' ? (right ? `${base}` : '0') : right ? `+${2 * base}` : base === 0 ? '0' : `−${base}`;
-  expect((await b.eval('document.querySelector("[data-score]").dataset.score')) === shown, `the big number to read ${shown}`);
-  expect((await data(b, 'lost')) === String(points < 0), 'the loss colour on a loss and only then');
-  expect((await b.eval('getComputedStyle(document.querySelector("[data-score]")).fill')) === (await b.eval(`(() => { const e = document.createElementNS('http://www.w3.org/2000/svg', 'text'); e.style.fill = 'var(--${points < 0 ? 'lose' : 'you'})'; document.querySelector('svg.stage').append(e); const f = getComputedStyle(e).fill; e.remove(); return f; })()`)), 'the big number to be in the right paint');
-  expect(t.includes('HUNCH') === (hunch !== 0), 'Hunch to be said when it is not 0, and only then');
-  if (hunch !== 0) expect(t.includes(`HUNCH ${hunch > 0 ? '+' : '−'}${Math.abs(hunch)}`), 'the Hunch to be shown with its number');
+  // what the big number reads is what the step paid into Hands: banked and right the base, banked
+  // and wrong 0, doubled and right twice it, doubled and wrong minus it, in the loss paint; the
+  // caption is the rules' leverCaption, recomputed here; keep or switch's Hunch has its own line
+  expect(stored.hands === points && stored.hunch === hunch, 'Count to pay the dared points into Hands and keep or switch into Hunch');
+  await paidSays(b, 'Count', { paid: stored.hands, caption: leverCaption(base, right, choice), choice, right, hunch });
+  expect(Number(await data(b, 'base')) === base, 'the base on the page to be the rules\' base');
   await b.press('next');
   await b.waitFor('document.querySelector("[data-screen]").dataset.screen === "repeat"', 4000, 'Next to reach Repeat');
   return `${card}: said ${blind}, crowd ${crowd}, ${agreed ? 'agreed' : meet}, ${choice}, truth ${truth}, hands ${stored.hands}, hunch ${stored.hunch}`;
@@ -133,14 +126,14 @@ const b = await launch();
 try {
   const lines = [];
   // card 43: truth 14, crowd 12. Card 44: truth 10, crowd 9. Card 45: truth 12, crowd 11.
-  lines.push(await play(b, 43, 14, 'keep', 'bank', { agreed: false, right: true }));
+  lines.push(await play(b, 43, 14, 'keep', 'bank', { agreed: false, right: true, focus: true }));
   lines.push(await play(b, 44, 13, 'switch', 'double', { agreed: false, right: true }));
   lines.push(await play(b, 45, 11, 'keep', 'double', { agreed: true, right: true }));
   lines.push(await play(b, 43, 9, 'keep', 'double', { agreed: false, right: false }));
+  lines.push(await play(b, 43, 9, 'keep', 'bank', { agreed: false, right: false }));
   expect(b.errors.length === 0, 'no page errors, got: ' + b.errors.join('; '));
-  console.log('count: four plays on three cards from Ready to Next, results equal the rules (' + lines.join(' | ') + ')');
+  console.log('count: five plays on three cards from Ready to Next (banked right, doubled right twice, doubled lost, banked under 50), results and captions equal the rules (' + lines.join(' | ') + ')');
 } finally {
   await b.close();
   await vite.close();
-  rmSync(cache, { recursive: true, force: true });
 }

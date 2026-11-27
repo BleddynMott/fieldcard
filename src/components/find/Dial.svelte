@@ -144,7 +144,7 @@
     letter-spacing: var(--track-tight);
   }
   .focus {
-    stroke: var(--you);
+    stroke: var(--white);
     stroke-width: var(--line-ring);
     opacity: 0;
   }

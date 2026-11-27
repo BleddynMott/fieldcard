@@ -3,11 +3,11 @@
 // on some and double on others. The twin, the four and the score are worked out here in Node
 // from the rules (loaded through Vite, no browser), and the stored result must equal them: the
 // screen asks and shows, it does not score.
-import { createServer } from 'vite';
 import { expect, launch } from './cdp.mjs';
+import { focusIsWhite, leverAsks, paidSays, readyInPlace, revealAfterStep, rulesServer, watchTimers } from './same.mjs';
 
 const KEY = 'play-test-key';
-const vite = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'silent', optimizeDeps: { noDiscovery: true } });
+const vite = await rulesServer('pair');
 let b;
 try {
   b = await launch();
@@ -58,6 +58,7 @@ try {
     expect((await out('key')) === KEY, 'the stored player key to be used');
     expect((await out('state')) === 'ready', 'Pair to open on Ready, shapes not yet shown');
     expect((await b.eval('document.querySelectorAll("[data-btn^=shape-]").length')) === 0, 'no cut-outs before Ready');
+    await readyInPlace(b, 'Pair', 'One shadow is lit. Tap its twin.');
     await b.press('ready');
     await b.waitFor('document.querySelectorAll("[data-btn^=shape-]").length === 12', 4000, 'twelve cut-outs');
     expect((await b.eval('[...document.querySelectorAll("[data-btn^=shape-]")].findIndex((e) => e.hasAttribute("data-lit"))')) === board.lit, 'the lit shape to be the board\'s');
@@ -71,6 +72,7 @@ try {
     expect((await out('pick')) === '-1', 'a tap on the lit shape to pick nothing');
     await b.press('lock');
     expect((await out('state')) === 'play', 'Lock in to do nothing before a pick');
+    if (c === cases[0]) await focusIsWhite(b, 'Pair', `[data-btn=shape-${tap}]`, '.reach');
     if (c.waitMs) await b.sleep(c.waitMs);
     await b.press('shape-' + tap);
     expect((await out('pick')) === String(tap), 'the tapped shape to be the pick');
@@ -91,11 +93,14 @@ try {
       await b.press('on');
     }
     await b.waitFor('document.querySelector("output").dataset.state === "lever"', 4000, 'the lever');
+    await leverAsks(b, 'Pair');
+    await watchTimers(b);
     expect((await out('result')) === '', 'nothing stored before the lever is thrown');
     await b.press(c.choice);
     const first = await out('result');
     await b.eval(`document.querySelector('[data-btn="${c.choice === 'bank' ? 'double' : 'bank'}"]')?.dispatchEvent(new MouseEvent('click', { bubbles: true })); true`); // a second throw, the other way, changes nothing
     await b.waitFor('document.querySelector("output").dataset.state === "reveal"', 4000, 'the reveal');
+    await revealAfterStep(b, 'Pair');
     expect((await out('result')) === first, 'the result to be stored once: a second throw of the lever changes nothing');
 
     // the stored result against the rules, from the play record alone
@@ -114,13 +119,16 @@ try {
     expect(c.twin ? stored.hands === (c.choice === 'double' ? 2 * base : base) && base > 0 : stored.hands === 0, 'Hands to be the blind tap\'s score');
 
     // the reveal shows that result, on the same screen
-    expect((await b.eval('document.querySelector("[data-score]").dataset.score')) === String(stored.hands), 'the big number to be the stored Hands');
+    // the big number is the stored Hands; the caption is the rules' leverCaption, recomputed here;
+    // keep or switch's Hunch, when it is not 0, is the one line under it (ruling 124)
+    await paidSays(b, 'Pair', { paid: stored.hands, caption: D.leverCaption(base, right, play.choice), choice: play.choice, right, hunch });
+    expect(stored.hunch === hunch, 'the stored Hunch to be keep or switch\'s');
     expect((await b.eval('document.querySelector("[data-truth]").dataset.truth')) === String(board.twin), 'the white ring to be on the twin');
     expect((await b.eval('document.querySelector("[data-mine]").dataset.mine')) === String(c.meet === 'switch' ? meet.crowd : tap), 'your yellow light to be on your final pick');
     const end = await b.text();
     expect(end.includes(`${P.pairFound(c.card)} in 100 found it.`), 'the fact line from the field');
-    expect(end.includes('SIMULATED CROWD'), 'the reveal to say SIMULATED CROWD');
-    expect(c.offered ? end.includes(`Hunch ${hunch > 0 ? '+' + hunch : hunch < 0 ? '−' + -hunch : '0'}.`) : !end.includes('Hunch'), 'the Hunch from keep or switch to be told when it was offered');
+    expect(!end.includes('Hunch '), 'no wording of the screen\'s own for the Hunch');
+    expect(end.includes(c.twin ? 'Found in ' : 'Your tap missed.'), 'the line under the fact to say what your tap did');
     await b.press('next');
     await b.waitFor('document.querySelector("[data-screen]").dataset.screen === "sort"', 4000, 'Next to reach Sort');
     lines.push(`card ${c.card}: ${c.name} = ${stored.hands} Hands, ${stored.hunch} Hunch`);

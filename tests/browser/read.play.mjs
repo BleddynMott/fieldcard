@@ -2,11 +2,11 @@
 // 43 and 46 are Draw, 44 is Select, 45 is Adjust. Each is played from its first state to Next,
 // and its stored score is worked out again here in Node, from the stored `play` record and the
 // signed rules alone (read.ts, fields.ts), to prove the screen did not compute it.
-import { createServer } from 'vite';
 import { expect, launch } from './cdp.mjs';
+import { focusIsWhite, revealInPlace, rulesServer } from './same.mjs';
 
 const BASE = process.env.BASE;
-const vite = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'silent', optimizeDeps: { noDiscovery: true } });
+const vite = await rulesServer('read');
 const b = await launch();
 try {
   const R = await vite.ssrLoadModule('/src/lib/rules/read.ts');
@@ -23,15 +23,17 @@ try {
     expect(D.readForm(card) === form, `card ${card} to be ${form} by the rule`);
     expect((await out('read')) === form, `card ${card} to show ${form}, got ${await out('read')}`);
     expect((await out('state')) === 'play', 'the step to start unplayed');
+    // Select and Adjust show the day's puzzle at once, so they count as started when shown; Draw
+    // shows dark seats, so it starts at the first touch (ruling 122)
+    expect((await out('started')) === String(form !== 'draw'), `${form} to ${form === 'draw' ? 'wait for the first touch' : 'count as started when shown'}, got started ${await out('started')}`);
   };
   const stored = async () => {
     await b.waitFor('document.querySelector("output[data-read]").dataset.state === "reveal"', 4000, 'the reveal');
     const points = Number(await out('points'));
     const play = JSON.parse(await out('play'));
-    const shown = await b.eval('document.querySelector("[data-score]").dataset.score');
+    const shown = (await revealInPlace(b, 'The graph read')).number;
     expect(shown === String(points), `the reveal to show the stored ${points}, got ${shown}`);
     const words = await b.text();
-    expect(words.includes('SIMULATED CROWD'), 'the reveal to say SIMULATED CROWD');
     expect(/\d+% stopped (late|early)\.|Half stopped late\./.test(words), 'a fact line built from the pile');
     return { points, play };
   };
@@ -51,6 +53,7 @@ try {
     await open(card, 'draw');
     expect((await disabled()) === 'true', 'Done to be off before a line is drawn');
     await b.tapStage(195, 400); // one touch is one point: not a drawing yet
+    expect((await out('started')) === 'true', 'Draw to count as started at the first touch');
     expect((await disabled()) === 'true', 'Done to stay off after a single touch');
     const pts = [];
     for (const [x, y] of hills[card]) pts.push(await b.stagePoint(x, y));
@@ -84,6 +87,7 @@ try {
     for (const tier of ['up', 'down']) {
       await open(card, 'select');
       expect(!(await b.eval('!!document.querySelector("[data-btn=done]")')), 'no button before a crowd is picked');
+      if (tier === 'up') await focusIsWhite(b, 'Select', '[data-btn=up]', 'rect');
       await b.press(tier === 'up' ? 'down' : 'up');
       await b.press(tier);
       expect((await b.eval('document.querySelector("[data-picked]").dataset.picked')) === tier, `the ${tier} crowd to be lit after changing to it`);
@@ -104,6 +108,7 @@ try {
     const shift = R.adjustShift(card);
     for (const slide of [-shift, Math.max(-3, Math.min(3, -shift - Math.sign(shift) * 2))]) {
       await open(card, 'adjust');
+      if (slide === -shift) await focusIsWhite(b, 'Adjust', '[data-knob]', '[data-knob]');
       // taken hold of off its middle: the lamp must not jump, only follow
       const from = await b.stagePoint(195 + 20, 582);
       const mid = await b.stagePoint(195 + 20 + slide * 22, 580);

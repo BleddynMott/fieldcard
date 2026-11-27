@@ -6,19 +6,19 @@
 // stored result is then recomputed in Node from its `play` record alone (pairsOut, sortScore,
 // rightFor, dared, stepResult), to prove the screen did not compute the score. The rules are loaded
 // through Vite (already a dev dependency), so Node runs the same TypeScript the app does.
-import { createServer } from 'vite';
 import { expect, launch } from './cdp.mjs';
+import { focusIsWhite, leverAsks, paidSays, readyInPlace, revealAfterStep, rulesServer, watchTimers } from './same.mjs';
 
 const BASE = process.env.BASE;
 const XS = [52, 123, 195, 267, 338];
 const Y0 = 318;
 
-const vite = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'silent' });
+const vite = await rulesServer('sort');
 const b = await launch();
 try {
   const { generateSort, pairsOut, sortResult } = await vite.ssrLoadModule('/src/lib/events/sort.ts');
   const { sortScore } = await vite.ssrLoadModule('/src/lib/rules/for-events.ts');
-  const { dared, rightFor, stepResult } = await vite.ssrLoadModule('/src/lib/rules/for-day.ts');
+  const { dared, leverCaption, rightFor, stepResult } = await vite.ssrLoadModule('/src/lib/rules/for-day.ts');
   const { sortField, perfectShare, outOfPlace, truePlaces } = await vite.ssrLoadModule('/src/lib/rules/for-sort.ts');
 
   const at = () => b.eval('[...document.querySelectorAll("[data-pool]")].sort((p, q) => p.dataset.pool - q.dataset.pool).map((p) => Number(p.dataset.at))');
@@ -47,6 +47,13 @@ try {
   async function play(card, want, choice) {
     const c = generateSort(card);
     await b.goto(`${BASE}/?card=${card}&at=sort`);
+    // Ready first (ruling 122): no pool is drawn before it, and the clock runs from it
+    await b.waitFor('document.querySelector("[data-sort=ready]")', 8000, 'Sort to open on Ready');
+    expect((await b.eval('document.querySelectorAll("[data-pool], [data-shape]").length')) === 0, 'no pool before Ready');
+    await readyInPlace(b, 'Sort', 'Drag the pools into order.');
+    await b.sleep(1500); // time spent looking at Ready is not time spent sorting
+    await b.press('ready');
+    const readyAt = Date.now();
     await b.waitFor('document.querySelector("[data-sort=play]") && document.querySelectorAll("[data-pool]").length === 5', 8000, 'five pools');
     expect(JSON.stringify(await orderNow(c)) === JSON.stringify(c.start), 'the pools to start in the day\'s order');
     expect(!(await b.eval('document.querySelector("[data-sort]").outerHTML')).includes('data-result'), 'no result in the page before the reveal');
@@ -60,9 +67,11 @@ try {
 
     await arrange(c, want);
     await b.press('done');
+    const sorting = Date.now() - readyAt;
     await b.waitFor('document.querySelector("[data-sort=dare]")', 4000, 'the lever');
-    const lever = await b.text();
-    expect(lever.includes('SORT') && lever.includes('Beat half the crowd?'), 'the lever to carry Sort\'s tag and question');
+    expect((await b.text()).includes('SORT'), 'the lever to carry Sort\'s tag');
+    await leverAsks(b, 'Sort');
+    await watchTimers(b);
     if (choice === 'double') {
       // throw the lever by hand
       const from = await b.stagePoint(195, 474);
@@ -70,6 +79,7 @@ try {
       await b.drag([from, [(from[0] + to[0]) / 2, from[1] + 20], to]);
     } else await b.press('bank');
     await b.waitFor('document.querySelector("[data-sort=reveal]")', 4000, 'the reveal');
+    await revealAfterStep(b, 'Sort');
 
     const stored = JSON.parse(await b.eval('document.querySelector("[data-sort=reveal]").dataset.result'));
     const p = stored.play;
@@ -77,7 +87,7 @@ try {
     expect(JSON.stringify(p.order) === JSON.stringify(want), `the stored order to be ${want}, got ${p.order}`);
     expect(p.choice === choice, `the stored choice to be ${choice}`);
     expect(pairsOut(p.order) === p.pairsOut, 'the stored pairsOut to be the rule\'s');
-    expect(Number.isInteger(p.timeMs) && p.timeMs > 0 && p.timeMs < 60000, 'a time from the pools showing to Done, got ' + p.timeMs);
+    expect(Number.isInteger(p.timeMs) && p.timeMs > 0 && p.timeMs <= sorting + 250, `a time from Ready to Done (${sorting} ms here), not from the screen opening, got ${p.timeMs}`);
     const field = sortField(card);
     const base = sortScore(sortResult(p.order, p.timeMs), field);
     const right = rightFor('sort', { perfect: pairsOut(p.order) === 0, base });
@@ -89,10 +99,8 @@ try {
     expect(stored.hunch === 0 && stored.hands === points, 'Sort to pay into Hands');
 
     // the reveal says what the rules say
-    const score = await b.eval('document.querySelector("[data-score]").dataset.score');
-    expect(Number(score) === points, `the number on screen to be ${points}, got ${score}`);
+    await paidSays(b, 'Sort', { paid: stored.hands, caption: leverCaption(base, right, p.choice), choice: p.choice, right });
     const text = await b.text();
-    expect(text.includes('SIMULATED CROWD'), 'the reveal to say SIMULATED CROWD');
     const share = perfectShare(field);
     expect(text.includes(share === 0 ? 'Nobody got' : `${share} in 100`), `the fact line to say ${share} in 100`);
     expect(text.includes(`You beat ${base} in 100.`), `the line under it to say the base, ${base}`);
@@ -103,8 +111,6 @@ try {
     expect(JSON.stringify(marks) === JSON.stringify(truePlaces(p.order)), 'each pool marked with its true place');
     await b.press('next');
     await b.waitFor('document.querySelector("[data-screen]").dataset.screen === "read"', 4000, 'Next to reach the graph read');
-    const caption = right ? (choice === 'bank' ? 'POINTS · BANKED' : 'POINTS · DOUBLED') : choice === 'bank' ? 'POINTS · UNDER HALF' : 'POINTS · DOUBLE LOST';
-    expect(text.includes(caption + ' · SIMULATED CROWD'), `the caption to be ${caption}`);
     return { base, points, pairs: p.pairsOut, right };
   }
 
@@ -128,6 +134,7 @@ try {
   // the keyboard: focus the first pool and move it right, then back
   const c = generateSort(45);
   await b.goto(`${BASE}/?card=45&at=sort`);
+  await b.press('ready');
   await b.waitFor('document.querySelectorAll("[data-pool]").length === 5');
   const key = async (k) => {
     await b.send('Input.dispatchKeyEvent', { type: 'keyDown', key: k, code: k });
@@ -135,10 +142,8 @@ try {
     await b.sleep(30);
   };
   await b.send('Emulation.setFocusEmulationEnabled', { enabled: true });
-  await key('Tab'); // the first thing Tab reaches is the first pool
-  await b.sleep(60);
-  expect((await b.eval('document.activeElement.dataset.pool')) === '0', 'Tab to reach the first pool');
-  expect(await b.eval('!!document.querySelector("[data-held]")'), 'the focused pool to have the yellow edge');
+  // Ready is gone once pressed, so it hands the keyboard to the first pool
+  await b.waitFor('document.activeElement?.dataset?.pool === "0"', 2000, 'Ready to hand the keyboard to the first pool');
   const before = await at();
   await key('ArrowRight');
   const after = await at();
@@ -147,6 +152,18 @@ try {
   await key('ArrowLeft');
   expect(JSON.stringify(await at()) === JSON.stringify(before), 'ArrowLeft to move it back');
   expect(JSON.stringify(await orderNow(c)) === JSON.stringify(c.start), 'the order to be the start again');
+  await b.eval('document.activeElement.blur(); true');
+  // the pool under your finger has your yellow edge; a keyboard's place on a pool is white (ruling 127)
+  {
+    const [x, y] = await b.stagePoint(XS[0], Y0);
+    await b.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    await b.waitFor('document.querySelector("[data-held=hand]")', 2000, 'the held pool to have an edge');
+    const yellow = await b.eval(`(() => { const e = document.createElementNS('http://www.w3.org/2000/svg', 'path'); e.style.stroke = 'var(--you)'; document.querySelector('svg.stage').append(e); const s = getComputedStyle(e).stroke; e.remove(); return s === getComputedStyle(document.querySelector('[data-edge]')).stroke; })()`);
+    await b.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    expect(yellow, 'the edge of the pool you hold to be your yellow');
+    await b.waitFor('!document.querySelector("[data-held]")', 2000, 'the edge to go when the finger lifts');
+  }
+  await focusIsWhite(b, 'Sort', '[data-pool="0"]', '[data-edge]');
 
   expect(b.errors.length === 0, 'no page errors, got: ' + b.errors.join('; '));
   console.log(`sort: card 43 in order and banked ${a.points}; card 44 one pair out and doubled ${d.points}; card 46 backwards and banked ${e.points}; card 47 under half and doubled ${f.points}; arrow keys move a pool; stored results equal the rules'`);

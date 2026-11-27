@@ -6,6 +6,7 @@
 // the screen cannot have computed the score. Waits are on states, never on a fixed sleep.
 import { expect, launch } from './cdp.mjs';
 import { at, loadRules, pressBack } from './repeat.rules.mjs';
+import { focusIsWhite, readyInPlace, revealInPlace } from './same.mjs';
 
 const R = await loadRules();
 const b = await launch();
@@ -14,6 +15,7 @@ const same = (a, e) => JSON.stringify(a) === JSON.stringify(e);
 async function open(card) {
   await b.goto(`${process.env.BASE}/?card=${card}&at=repeat`);
   await b.waitFor(`${at('state')} === 'ready'`, 30000, 'Repeat to open on Ready');
+  await readyInPlace(b, 'Repeat', 'Then press them back.');
   await b.press('ready');
 }
 
@@ -28,8 +30,9 @@ async function ended(card, want) {
   expect(same(play, want.play), `card ${card}: play ${JSON.stringify(play)} to be ${JSON.stringify(want.play)}`);
   expect(Number.isInteger(timeMs) && timeMs > 0, 'the play record to carry the time spent pressing');
   expect(same(r.dares, want.dares), `card ${card}: dares ${JSON.stringify(r.dares)} to be ${JSON.stringify(want.dares)}`);
-  const text = await b.text();
-  expect(text.includes('SIMULATED CROWD'), 'the end to say SIMULATED CROWD');
+  // what the step paid is the shared Score at the left, Next the shared one at the right (ruling 123)
+  const s = await revealInPlace(b, 'Repeat');
+  expect(s.number === String(r.hands) && s.caption === 'OF 100 · SIMULATED CROWD', `the score at the left to be the stored ${r.hands}, OF 100, got ${JSON.stringify(s)}`);
   expect((await b.eval(at('points'))) === String(r.hands), 'the number shown to be the number stored');
   // Next is deaf for a moment after the end opens (a double tap on Bank lands on it)
   await b.waitFor(`(document.querySelector('[data-btn="next"]')?.dispatchEvent(new MouseEvent('click', { bubbles: true })), document.querySelector("[data-screen]").dataset.screen === "jump")`, 4000, 'Next to reach Long jump');
@@ -46,11 +49,16 @@ try {
 
     // (a) clear two rounds, go on once, then bank
     await open(card);
+    if (card === 43) {
+      await b.waitFor(`${at('state')} === 'turn'`, 30000, 'your turn');
+      await focusIsWhite(b, 'Repeat', '[data-btn=lamp-0]', 'circle');
+    }
     await pressBack(b, seq, 1, lengths[0]);
     await b.waitFor(`${at('state')} === 'bank'`, 4000, 'bank or go on after round 1');
     const hold1 = R.repeatScore(lengths[0], 'banked', field);
     expect((await b.eval(at('hold'))) === String(hold1), `card ${card}: the flap number after round 1 to be ${hold1}`);
     expect((await b.text()).includes(`Bank ${hold1}`), `a button that says Bank ${hold1}`);
+    expect((await b.text()).includes('OF 100 · SIMULATED CROWD'), 'the bank screen to keep its SIMULATED CROWD line (ruling 128)');
     await b.press('b');
     await pressBack(b, seq, 2, lengths[1]);
     await b.waitFor(`${at('state')} === 'bank'`, 4000, 'bank or go on after round 2');

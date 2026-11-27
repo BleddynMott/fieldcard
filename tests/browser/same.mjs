@@ -1,0 +1,107 @@
+// G-17: what every play test checks the same way, so "one way of doing things" is tested once
+// per screen and not reworded nine times (rulings 122 to 127 in tasks/G-17-settle.md): where
+// Ready is, where Next and the score are, what the lever asks, what the reveal says after the
+// lever, and the colour of a keyboard's focus mark. Also the rules server every play test uses
+// to load the TypeScript rules in Node: its cache is a temporary folder outside the tree and it
+// watches nothing, so no test writes node_modules/.vite.
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createServer } from 'vite';
+import { expect } from './cdp.mjs';
+
+/** Vite in Node, for vite.ssrLoadModule('/src/lib/rules/...'). close() also removes its cache. */
+export async function rulesServer(name) {
+  const cacheDir = mkdtempSync(join(tmpdir(), `fieldcard-${name}-`));
+  const vite = await createServer({ server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', logLevel: 'silent', cacheDir, optimizeDeps: { noDiscovery: true, include: [] } });
+  return {
+    ssrLoadModule: (f) => vite.ssrLoadModule(f),
+    async close() {
+      await vite.close();
+      rmSync(cacheDir, { recursive: true, force: true });
+    },
+  };
+}
+
+const face = (b, id) => b.eval(`(() => { const g = document.querySelector('[data-btn=${JSON.stringify(id)}]'); const r = g?.querySelector('.btn-face rect'); return r ? [g.getAttribute('aria-label'), Number(r.getAttribute('x')), Number(r.getAttribute('y')), Number(r.getAttribute('width'))] : null; })()`);
+const same = (a, e) => JSON.stringify(a) === JSON.stringify(e);
+const noLarge = async (b, who) => expect((await b.eval('document.querySelectorAll("svg.stage .title-l").length')) === 0, `${who}: no title at the large size (ruling 126)`);
+/** The paint a token gives, as the browser computes it. */
+const paintOf = (b, token) => b.eval(`(() => { const e = document.createElementNS('http://www.w3.org/2000/svg', 'text'); e.style.fill = 'var(--${token})'; document.querySelector('svg.stage').append(e); const f = getComputedStyle(e).fill; e.remove(); return f; })()`);
+
+/** Ruling 122: the shared Button at y 630, labelled Ready, with one line of instruction as the
+ *  title's sub line. */
+export async function readyInPlace(b, who, line) {
+  const got = await face(b, 'ready');
+  expect(same(got, ['Ready', 45, 630, 300]), `${who}: the Ready button to be the shared one at (45, 630), 300 wide, got ${JSON.stringify(got)}`);
+  const subs = await b.eval(`[...document.querySelectorAll('svg.stage text.t-body.sub')].map((t) => t.textContent)`);
+  expect(subs.length === 1 && subs[0] === line, `${who}: one line of instruction over Ready, "${line}", got ${JSON.stringify(subs)}`);
+  await noLarge(b, who);
+}
+
+/** Ruling 123 and 128: Next is the shared NextButton at (206, 604); what the step paid is the
+ *  shared Score at (28, 652), captioned, and it says SIMULATED CROWD. Returns the score as shown. */
+export async function revealInPlace(b, who) {
+  const next = await face(b, 'next');
+  expect(same(next, ['Next', 206, 604, 160]), `${who}: Next to be the shared one at (206, 604), 160 wide, got ${JSON.stringify(next)}`);
+  const s = await b.eval(`(() => { const t = document.querySelector('[data-score]'); if (!t) return null; return { number: t.dataset.score, x: Number(t.getAttribute('x')), y: Number(t.getAttribute('y')), cls: t.getAttribute('class'), fill: getComputedStyle(t).fill, caption: t.nextElementSibling?.nextElementSibling?.textContent ?? '' }; })()`);
+  expect(s && s.x === 28 && s.y === 652 && s.cls.includes('dots-score'), `${who}: what the step paid to be the shared Score at (28, 652), got ${JSON.stringify(s)}`);
+  expect(s.caption.endsWith(' · SIMULATED CROWD'), `${who}: the score's caption to end SIMULATED CROWD, got "${s.caption}"`);
+  expect(!/^\+/.test(s.number) && !/^-/.test(s.number), `${who}: no plus sign and a true minus on the big number, got "${s.number}"`);
+  await noLarge(b, who);
+  return s;
+}
+
+/** Ruling 125: the lever asks the same thing on every step that has one, at the same size. */
+export async function leverAsks(b, who) {
+  const t = await b.eval(`({ titles: [...document.querySelectorAll('svg.stage text.t-title')].filter((t) => /title-/.test(t.getAttribute('class'))).map((t) => [t.textContent, /title-(\\w)/.exec(t.getAttribute('class'))[1], Number(t.getAttribute('x')), Number(t.getAttribute('y'))]), subs: [...document.querySelectorAll('svg.stage text.t-body.sub')].map((t) => t.textContent) })`);
+  expect(same(t.titles, [['Sure of 50?', 'm', 24, 88]]), `${who}: the lever's title to be "Sure of 50?" at m, at (24, 88), got ${JSON.stringify(t.titles)}`);
+  expect(same(t.subs, ['Right is a score of 50 or more.']), `${who}: the lever's sub line, got ${JSON.stringify(t.subs)}`);
+  const words = await b.eval(`['bank', 'double'].map((c) => { const x = document.querySelector('[data-btn=' + c + '] text'); return [x.textContent, Number(x.getAttribute('x')), Number(x.getAttribute('y'))]; })`);
+  expect(same(words, [['Bank', 103, 608], ['Double', 287, 608]]), `${who}: the shared lever at its own place, got ${JSON.stringify(words)}`);
+}
+
+/**
+ * Ruling 124: after the lever the big number is what the step paid in its own bucket, in the
+ * loss paint only for a lost double; the caption is leverCaption(base, right, choice), worked out
+ * by the caller in Node from the rules, and nothing else; keep or switch's Hunch, where it is
+ * not 0, is one line under it. hunch: a number where the step has keep or switch, else omitted.
+ */
+export async function paidSays(b, who, { paid, caption, choice, right, hunch }) {
+  const s = await revealInPlace(b, who);
+  const want = String(paid).replace('-', '−');
+  expect(s.number === want, `${who}: the big number to be what the step paid, ${want}, got ${s.number}`);
+  expect(s.caption === `${caption} · SIMULATED CROWD`, `${who}: the caption to be leverCaption's "${caption}" and SIMULATED CROWD, got "${s.caption}"`);
+  const lost = choice === 'double' && !right;
+  expect(s.fill === (await paintOf(b, lost ? 'lose' : 'you')), `${who}: the big number to be in ${lost ? 'the loss paint' : 'your yellow'}`);
+  const line = await b.eval(`(() => { const h = document.querySelector('[data-hunch-line]'); return h ? h.textContent.replace(/\\s+/g, ' ').trim() : ''; })()`);
+  const said = hunch ? `KEEP OR SWITCH · HUNCH ${hunch > 0 ? '+' : '−'}${Math.abs(hunch)}` : '';
+  expect(line === said, `${who}: the Hunch line to be "${said}", got "${line}"`);
+  expect((await b.text()).includes('HUNCH') === !!hunch, `${who}: Hunch to be said when it is not 0, and only then`);
+  return s;
+}
+
+/** Ruling 129: the reveal follows the lever after --dur-step. Call watchTimers on the lever,
+ *  before it is thrown; revealAfterStep once the reveal is up. The page's own timer waits are
+ *  read, so nothing here depends on how fast this machine is. */
+export async function watchTimers(b) {
+  await b.eval(`(() => { window.fcWaits = []; if (!window.fcSetTimeout) { window.fcSetTimeout = window.setTimeout; window.setTimeout = (fn, ms, ...rest) => { window.fcWaits.push(ms); return window.fcSetTimeout(fn, ms, ...rest); }; } return true; })()`);
+}
+export async function revealAfterStep(b, who) {
+  const t = await b.eval(`(() => { const ms = (n) => { const v = getComputedStyle(document.documentElement).getPropertyValue(n).trim(); return v.endsWith('ms') ? parseFloat(v) : parseFloat(v) * 1000; }; return { waits: window.fcWaits ?? [], step: ms('--dur-step'), reveal: ms('--dur-reveal') }; })()`);
+  expect(t.step > 0 && t.step !== t.reveal, `${who}: --dur-step to be a duration of its own, got ${t.step}`);
+  expect(t.waits.includes(t.step) && !t.waits.includes(t.reveal), `${who}: the reveal to follow the lever after --dur-step (${t.step} ms), the screen waited ${JSON.stringify(t.waits)}`);
+}
+
+/** Ruling 127: a keyboard's focus mark on a control of the screen's own is white. control and
+ *  mark are selectors; the mark is looked for inside the control, then in the page. prop is
+ *  'stroke' or 'fill'. */
+export async function focusIsWhite(b, who, control, mark, prop = 'stroke') {
+  await b.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Shift', code: 'ShiftLeft' });
+  await b.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Shift', code: 'ShiftLeft' });
+  await b.send('Emulation.setFocusEmulationEnabled', { enabled: true });
+  const got = await b.eval(`(() => { const c = document.querySelector(${JSON.stringify(control)}); if (!c) return { none: 'control' }; c.focus(); return new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(() => { const m = ${mark === '+' ? 'c.nextElementSibling' : `(c.matches(${JSON.stringify(mark)}) ? c : (c.querySelector(${JSON.stringify(mark)}) ?? document.querySelector(${JSON.stringify(mark)})))`}; if (!m) { c.blur(); return res({ none: 'mark' }); } const cs = getComputedStyle(m); const out = { visible: c.matches(':focus-visible'), paint: cs[${JSON.stringify(prop)}], opacity: cs.opacity }; c.blur(); res(out); }))); })()`);
+  expect(!got.none, `${who}: a focus ${got.none} at ${got.none === 'mark' ? mark : control}`);
+  expect(got.visible, `${who}: ${control} to take a keyboard's focus`);
+  expect(got.paint === (await paintOf(b, 'white')) && got.opacity !== '0', `${who}: the focus mark to be white (ruling 127), got ${got.paint}`);
+}

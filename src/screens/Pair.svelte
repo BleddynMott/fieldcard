@@ -6,14 +6,14 @@
   // Every number here comes from src/lib/rules/: this file only asks and shows.
   import Cutouts from '../components/pair/Scrim.svelte';
   import { playerKey } from '../components/pair/key';
+  import Ask from '../components/lever/Ask.svelte';
+  import Paid from '../components/lever/Paid.svelte';
   import Apron from '../components/stage/Apron.svelte';
   import Button from '../components/stage/Button.svelte';
   import Curtains from '../components/stage/Curtains.svelte';
   import Heads from '../components/stage/Heads.svelte';
   import House from '../components/stage/House.svelte';
-  import Lever from '../components/stage/Lever.svelte';
   import NextButton from '../components/stage/NextButton.svelte';
-  import Score from '../components/stage/Score.svelte';
   import Shade from '../components/stage/Shade.svelte';
   import Stage from '../components/stage/Stage.svelte';
   import Tag from '../components/stage/Tag.svelte';
@@ -43,6 +43,7 @@
   let choice = $state<DareChoice | null>(null);
   let stored = $state<StepResult | null>(null);
   let right = $state(false); // what the rules said of your blind tap
+  let base = $state(0); // its score before the lever, 0 to 100
   let shown = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -86,7 +87,7 @@
     if (stored || !meet) return;
     choice = c;
     const twin = blind === board.twin;
-    const base = pairPickScore(twin, ms, pairField(card).ms);
+    base = pairPickScore(twin, ms, pairField(card).ms);
     right = rightFor('pair', { twin, base });
     const hunch = crowd < 0 ? 0 : meetHunch(blind, crowd, kept ? 'keep' : 'switch', board.twin, pickDistance);
     stored = stepResult('pair', dared(base, right, c), {
@@ -106,21 +107,14 @@
       : [tally.others === tally.of ? (tally.of === 4 ? 'All four chose' : `All ${tally.of} chose`) : `${tally.others} of ${tally.of} chose`, 'another one.'],
   );
   const holding = $derived(CX10.map((_, c) => (c >= 5 - Math.ceil(tally.of / 2) && c < 5 - Math.ceil(tally.of / 2) + tally.of ? 1 : 0)));
-  const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
-  const told = $derived.by(() => {
-    if (!stored) return '';
-    const first = blind === board.twin ? `Found in ${(ms / 1000).toFixed(1)} s${right ? '' : ', slower than most'}.` : 'Your tap missed.';
-    const met = offered ? ` ${kept ? 'Kept' : 'Switched'}: Hunch ${signed(stored.hunch)}.` : '';
-    return first + met;
-  });
+  // what your tap did; keep or switch's Hunch has its own line under the score (ruling 124)
+  const told = $derived(!stored ? '' : blind === board.twin ? `Found in ${(ms / 1000).toFixed(1)} s${right ? '' : ', slower than most'}.` : 'Your tap missed.');
   const label = $derived({ ready: 'Pair: get ready', play: 'Pair: tap the twin of the lit shadow', four: 'Pair: what four of the crowd tapped', lever: 'Pair: double or bank', reveal: 'Pair: the twin' }[phase]);
 </script>
 
 <Stage {label}>
   {#if phase === 'lever'}
-    <Lever {gel} onchoose={choose} />
-    <Tag label="PAIR" {gel} />
-    <Title lines={['Beat half', 'the crowd?']} y={92} />
+    <Ask tag="PAIR" {gel} onchoose={choose} />
   {:else}
     <Cutouts
       {looks}
@@ -141,7 +135,7 @@
     <ellipse cx="195" cy="504" rx="170" ry="24" opacity=".28" filter="url(#fc-blur14)" style:fill={gel} />
     <Tag label="PAIR" {gel} />
     {#if phase === 'four'}
-      <Title lines={fourTitle} y={92} />
+      <Title lines={fourTitle} />
       <House counts={holding} xs={CX10} rows={3} y0={568} dy={40} seed={191} />
       <Shade y={590} />
       {#if offered}
@@ -150,10 +144,10 @@
         <Button y={630} label="Carry on" onclick={() => settle(true)} id="on" />
       {/if}
     {:else if phase === 'reveal' && stored}
-      <Title lines={[found === null ? 'The twin.' : `${found} in 100 found it.`]} sub={told} size="s" />
+      <Title lines={[found === null ? 'The twin.' : `${found} in 100 found it.`]} sub={told} />
       <Heads rows={[[560, 1.7, 13], [610, 2.2, 10], [676, 2.8, 8]]} rim="var(--pair-rim)" seed={191} />
       <Shade y={560} />
-      <Score value={stored.hands} lose={stored.hands < 0} caption={stored.hands < 0 ? 'DOUBLE LOST' : choice === 'double' ? 'DOUBLED · OF 200' : 'OF 100'} />
+      {#if choice}<Paid paid={stored.hands} {base} {right} {choice} hunch={stored.hunch} />{/if}
       <NextButton onclick={onnext} />
     {:else}
       <Title lines={['Find the twin.']} sub="One shadow is lit. Tap its twin." />
@@ -167,4 +161,4 @@
     {/if}
   {/if}
 </Stage>
-<output hidden data-state={phase} data-key={who} data-pick={pick} data-offered={phase === 'four' ? String(offered) : ''} data-result={stored ? JSON.stringify(stored) : ''}></output>
+<output hidden data-state={phase} data-base={stored ? base : ''} data-right={stored ? String(right) : ''} data-key={who} data-pick={pick} data-offered={phase === 'four' ? String(offered) : ''} data-result={stored ? JSON.stringify(stored) : ''}></output>

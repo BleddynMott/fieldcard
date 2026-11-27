@@ -1,8 +1,10 @@
 <script lang="ts">
   // The graph read, Select (picked screen 17): two crowds, upstairs and downstairs, under one
   // bulb bar; one is made up. Tap a crowd and it lights, the other dims; the button locks it in.
+  // The two crowds are the day's puzzle, so the step counts as started when they are shown.
   // The reveal is on the same picture: a white frame on the real crowd, the made-up one in the
   // dark, your light still on the one you picked. The score is the signed selectScore.
+  import { onMount } from 'svelte';
   import Bulb from '../stage/Bulb.svelte';
   import BulbBar from '../stage/BulbBar.svelte';
   import Button from '../stage/Button.svelte';
@@ -21,6 +23,8 @@
   import { pileCards, scoreSelect, sideOf, type ReadSetup, type Tier } from '../../lib/rules/for-read';
 
   let { setup, onstart, onfinish, onnext }: { card: number; setup: ReadSetup; onstart: () => void; onfinish: (points: number, play: unknown) => number; onnext: () => void } = $props();
+
+  onMount(() => onstart());
 
   const rows = 4;
   const sel = $derived(setup.select!);
@@ -42,7 +46,6 @@
 
   function pick(t: Tier) {
     if (done) return;
-    onstart();
     picked = t;
   }
   function lock() {
@@ -64,8 +67,10 @@
 <Stage label={done ? 'The graph read: which crowd was real' : 'The graph read: which crowd is real'}>
   <Tag label="STOP" gel="var(--stop)" />
   {#if done}
-    <Title lines={[factLine(setup.pile)]} sub={`${name(sel.real)} was the real crowd.`} y={84} size="s" />
+    <Title lines={[factLine(setup.pile)]} sub={`${name(sel.real)} was the real crowd.`} y={84} />
   {:else}
+    <!-- the one title at s: at m this line would end at x 378, past the margin, and the bulb
+         bar under it leaves no room for a second line (G-17 ruling 144) -->
     <Title lines={['Which crowd is real?']} y={84} size="s" />
   {/if}
   <TopStage y1={112} y2={190} line={false} />
@@ -120,7 +125,7 @@
 
 <style>
   .hit:focus-visible rect {
-    stroke: var(--you);
+    stroke: var(--white);
     stroke-width: var(--line-ring);
   }
   .pick {

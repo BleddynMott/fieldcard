@@ -1,10 +1,10 @@
 // G-15: Find yourself, played from the first state to Next on two cards, by drag, tap and key.
 // The stored result is recomputed here in Node from the stored play record and the same filled
 // results the app starts ?at=find with, by the rules' own functions: the screen did not score it.
-import { createServer } from 'vite';
 import { expect, launch } from './cdp.mjs';
+import { focusIsWhite, revealInPlace, rulesServer } from './same.mjs';
 
-const vite = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'silent' });
+const vite = await rulesServer('find');
 const { fieldDay, handsTruth, stepResult, STEPS } = await vite.ssrLoadModule('/src/lib/rules/for-day.ts');
 const { findYourself, thoughtAboveMiddle } = await vite.ssrLoadModule('/src/lib/rules/read.ts');
 const { fieldsFor } = await vite.ssrLoadModule('/src/lib/rules/fields.ts');
@@ -66,6 +66,7 @@ async function playCard(card, guess, { keys = false, motion = false } = {}) {
     await follows(b, 50, 'a tap on the knob, off its middle');
     let at = 50;
     if (keys) {
+      await focusIsWhite(b, 'Find yourself', '[data-dial=needle]', '+');
       await b.eval(`document.querySelector('[data-dial=needle]').focus()`);
       for (const [name, shift, want] of [
         ['ArrowRight', false, 51],
@@ -122,7 +123,8 @@ async function playCard(card, guess, { keys = false, motion = false } = {}) {
     expect(text.includes("Each card is someone's guess."), 'the cards to be explained');
     expect(text.includes(`${share}% said they`), `the fact line to say ${share}%`);
     expect(text.includes(`${findCaption(score.gap)} · SIMULATED CROWD`), 'the caption and SIMULATED CROWD');
-    expect((await b.eval(`document.querySelector('[data-score]').dataset.score`)) === signed(score.hunch), 'the big number to be ' + signed(score.hunch));
+    const s = await revealInPlace(b, 'Find yourself');
+    expect(s.number === signed(score.hunch), 'the big number to be ' + signed(score.hunch) + ', got ' + s.number);
     expect((await b.eval(`document.querySelectorAll('[data-find] .rise').length`)) > 10, 'cards on the rim');
     expect((await b.eval(`document.querySelector('[data-dial=needle]')`)) === null, 'a locked needle not to be pushable');
 

@@ -152,7 +152,7 @@
 
 <style>
   .hit:focus-visible .reach {
-    stroke: var(--you);
+    stroke: var(--white);
     stroke-width: var(--line-truth);
     stroke-dasharray: var(--space-1) var(--space-1);
   }

@@ -7,16 +7,17 @@
   // says which piece and where the spot was put.
   import Apron from '../components/stage/Apron.svelte';
   import Boards from '../components/stage/Boards.svelte';
-  import Bulb from '../components/stage/Bulb.svelte';
   import Button from '../components/stage/Button.svelte';
   import Curtains from '../components/stage/Curtains.svelte';
   import Dots from '../components/stage/Dots.svelte';
   import Heads from '../components/stage/Heads.svelte';
-  import Lever from '../components/stage/Lever.svelte';
+  import NextButton from '../components/stage/NextButton.svelte';
   import Shade from '../components/stage/Shade.svelte';
   import Stage from '../components/stage/Stage.svelte';
   import Tag from '../components/stage/Tag.svelte';
   import Title from '../components/stage/Title.svelte';
+  import Ask from '../components/lever/Ask.svelte';
+  import Paid from '../components/lever/Paid.svelte';
   import Flat from '../components/hideseek/Flat.svelte';
   import FollowSpot from '../components/hideseek/FollowSpot.svelte';
   import { FLATS } from '../components/hideseek/flats';
@@ -47,6 +48,8 @@
   let dragging = $state(false);
   let outcome = $state<HideSeekOutcome | null>(null);
   let reveal = $state<HideSeekReveal | null>(null);
+  let thrown = $state<DareChoice | null>(null);
+  let timer: ReturnType<typeof setTimeout> | undefined;
   let scene: SVGGElement | undefined = $state();
 
   // today's pieces where they stand on the stage, back to front
@@ -147,28 +150,21 @@
     if (outcome || hidden === null) return;
     outcome = hideSeekOutcome(card, hidden, seek, choice);
     reveal = hideSeekReveal(card);
+    thrown = choice;
     onresult(outcome.result);
     // let the lever land before the curtain of the reveal
-    setTimeout(() => (phase = 'reveal'), tokenMs('--dur-step'));
+    timer = setTimeout(() => (phase = 'reveal'), tokenMs('--dur-step'));
   }
+  $effect(() => () => clearTimeout(timer));
 
   const fact = $derived(reveal?.biggest ? [`The ${reveal.biggest.kind} ${reveal.biggest.tied ? 'tied for' : 'drew'}`, 'the biggest crowd.'] : ['Nobody hid today.']);
-  const doubled = $derived(outcome?.result.dares?.taken === 1);
-  const paid = $derived(outcome ? (outcome.points < 0 ? `−${-outcome.points}` : String(outcome.points)) : '');
-  // right: the lamps you played for are lit. Wrong: they stay dark, and the caption says why.
-  // The caption or the number always shows the base, so the two halves beside it add up
-  const paidCaption = $derived(!outcome ? '' : !outcome.right ? `POINTS · ${outcome.base} IS UNDER 50` : doubled ? `POINTS · ${outcome.base} DOUBLED` : 'POINTS · BANKED');
-  const wrong = $derived(!!outcome && !outcome.right);
-  const lost = $derived(wrong && doubled);
   const labels: Record<Phase, string> = { hide: 'Hide: tap a piece of scenery to hide behind', seek: 'Seek: drag the follow spot to where most people hid', dare: 'Hide and Seek: double or bank', reveal: 'Hide and Seek: where everyone hid' };
 </script>
 
 {#if phase === 'dare'}
   <Stage label={labels.dare}>
     <g data-state="dare" data-hidden={hidden} data-seek-x={seek.x} data-seek-y={seek.y}>
-      <Lever {gel} onchoose={choose} />
-      <Tag label="HIDE AND SEEK" {gel} />
-      <Title lines={['Sure of 50?']} sub="Right: hiding and seeking average 50 or more." />
+      <Ask tag="HIDE AND SEEK" {gel} onchoose={choose} />
     </g>
   </Stage>
 {:else}
@@ -182,6 +178,8 @@
       data-seek-y={seek.y}
       data-found={found.join(' ')}
       data-points={phase === 'reveal' ? outcome?.points : undefined}
+      data-base={phase === 'reveal' ? outcome?.base : undefined}
+      data-right={phase === 'reveal' ? outcome?.right : undefined}
       data-result={phase === 'reveal' && outcome ? JSON.stringify(outcome.result) : undefined}
     >
       <Boards {gel} hz={HZ} front={FRONT} />
@@ -246,51 +244,34 @@
 
       {#if phase === 'hide'}
         <Tag label="HIDE" {gel} />
-        <Title lines={['Hide.']} sub="Where will nobody look?" size="l" />
+        <Title lines={['Hide.']} sub="Where will nobody look?" />
         <Shade y={590} />
         <Button y={632} label="Hide here" onclick={lockHide} disabled={picked === null} id="hide-here" />
       {:else if phase === 'seek'}
         <Tag label="SEEK" {gel} />
-        <Title lines={['Seek.']} sub="Where did most people hide?" size="l" />
+        <Title lines={['Seek.']} sub="Where did most people hide?" />
         <Shade y={590} />
         <Button y={632} label="Look here" onclick={lockSeek} disabled={!moved} id="look-here" />
-      {:else if outcome}
+      {:else if outcome && thrown}
         <Tag label="HIDE AND SEEK" {gel} />
-        <Title lines={fact} y={92} />
+        <Title lines={fact} />
         <Shade y={560} />
-        <!-- the two halves, as the picked page has them -->
-        <text x="28" y="628" class="t-dots dots-2xl num" filter="url(#fc-blur6)" opacity=".8">{outcome.hide}</text>
-        <text x="28" y="628" class="t-dots dots-2xl num" data-hide={outcome.hide}>{outcome.hide}</text>
-        <Dots x={30} y={648} text="IN 100 MISSED YOU" anchor="start" />
-        <text x="28" y="686" class="t-dots dots-xl num" filter="url(#fc-blur6)" opacity=".8">{outcome.seek}</text>
-        <text x="28" y="686" class="t-dots dots-xl num" data-seek={outcome.seek}>{outcome.seek}</text>
-        <Dots x={30 + String(outcome.seek).length * 19} y={684} text="IN 100 YOU FOUND" anchor="start" />
-        <Dots x={30} y={706} text="SIMULATED CROWD" anchor="start" paint="var(--mute)" />
-        <!-- what the step paid: the lever's lamps, one banked or two played for, lit if they came off -->
-        <Bulb x={232} y={590} r={7} kind={wrong ? 'off' : 'you'} />
-        {#if doubled}<Bulb x={254} y={590} r={7} kind={wrong ? 'off' : 'you'} />{/if}
-        {#if !wrong || lost}<text x="366" y="600" class="t-dots dots-xl end paid" class:lost filter="url(#fc-blur6)" opacity=".8">{paid}</text>{/if}
-        <text x="366" y="600" class="t-dots dots-xl end paid" class:lost class:none={wrong && !lost} data-paid={outcome.points}>{paid}</text>
-        <Dots x={366} y={618} text={paidCaption} anchor="end" paint={lost ? 'var(--lose)' : 'var(--amber)'} />
-        <Button x={222} w={144} y={634} label="Next" onclick={onnext} id="next" />
+        <!-- the two halves the score is the mean of, small, over what the step paid -->
+        <text x="28" y="566" class="t-dots dots-l num" data-hide={outcome.hide}>{outcome.hide}</text>
+        <Dots x={36 + String(outcome.hide).length * 13} y={564} text="IN 100 MISSED YOU" anchor="start" />
+        <text x="28" y="590" class="t-dots dots-l num" data-seek={outcome.seek}>{outcome.seek}</text>
+        <Dots x={36 + String(outcome.seek).length * 13} y={588} text="IN 100 YOU FOUND" anchor="start" />
+        <Paid paid={outcome.result.hunch} base={outcome.base} right={outcome.right} choice={thrown} />
+        <NextButton onclick={onnext} />
       {/if}
     </g>
   </Stage>
 {/if}
 
 <style>
-  .paid {
-    fill: var(--you);
-  }
-  .paid.lost {
-    fill: var(--lose);
-  }
-  .paid.none {
-    fill: var(--mute);
-  }
   .spot:focus-visible circle,
   rect.spot:focus-visible {
-    stroke: var(--cream);
+    stroke: var(--white);
     stroke-width: var(--line-ring);
   }
 </style>

@@ -173,11 +173,14 @@
       <Bulb x={VP - s.w} y={s.y} r={s.r} kind={phase !== 'ready' && s.light >= light ? 'on' : 'off'} />
       <Bulb x={VP + s.w} y={s.y} r={s.r} kind={phase !== 'ready' && s.light >= light ? 'on' : 'off'} />
     {/each}
-    {#each standing as c, i (i)}
-      <!-- a dark edge round each card, so one rank reads apart from the rank behind it -->
-      <rect x={c.x - c.w / 2 - 1.2} y={c.y - c.h - 1.2} width={c.w + 2.4} height={c.h + 2.4} rx="2.4" style="fill:var(--dark)" />
-      <Card x={c.x} y={c.y} w={c.w} h={c.h} />
-    {/each}
+    <!-- nothing of the day shows before the light runs (G-17 ruling 130) -->
+    {#if phase !== 'ready'}
+      {#each standing as c, i (i)}
+        <!-- a dark edge round each card, so one rank reads apart from the rank behind it -->
+        <rect x={c.x - c.w / 2 - 1.2} y={c.y - c.h - 1.2} width={c.w + 2.4} height={c.h + 2.4} rx="2.4" style="fill:var(--dark)" data-crowd-card />
+        <Card x={c.x} y={c.y} w={c.w} h={c.h} />
+      {/each}
+    {/if}
 
     {#if phase !== 'reveal'}
       <!-- you: the running light, its beam behind it and its pool on the boards -->
@@ -203,9 +206,11 @@
     <Apron y={FRONT} lip={false} />
     <rect x="0" y={FRONT - 3} width="390" height="10" opacity=".9" filter="url(#fc-blur6)" style:fill={gel} />
     <rect x="0" y={FRONT} width="390" height="3" style="fill:var(--edge-hot)" />
-    {#each fallen as c, i (i)}
-      <g transform="rotate({c.turn} {c.x} {c.y})" opacity=".8"><Card x={c.x} y={c.y} w={11} h={14} /></g>
-    {/each}
+    {#if phase !== 'ready'}
+      {#each fallen as c, i (i)}
+        <g transform="rotate({c.turn} {c.x} {c.y})" opacity=".8" data-crowd-card><Card x={c.x} y={c.y} w={11} h={14} /></g>
+      {/each}
+    {/if}
     {#if fact?.noJump}
       <!-- a no-jump: nothing planted, and your lamp out in the pit with the last of its light on it -->
       <g transform="rotate(24 {VP} {FRONT + 44})">
@@ -217,15 +222,16 @@
     <Heads rows={[[612, 1.7, 13], [652, 2.2, 10], [700, 2.8, 8]]} rim={gel} seed={151} />
 
     <Tag label="LONG JUMP" {gel} />
-    <Title lines={[title]} {sub} size={fact ? 'm' : 'l'} />
+    <Title lines={[title]} {sub} />
     <Shade y={560} />
     {#if phase === 'reveal' && stored}
       <Score value={stored.hands} caption="OF 100" />
       {#if canNext}<NextButton onclick={onnext} />{/if}
     {:else}
-      <Call text={phase === 'ready' ? 'Tap to start' : 'Tap to jump'} y={654} />
+      <!-- the call is inside the tap target, as on Stop, so a keyboard's focus turns it white -->
       <g class="hit" role="button" tabindex="0" aria-label={phase === 'ready' ? 'Start the light' : 'Jump'} data-btn="go" onpointerdown={down} onclick={click} onkeydown={key}>
         <rect width="390" height="720" fill="none" pointer-events="all" />
+        <Call text={phase === 'ready' ? 'Tap to start' : 'Tap to jump'} y={654} />
       </g>
     {/if}
   </g>

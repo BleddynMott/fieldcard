@@ -12,15 +12,11 @@
 // Each step is driven the way its own play test drives it; the places on the drawing (the arc
 // rail, the pools, the dial, the lever) are those tests' own numbers. Waits are on states. Count
 // and Repeat run on the game's own clock, so the whole test takes a minute or two.
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { createServer } from 'vite';
 import { expect, launch } from './cdp.mjs';
+import { rulesServer } from './same.mjs';
 
 const BASE = process.env.BASE;
-const cacheDir = mkdtempSync(join(tmpdir(), 'fieldcard-card-'));
-const vite = await createServer({ server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', logLevel: 'silent', cacheDir, optimizeDeps: { noDiscovery: true, include: [] } });
+const vite = await rulesServer('card');
 const load = (f) => vite.ssrLoadModule(f);
 let b;
 
@@ -248,6 +244,8 @@ try {
       places.forEach((place, k) => (out[place] = game.start[k]));
       return out;
     };
+    await b.waitFor('document.querySelector("[data-sort=ready]")', 8000, 'Sort to open on Ready');
+    await b.press('ready');
     await b.waitFor('document.querySelector("[data-sort=play]") && document.querySelectorAll("[data-pool]").length === 5', 8000, 'five pools');
     for (let to = 0; to < c.order.length; to++) {
       const from = (await orderNow()).indexOf(c.order[to]);
@@ -401,5 +399,4 @@ try {
 } finally {
   await b?.close();
   await vite.close();
-  rmSync(cacheDir, { recursive: true, force: true });
 }

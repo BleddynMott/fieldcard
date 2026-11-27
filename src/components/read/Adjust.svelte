@@ -2,7 +2,9 @@
   // The graph read, Adjust (picked screen 18): the crowd is shown in the wrong place. Slide the
   // lamp on its rail and the crowd moves with it, a seat a step. The reveal is on the same
   // picture: the cards settle where they truly were, and where you left them is your dashed
-  // line, marked SAID. The score is the signed adjustScore.
+  // line, marked SAID. The score is the signed adjustScore. The shifted crowd is the day's puzzle,
+  // so the step counts as started when it is shown.
+  import { onMount } from 'svelte';
   import Bulb from '../stage/Bulb.svelte';
   import BulbBar from '../stage/BulbBar.svelte';
   import Button from '../stage/Button.svelte';
@@ -22,6 +24,8 @@
   import { clampSlide, pileCards, pileHeights, scoreAdjust, shiftCols, slideLimit, type ReadSetup } from '../../lib/rules/for-read';
 
   let { setup, onstart, onfinish, onnext }: { card: number; setup: ReadSetup; onstart: () => void; onfinish: (points: number, play: unknown) => number; onnext: () => void } = $props();
+
+  onMount(() => onstart());
 
   const rows = 7;
   const y0 = 300;
@@ -53,9 +57,7 @@
 
   function set(n: number) {
     if (done) return;
-    const next = clampSlide(n);
-    if (next !== slide) onstart();
-    slide = next;
+    slide = clampSlide(n);
   }
   function stageX(e: PointerEvent): number {
     const svg = (e.currentTarget as SVGGraphicsElement).ownerSVGElement!;
@@ -92,7 +94,6 @@
   }
   function finish() {
     if (done) return;
-    onstart();
     const r = scoreAdjust(shift, slide);
     points = onfinish(r.score, { form: 'adjust', shift, slide });
     seats = r.seats;
@@ -166,7 +167,7 @@
 
 <style>
   .grab:focus-visible {
-    stroke: var(--you);
+    stroke: var(--white);
     stroke-width: var(--line-ring);
   }
   .said {

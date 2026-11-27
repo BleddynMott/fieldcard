@@ -43,7 +43,8 @@ export function nextMove(steps: Record<string, unknown>, finished: boolean): Nex
 
 function noticeFor(left: string[]): string {
   if (left.length === 0) return '';
-  return `You left ${left.join(' and ')} before it finished, so it counts as played.`;
+  const names = left.length > 1 ? `${left.slice(0, -1).join(', ')} and ${left[left.length - 1]}` : left[0];
+  return `You left ${names} before it finished, so it counts as played.`;
 }
 
 /** The results stored so far, by step. */

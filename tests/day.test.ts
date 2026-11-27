@@ -325,6 +325,9 @@ describe('the run: one attempt, in order', () => {
     expect(m.screen).toBe('repeat');
     expect(m.record).toEqual([['count', abandonedStep('count')]]);
     expect(m.notice).toBe('You left Count before it finished, so it counts as played.');
+    // two are joined by "and"; three or more by commas and one "and"
+    expect(nextMove({ 'stop:started': true, 'count:started': true }, false).notice).toBe('You left Stop and Count before it finished, so it counts as played.');
+    expect(nextMove({ 'stop:started': true, 'count:started': true, 'repeat:started': true }, false).notice).toBe('You left Stop, Count and Repeat before it finished, so it counts as played.');
   });
 
   it('a finished card opens on its scorecard and cannot be replayed', () => {

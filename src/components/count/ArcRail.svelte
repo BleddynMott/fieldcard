@@ -90,7 +90,7 @@
     <text x={x.toFixed(1)} y={(y + 5).toFixed(1)} class="t-dots dots-s mid" style:fill={k <= value ? 'var(--you-dim)' : 'var(--num-off)'}>{k}</text>
   {/each}
   <Knob x={knob[0]} y={knob[1]} />
-  {#if focused}<circle cx={knob[0]} cy={knob[1]} r="31" fill="none" class="ring-cream" />{/if}
+  {#if focused}<circle cx={knob[0]} cy={knob[1]} r="31" fill="none" class="ring-focus" data-focus-ring />{/if}
   <path
     d={arc}
     fill="none"
@@ -116,3 +116,11 @@
     onkeydown={key}
   />
 </g>
+
+<style>
+  /* a keyboard's place on the rail: a white ring round your lamp (G-17 ruling 127) */
+  .ring-focus {
+    stroke: var(--white);
+    stroke-width: var(--line-ring);
+  }
+</style>
