@@ -1,23 +1,170 @@
 <script lang="ts">
-  // STUB (G-06): Pair is not built in the look yet. It keeps the card playable end to end:
-  // one tap stores a middling result and moves on. Its own task replaces this whole file.
+  // Pair as one pick (G-12; picked screens 10 and 11, and the lever of screen 6). A shadow screen
+  // of twelve cut-outs: one is lit, and you tap its twin. That tap, locked in, is your blind
+  // answer and its time is the score. Then four of the crowd show what they tapped and you keep
+  // yours or switch; then double or bank; then the twin is ringed on the same screen.
+  // Every number here comes from src/lib/rules/: this file only asks and shows.
+  import Cutouts from '../components/pair/Scrim.svelte';
+  import { playerKey } from '../components/pair/key';
+  import Apron from '../components/stage/Apron.svelte';
   import Button from '../components/stage/Button.svelte';
+  import Curtains from '../components/stage/Curtains.svelte';
+  import Heads from '../components/stage/Heads.svelte';
+  import House from '../components/stage/House.svelte';
+  import Lever from '../components/stage/Lever.svelte';
+  import NextButton from '../components/stage/NextButton.svelte';
+  import Score from '../components/stage/Score.svelte';
+  import Shade from '../components/stage/Shade.svelte';
   import Stage from '../components/stage/Stage.svelte';
   import Tag from '../components/stage/Tag.svelte';
   import Title from '../components/stage/Title.svelte';
-  import { stepResult, type StepId, type StepResult } from '../lib/rules/for-day';
+  import TwoButtons from '../components/stage/TwoButtons.svelte';
+  import type { DareChoice } from '../lib/rules/dare';
+  import { dared, rightFor, stepResult, type StepId, type StepResult } from '../lib/rules/for-day';
+  import { fourTally, pairDares, pairField, pairFound, pairLook, pairMeet, pairPickCard, pairPickScore, type PairMeet } from '../lib/rules/for-pair';
+  import { meetHunch, pickDistance } from '../lib/rules/read';
+  import { CX10 } from '../lib/stage';
+  import { tokenMs } from '../lib/tokens';
 
-  let { onstart, onresult, onnext }: { card: number; results: Partial<Record<StepId, StepResult>>; onstart: () => void; onresult: (r: StepResult) => void; onnext: () => void } = $props();
+  let { card, onstart, onresult, onnext }: { card: number; results: Partial<Record<StepId, StepResult>>; onstart: () => void; onresult: (r: StepResult) => void; onnext: () => void } = $props();
 
-  function skip() {
+  const gel = 'var(--pair)';
+  const board = $derived(pairPickCard(card));
+  const looks = $derived(board.shapes.map(pairLook));
+  const who = playerKey();
+
+  type Phase = 'ready' | 'play' | 'four' | 'lever' | 'reveal';
+  let phase: Phase = $state('ready');
+  let pick = $state(-1); // the shape lit yellow: your tap, or the crowd's after a switch
+  let blind = $state(-1); // your tap as locked in, before you met anyone
+  let ms = $state(0);
+  let meet = $state<PairMeet | null>(null);
+  let kept = $state(true);
+  let choice = $state<DareChoice | null>(null);
+  let stored = $state<StepResult | null>(null);
+  let right = $state(false); // what the rules said of your blind tap
+  let shown = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  const crowd = $derived(meet?.crowd ?? -1);
+  const offered = $derived(crowd >= 0 && crowd !== blind);
+  const tally = $derived(fourTally(meet?.four ?? [], blind));
+  const found = $derived(pairFound(card));
+
+  function ready() {
+    if (phase !== 'ready') return;
+    // the step is marked started before anything of the puzzle shows, so a reload cannot buy a
+    // second look; the clock starts when the cut-outs are painted
     onstart();
-    onresult(stepResult('pair', 50, { play: { stub: true } }));
-    onnext();
+    phase = 'play';
+    shown = performance.now();
+    requestAnimationFrame(() => {
+      if (phase === 'play') shown = performance.now();
+    });
   }
+
+  function tap(i: number) {
+    if (phase === 'play' && i !== board.lit) pick = i;
+  }
+
+  function lock() {
+    if (phase !== 'play' || pick < 0) return;
+    ms = Math.max(0, Math.round(performance.now() - shown));
+    blind = pick;
+    meet = pairMeet(card, who);
+    phase = meet.four.length > 0 ? 'four' : 'lever';
+  }
+
+  function settle(keep: boolean) {
+    if (phase !== 'four') return;
+    kept = keep;
+    if (!keep) pick = crowd;
+    phase = 'lever';
+  }
+
+  function choose(c: DareChoice) {
+    if (stored || !meet) return;
+    choice = c;
+    const twin = blind === board.twin;
+    const base = pairPickScore(twin, ms, pairField(card).ms);
+    right = rightFor('pair', { twin, base });
+    const hunch = crowd < 0 ? 0 : meetHunch(blind, crowd, kept ? 'keep' : 'switch', board.twin, pickDistance);
+    stored = stepResult('pair', dared(base, right, c), {
+      extraHunch: hunch,
+      dares: pairDares(c, right),
+      play: { blind, ms, four: meet.four, crowd: meet.crowd ?? null, offered, kept, choice: c },
+    });
+    onresult(stored);
+    timer = setTimeout(() => (phase = 'reveal'), tokenMs('--dur-step'));
+  }
+
+  $effect(() => () => clearTimeout(timer));
+
+  const fourTitle = $derived(
+    tally.others === 0
+      ? [tally.of === 4 ? 'All four chose' : `All ${tally.of} chose`, 'yours.']
+      : [tally.others === tally.of ? (tally.of === 4 ? 'All four chose' : `All ${tally.of} chose`) : `${tally.others} of ${tally.of} chose`, 'another one.'],
+  );
+  const holding = $derived(CX10.map((_, c) => (c >= 5 - Math.ceil(tally.of / 2) && c < 5 - Math.ceil(tally.of / 2) + tally.of ? 1 : 0)));
+  const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
+  const told = $derived.by(() => {
+    if (!stored) return '';
+    const first = right ? `Found in ${(ms / 1000).toFixed(1)} s.` : 'Your tap missed.';
+    const met = offered ? ` ${kept ? 'Kept' : 'Switched'}: Hunch ${signed(stored.hunch)}.` : '';
+    return first + met;
+  });
+  const label = $derived({ ready: 'Pair: get ready', play: 'Pair: tap the twin of the lit shadow', four: 'Pair: what four of the crowd tapped', lever: 'Pair: double or bank', reveal: 'Pair: the twin' }[phase]);
 </script>
 
-<Stage label="Pair: not built yet">
-  <Tag label="PAIR" gel="var(--pair)" />
-  <Title lines={['Not built yet.']} sub="This game is still in the workshop." />
-  <Button y={630} label="Skip it" onclick={skip} id="skip" />
+<Stage {label}>
+  {#if phase === 'lever'}
+    <Lever {gel} onchoose={choose} />
+    <Tag label="PAIR" {gel} />
+    <Title lines={['Sure your tap', 'was the twin?']} y={92} />
+  {:else}
+    <Cutouts
+      {looks}
+      lit={board.lit}
+      {gel}
+      seed={191 + card}
+      up={phase !== 'ready'}
+      litRing={phase === 'reveal' ? 0.5 : 1}
+      mine={pick}
+      four={phase === 'four' ? (meet?.four ?? []) : []}
+      crowd={phase === 'four' ? crowd : -1}
+      truth={phase === 'reveal' ? board.twin : -1}
+      said={phase === 'reveal' && !kept ? blind : -1}
+      ontap={phase === 'play' ? tap : undefined}
+    />
+    <Curtains w={38} y2={484} />
+    <Apron y={478} />
+    <ellipse cx="195" cy="504" rx="170" ry="24" opacity=".28" filter="url(#fc-blur14)" style:fill={gel} />
+    <Tag label="PAIR" {gel} />
+    {#if phase === 'four'}
+      <Title lines={fourTitle} y={92} />
+      <House counts={holding} xs={CX10} rows={3} y0={568} dy={40} seed={191} />
+      <Shade y={590} />
+      {#if offered}
+        <TwoButtons y={630} a="Keep mine" b="Switch" ona={() => settle(true)} onb={() => settle(false)} />
+      {:else}
+        <Button y={630} label="Carry on" onclick={() => settle(true)} id="on" />
+      {/if}
+    {:else if phase === 'reveal' && stored}
+      <Title lines={[found === null ? 'The twin.' : `${found} in 100 found it.`]} sub={told} size="s" />
+      <Heads rows={[[560, 1.7, 13], [610, 2.2, 10], [676, 2.8, 8]]} rim="var(--pair-rim)" seed={191} />
+      <Shade y={560} />
+      <Score value={stored.hands} caption={choice === 'double' ? 'DOUBLED · OF 200' : 'OF 100'} />
+      <NextButton onclick={onnext} />
+    {:else}
+      <Title lines={['Find the twin.']} sub="One shadow is lit. Tap its twin." />
+      <Heads rows={[[560, 1.7, 13], [610, 2.2, 10], [676, 2.8, 8]]} rim="var(--pair-rim)" seed={191} />
+      <Shade y={590} />
+      {#if phase === 'ready'}
+        <Button y={630} label="Ready" onclick={ready} id="ready" />
+      {:else}
+        <Button y={630} label="Lock in" onclick={lock} disabled={pick < 0} id="lock" />
+      {/if}
+    {/if}
+  {/if}
 </Stage>
+<output hidden data-state={phase} data-key={who} data-pick={pick} data-offered={phase === 'four' ? String(offered) : ''} data-result={stored ? JSON.stringify(stored) : ''}></output>
