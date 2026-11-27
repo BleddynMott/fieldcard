@@ -3,9 +3,8 @@
 ## Restart point (update after every step)
 
 - **Done:** the eleven merged worktrees and their branches are removed; `g02b-rules` (`1996e59`, R-19 to R-23) is merged into `g02-card` and the stand-ins for Stop, Pair and Repeat now are the signed rules.
-- **Done, on the builder's branch `worktree-agent-a8d33f91e59dff445`, not merged:** the consistency pass (spec 2), rulings 122 to 130 on all nine steps; the table (named check 3) is in the Log; rulings 140 to 149 are the builder's.
-- **Next:** merge that branch if he agrees; the shared `Button`'s focus ring (see "For the shared pieces"); the lever's stake drawn as options for him (spec 4); then his look on a phone.
-- **Rulings:** from 120, at the bottom; 140 to 149 are the consistency pass's own.
+- **Next:** the consistency pass (spec 2); the graph read on the open track (spec 3); the lever's stake drawn as options for him (spec 4); then his look on a phone.
+- **Rulings:** from 120, at the bottom.
 
 Size: project, and why: it merges scoring rules and changes which field the graph read is about. The interview is his reply of 27 Nov, after the run's summary (`tasks/G-16-scorecard.md`): "go and merge rules and clean worktrees, if it makes sense to do that first adn then me to check it?" That grants the merge of `g02b-rules` into `g02-card` and the removal of the worktrees, and takes my recommendations for the rest: ruling 11 stands, a consistency pass, the read on the open track, and options drawn for the lever.
 
@@ -95,6 +94,9 @@ User can now: play the card on the rules session's real rules, with the worktree
   - *Long jump's start:* the dark runway, your lamp at the back, no teal card; cards beside the runway once the light runs.
   - *Focus:* a white ring on Count's lamp, Repeat's lamp and the dial; a white dashed ring on a cut-out; a white frame on a Select crowd with the picked crowd's frame still yellow; a white edge on a Sort pool.
 - 27 Nov. **Named check 2: the play tests.** `tests/browser/same.mjs` holds what every test now checks the same way: `readyInPlace` (the shared Button at (45, 630), "Ready", one sub line), `revealInPlace` (Next at (206, 604), `Score` at (28, 652), SIMULATED CROWD, no plus sign, no `l` title), `leverAsks` (title, sub, size, place), `paidSays` (the number, the paint, `leverCaption` recomputed in Node by the caller, the Hunch line's exact words), `revealAfterStep` (the screen's own timer is read: `--dur-step`, never `--dur-reveal`) and `focusIsWhite`. New: Sort opens on Ready with no pool, and its stored time runs from Ready (the test waits 1.5 s on Ready first); Select and Adjust are started when shown and Draw is not until touched; Count has a fifth play (banked under 50); Long jump has no crowd card before the tap; Sort's edge is yellow under a finger and white under a key.
+- 27 Nov. **Named check 1, after spec 2** (on the builder's branch `worktree-agent-a8d33f91e59dff445`): `ci-checks: all passed` with `CI=1` (346 unit tests; without `CI=1` it stops at the local-only line "pre-commit is off", as the G-06 Log records) · `design-check: pass` · `play-checks: 13 passed`, on two full runs one after the other (one run before them was stopped by hand at the stall described next).
+  - **Seen while testing, not fixed (the harness is not this task's):** twice a play test printed its last line and then did not exit, which stalls `play-checks` for good. Both times another shell command of the builder's had just been timed out and put in the background by its own tooling; run alone, the same tests exited every time (Pair 4 of 4, Hide and Seek 7 of 7). A diagnostic showed the test's process had been stopped for minutes, and in one case that all that kept it alive was the pipe of Chrome's error output: `tests/browser/cdp.mjs` `close()` kills Chrome but does not close that pipe. Closing it there (`proc.stderr.destroy()`) would make the exit certain.
+- 27 Nov. **Named check 5, the fresh-context review: not run to its end.** One was started on the commit (told to run the three checks first, graded against spec 2, rulings 122 to 130 and `DESIGN.md`, told to report everything). It was cut off by a network error after its checks and before it reported a finding, so nothing was taken or left. The review is to run on the merged result.
 
 ## Rulings
 
