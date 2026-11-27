@@ -14,7 +14,7 @@ Size: project, and why: it merges scoring rules and changes which field the grap
 2. **One way of doing things, on all nine steps** (the whole-card review's findings 1 to 15):
    - how a step starts; where Next sits; how what a step paid is captioned after the lever; the sign on a number; how a loss is drawn; how SIMULATED CROWD is said; title sizes for the same kind of state; the lever's title; focus colour.
    - Each is settled once, written as a ruling, and applied to every screen.
-3. **The graph read is about the Stop the player just played** (the open track, today's field), not plain Stop's notch.
+3. **The graph read: held for his ruling (see ruling 131).** It was to move to the open track the player just played. Not built.
 4. **The lever's stake:** two or three options drawn on one page for him to pick. Nothing in the app changes for this until he picks.
 
 ## Named checks, fixed before work
@@ -22,7 +22,7 @@ Size: project, and why: it merges scoring rules and changes which field the grap
 1. `bash scripts/ci-checks.sh` ends `ci-checks: all passed`; `bash scripts/design-check.sh` ends `design-check: pass`; `bash scripts/play-checks.sh` ends `play-checks: 13 passed` (or more), after each of spec 1, 2 and 3.
 2. Spec 1: no function in `for-stop.ts`, `for-pair.ts` or `for-events.ts` duplicates a signed one (`grep` for the bodies); the tests that pinned the stand-ins now pin the signed functions.
 3. Spec 2: a table in the Log, one row per step, one column per item, read off the running screens, with every cell the same or its difference explained.
-4. Spec 3: the read's fact line and Stop's reveal agree on the same card (a play test asserts the read's pile is built from the open track's field).
+4. Spec 3: held; no check.
 5. One fresh-context review after spec 2 and 3, graded against this spec and `DESIGN.md`; CI first; told to report everything.
 6. He looks at it on a phone.
 
@@ -47,3 +47,13 @@ Mine, under K03. Numbering runs on from the run (1 to 118).
 
 120. **Ruling 19 is withdrawn.** The peekers line now comes from the rules session's simulated peekers, who follow yesterday's gaps.
 121. **Count keeps its lever every day** until the look at five has a screen. `doubleOn(card)` would take it away on half the days and put nothing in its place.
+122. **How a step starts.** A step with a clock or a one-time show starts on the player's own tap: Count, Repeat, Pair and Sort on a Ready button (at y 630, the place of the screen's main button); Stop and Long jump on "Tap to start", because their own gesture is a tap anywhere. Nothing of the puzzle is drawn before that tap, and `onstart()` fires on it. A step with no clock (Hide and Seek, the graph read, Find yourself) shows at once; if what it shows is the day's puzzle (Hide and Seek's playground, Select's two crowds, Adjust's shifted crowd) it counts as started when shown, otherwise at the first touch.
+123. **Next sits in one place:** the shared `NextButton` (x 206, y 604), with what the step paid as the big number at its left (the shared `Score` at x 28, y 652). No reveal moves it.
+124. **After the lever, the number and its words are the same on all four steps.** The big number is what the step paid: no plus sign, a true minus, in `--lose` only for a lost double. Under it, `leverCaption`: "56 BANKED", "56 DOUBLED", "43 · UNDER 50", "43 · DOUBLE LOST". Keep-or-switch's Hunch, where it is not 0, is one small line under that: "KEEP OR SWITCH · HUNCH +2".
+125. **The lever asks the same thing on all four steps,** until he picks how the stake is shown (spec 4): title "Sure of 50?", sub line "Right is a score of 50 or more."
+126. **Title sizes:** `m` for a play state, the lever and a reveal; two lines are allowed; `s` only where a line would not fit at `m`; `l` is not used.
+127. **Focus is white** (`--white`), on shared and screen-owned pieces alike; yellow is only you.
+128. **SIMULATED CROWD** is said on every reveal by the shared `Score`, and on Repeat's bank screen, which shows the crowd's share. Not on other play states (the word budget).
+129. **The reveal follows the lever after `--dur-step`** on all four steps.
+130. **Long jump shows the crowd's take-off cards only once the light is running,** not on its start state, so nothing of the day shows before `onstart()`.
+131. **The graph read stays on plain Stop's notch for now; his to rule.** My recommendation in the run's summary was to move it to the open track. On building it I saw that Stop's own reveal already shows that exact crowd at step 1, so the read at step 8 would be a memory test of a picture the player has seen. Three ways: it stays as it is (a Stop nobody played today); it moves to the open track (already revealed); or it reads a game whose crowd is never drawn in full, such as how far everyone got in Repeat. I recommend the third.

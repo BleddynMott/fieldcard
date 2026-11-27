@@ -4,7 +4,7 @@ import { nextMove, resultsOf, STEPS } from '../src/lib/run';
 import { doubleOrBank } from '../src/lib/rules/dare';
 import { fieldsFor } from '../src/lib/rules/fields';
 import { countScore, hideSeekPoints, jumpRun, jumpScore, lightAt, lightOf, repeatScore, sortScore, takeoffAt } from '../src/lib/rules/for-events';
-import { abandonedStep, betterThan, BUCKET, dared, dayPersonality, dayRecord, dayScore, doubles, fieldDay, handsTruth, readForm, rightFor, selectScore, stepResult } from '../src/lib/rules/for-day';
+import { abandonedStep, betterThan, BUCKET, dared, dayPersonality, dayRecord, dayScore, doubles, fieldDay, handsTruth, leverCaption, readForm, rightFor, selectScore, stepResult } from '../src/lib/rules/for-day';
 import { pairField, pairPickCard, pairPickScore } from '../src/lib/rules/for-pair';
 import { openStopPoints, openStopScore, openStopScoresWithin, peekField, peekLine, simPeekLine, simStopPoints, stopFields } from '../src/lib/rules/for-stop';
 import { AttemptStore, MemoryKV } from '../src/lib/store';
@@ -204,6 +204,15 @@ describe('double or bank on 0 to 100 (ruling 11)', () => {
     expect(() => rightFor('stop', {})).toThrow();
     expect(() => rightFor('hideseek', {})).toThrow();
     expect(STEPS.filter((s) => doubles(s))).toEqual(['count', 'hideseek', 'pair', 'sort']);
+  });
+});
+
+describe('the words under the number after the lever (G-17 ruling 124)', () => {
+  it('always tells the base, and says what happened to it', () => {
+    expect(leverCaption(56, true, 'bank')).toBe('56 BANKED');
+    expect(leverCaption(56, true, 'double')).toBe('56 DOUBLED');
+    expect(leverCaption(43, false, 'bank')).toBe('43 · UNDER 50');
+    expect(leverCaption(43, false, 'double')).toBe('43 · DOUBLE LOST');
   });
 });
 

@@ -99,6 +99,14 @@ export function dared(base: number, right: boolean, choice: DareChoice): number 
   return doubleOrBank(right, whole(base, 'dared'), choice);
 }
 
+/** What the reveal says under the number after the lever, the same words on every step
+ *  (G-17 ruling 124): the base is always told, so the player can see what was doubled or lost. */
+export function leverCaption(base: number, right: boolean, choice: DareChoice, p = screens().dares): string {
+  const b = whole(base, 'leverCaption');
+  if (choice === 'bank') return right ? `${b} BANKED` : `${b} · UNDER ${p.halfAt}`;
+  return right ? `${b} DOUBLED` : `${b} · DOUBLE LOST`;
+}
+
 export interface DayScore {
   points: number; // the day's points: hands + hunch
   hands: number;
