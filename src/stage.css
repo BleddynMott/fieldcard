@@ -188,7 +188,7 @@
   cursor: grab;
 }
 .hit:focus-visible text {
-  fill: var(--you);
+  fill: var(--white);
 }
 
 /* machines click, flip and slide */
