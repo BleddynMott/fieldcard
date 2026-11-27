@@ -187,7 +187,6 @@
 
   /* ---- lines of the things a finger touches (corner radii are the drawing's geometry) ---- */
   --line-hair: 1.5px;        /* a rail's edge, a socket's edge */
-  --line-brass: 2.4px;       /* the brass lip of the stage */
   --line-ring: 2.5px;        /* the notch, the crowd's ring */
   --line-truth: 3px;         /* the truth's ring; the seek spot */
   --line-mark: 3.5px;        /* your drawn line */

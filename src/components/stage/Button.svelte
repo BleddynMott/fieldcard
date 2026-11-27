@@ -16,7 +16,7 @@
   }: { y: number; label: string; onclick?: () => void; x?: number; w?: number; kind?: 'cream' | 'you'; small?: boolean; disabled?: boolean; id?: string } = $props();
 
   function key(e: KeyboardEvent) {
-    if (disabled) return;
+    if (disabled || e.repeat) return;
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       onclick?.();
@@ -28,7 +28,7 @@
   <rect {x} y={y + 7} width={w} height="58" rx="29" style="fill:var(--hard)" />
   <g class="btn-face">
     <rect {x} {y} width={w} height="58" rx="29" fill={kind === 'you' ? 'url(#fc-you)' : undefined} style:fill={kind === 'you' ? undefined : 'var(--cream)'} />
-    <rect x={x + 6} y={y + 5} width={w - 12} height="20" rx="10" opacity=".45" style="fill:var(--white)" />
+    <rect x={x + 6} y={y + 5} width={w - 12} height={w > 200 ? 22 : 20} rx={w > 200 ? 11 : 10} opacity={kind === 'you' ? 0.4 : 0.45} style="fill:var(--white)" />
     <text x={x + w / 2} y={y + 38} class="t-btn mid" class:small>{label}</text>
   </g>
 </g>

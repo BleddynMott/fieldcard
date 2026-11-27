@@ -135,7 +135,7 @@
   transform: translateY(var(--button-drop));
 }
 .btn:focus-visible .btn-face > rect:first-child {
-  stroke: var(--you);
+  stroke: var(--sign);
   stroke-width: var(--line-truth);
 }
 .btn.disabled {

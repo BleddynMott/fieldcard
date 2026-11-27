@@ -3,7 +3,7 @@
 ## Restart point (update after every step)
 
 - **Done:** G-05, committed `cca36f5`; its review is in the Log when it lands. The live restart point is now at the top of `tasks/G-06-home.md`.
-- **Done so far:** tokens, `DESIGN.md`, `PICK.md`, 28 shared pieces, the bench, the browser harness. Review next.
+- **Done so far:** tokens, `DESIGN.md`, `PICK.md`, 30 shared pieces, the bench, the browser harness. Review next.
 - **Next after G-05:** G-06 Home and the card's order (`tasks/G-06-home.md`), then one task file per screen in card order: Stop, Count, Repeat, Long jump, Hide and Seek, Pair, Sort, the graph read, Find yourself, the scorecard.
 - **His brief for the whole run** is quoted in "The brief" below. He is away; rulings are numbered at the bottom.
 
@@ -44,11 +44,25 @@ User can now: open `?bench` in a preview build and see every shared piece of the
 - 27 Nov. Read G-04 (restart point, §5, Rulings), the picked page's drawing code, G-02b's Rules, the app and the check scripts. Wrote the spec and named checks above before any code.
 - 27 Nov. **Tokens.** `design/tokens.css` rewritten for the studio: 185 tokens named by job. The old Sports day tokens (101) are kept in one marked block for the old screens, until G-06 deletes both.
   - Named check 2: of 147 colours in the picked page's studio code, 118 are tokens. The 29 left out, with the reason: 20 are only in helpers the 27 picked screens do not use (round 4 to 8 drawings: front-facing seats and faces, tin figures, boxes, chains, the warm lamp); 9 are near-blacks and near-whites within a step of a token and rounded to it (`#05020a` to `--pit`, `#12060e` and `#170911` to `--socket`, `#150810` and `#1d0810` to `--row`, `#24121f` and `#2b1626` to `--head`, `#d9fbfb` to `--crowd-pale`, `#ffd9c4` to `--rim-light`).
-- 27 Nov. **Shared pieces,** 28 components in `src/components/stage/`, each ported from the picked page's own function (named in its comment): Stage and Defs (the frame, gradients, blurs), House, Card, Heads, Bulb, BulbBar, BigLamp, Lens, Knob, Flap, FlapNumber, Rail, Curtains, Boards, TopStage, Apron, Wash, Shade, Beam, Tag, Title, Dots, Score, Call, Sign, Button, TwoButtons, NextButton. Shared styles in `src/stage.css`; geometry helpers in `src/lib/stage.ts`.
+- 27 Nov. **Shared pieces,** 30 components in `src/components/stage/`, each ported from the picked page's own function (named in its comment): Stage and Defs (the frame, gradients, blurs), House, Card, Heads, Bulb, BulbBar, BigLamp, Lens, Knob, Flap, FlapNumber, Rail, Curtains, Boards, TopStage, Apron, Wash, Shade, Beam, Tag, Title, Dots, Score, Call, Sign, Button, TwoButtons, NextButton. Shared styles in `src/stage.css`; geometry helpers in `src/lib/stage.ts`.
 - 27 Nov. **The bench** (`?bench=a` to `d`, preview and dev only) and **the browser harness** (`tests/browser/cdp.mjs`, `shot.mjs`, `scripts/play-checks.sh`): Node's own WebSocket to headless Chrome, no dependency.
 - 27 Nov. **Named check 4, looked at side by side** (mock-up left, app right, 390 by 720): board a against Stop's reveal (3), b against keep or switch (5), c against Repeat (8a), d against Count (4). The house, cards, bulb bar, rail, rings, lamps, flaps, curtains, boards, tag, titles and buttons match. What differed: the bench shows 0-to-100 numbers where the mock-up shows 5 · 1 · 5 (ruling 7); title sizes are the nearest of three tokens (ruling 5); the mock-up page's rounded phone corners are its frame, not the screen.
 - 27 Nov. `DESIGN.md` rewritten (60 lines); `PICK.md` records the pick in his words, with the Sports day record kept below.
 - 27 Nov. Checks: `ci-checks: all passed` · `design-check: pass` · `play-checks: 1 passed`.
+- 27 Nov. **K05 review, round 1, fresh context** (CI first, by the reviewer, on `cca36f5`: `ci-checks: all passed`, `design-check: pass`, `play-checks: 1 passed`). Told to report everything. **65 findings.**
+  - **Moot by the time it landed (1 to 5):** the new shared styles and renamed tokens restyled the old Sports day screens (`.screen`, `.sub`, `--crowd`, the title face). True for one commit; G-06 deleted those screens, their tokens and Bowlby One an hour later. I should have deleted them in the same commit.
+  - **Taken:** your card never showed in the house's tallest column (49: a column you stand on now keeps its last row for you); `columns()` guards a range with no width and has tests, `tests/stage.test.ts` (50, 51); a held key no longer fires a button again and again (43); the focus ring shows on the yellow button too (44); the wide button's highlight is the mock-up's 22 (7, 8); the dead `bare` prop and the unused `--line-brass` are gone (26, 47); Score's comment no longer claims a drawn decimal point (11); the harness waits for its own page's load event, times out a silent Chrome, removes its log, and composes side-by-sides at true size (53, 54, 57, 58); `DESIGN.md` gives Home's light as the beam and the wall rings, not yellow (30); `PICK.md` has his condition on the meter back in full, his round 9, 11 and 13 second-pass words, and no label of mine on round 1 (40, 41, 42); the count of pieces is right (61).
+  - **Left, with the reason (his to overrule):**
+    - 24, 31: **radius.** `CLAUDE.md` and `.claude/rules/design.md` list radius as a token; ruling 4 makes a corner in the drawing geometry, because a browser cannot be relied on to take `rx` from CSS. His to rule; I did not edit `CLAUDE.md`.
+    - 38: `config/games.json` still carries the Sports day marks ("notch on a line"). Not a rule's number, but the rules session is editing that file; left for the merge.
+    - 63: `design/reference/*.png` are still Sports day and `design-check` still asks for those three names. Redrawn at the end of the run if the screens land.
+    - 45, 46: not run on a phone. The press-sink may not show on iOS, and a house of blurred cards may be slow there. Needs his phone.
+    - 6, 9, 10, 12, 13, 15, 16, 20, 22: small differences from the mock-up's literals (a teal fringe under a card, 1 px on the scorecard sign's side bulbs, tracking of 1.5 against the token's 2). Within "round to the nearest token".
+    - 14: a flap's digit is sized from the flap's height in markup; that is the drawing's scale, not a type size chosen by hand.
+    - 17, 18, 19, 21: pieces the picked screens do not use, or that one screen owns (Home's own curtains and audience are in `Home.svelte`).
+    - 23: named check 2's script was not committed; the reviewer's own render found four colours without an exact token, all Home's audience, rounded to `--head`, `--crowd-pale` and `--rim-light-2`.
+    - 25, 27, 28, 29, 32 to 37, 52, 55, 56, 59, 60, 62, 64, 65: naming, unused-for-now tokens, wording of `DESIGN.md` at its 60-line cap, harness clean-up on a failed start, bench coverage. Listed, not done.
+  - **One round.** The fix is small and in files the screen tasks do not edit; it is read again with the first screen's review.
 
 ## Rulings
 
