@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { config, pairParams } from '../src/lib/config';
 import { dared, rightFor, stepResult } from '../src/lib/rules/for-day';
-import { fourTally, lookKey, lookName, pairField, pairFound, pairLook, pairMeet, pairPickCard, pairPickScore, PAIR_BEADS_MAX, PAIR_FORMS, PAIR_STYLES } from '../src/lib/rules/for-pair';
+import { foundIn100, fourTally, pairDares, lookKey, lookName, pairField, pairFound, pairLook, pairMeet, pairPickCard, pairPickScore, PAIR_BEADS_MAX, PAIR_FORMS, PAIR_STYLES } from '../src/lib/rules/for-pair';
 import { majority, meetHunch, pickDistance } from '../src/lib/rules/read';
 
 const cards = Array.from({ length: 60 }, (_, i) => i + 1);
@@ -18,6 +18,7 @@ describe('what a cut-out shows (ruling 72)', () => {
   });
 
   it('there is a drawing for every form, style and kit the board can make, and none beyond', () => {
+    expect(pairParams().shapes).toBe(12); // the screen hangs three rows of four
     expect(pairParams().forms).toBe(PAIR_FORMS.length);
     expect(pairParams().styles).toBe(PAIR_STYLES.length);
     expect(config.kits.length).toBe(PAIR_BEADS_MAX + 1);
@@ -41,6 +42,18 @@ describe('what a cut-out shows (ruling 72)', () => {
       const same = keys.map((k, i) => (k === keys[b.lit] ? i : -1)).filter((i) => i >= 0);
       expect(same).toEqual([b.lit, b.twin].sort((x, y) => x - y));
       expect(new Set(keys).size).toBe(11);
+    }
+  });
+});
+
+describe("the board's signature (the rules session's)", () => {
+  it("yesterday's wrong picks are taken and not used yet; the shapes are a copy", () => {
+    for (const c of cards.slice(0, 10)) {
+      const a = pairPickCard(c);
+      expect(pairPickCard(c, [1, 2, 3])).toEqual(a);
+      a.shapes[a.twin].form = (a.shapes[a.twin].form + 1) % 4;
+      const again = pairPickCard(c);
+      expect(again.shapes[again.twin]).toEqual(again.shapes[again.lit]);
     }
   });
 });
@@ -71,6 +84,16 @@ describe("the four (R-11) and the reveal's fact", () => {
     expect(differ).toBeGreaterThan(50);
   });
 
+  it('worked examples: 3 of 4 taps on the twin is 75 in 100; the dares of each throw', () => {
+    expect(foundIn100([7, 7, 2, 7], 7)).toBe(75);
+    expect(foundIn100([1, 2, 3], 7)).toBe(0);
+    expect(foundIn100([7, 2, 3], 7)).toBe(33);
+    expect(foundIn100([], 7)).toBeNull();
+    expect(pairDares('bank', true)).toEqual({ taken: 0, offered: 1, cameOff: 0 });
+    expect(pairDares('double', true)).toEqual({ taken: 1, offered: 1, cameOff: 1 });
+    expect(pairDares('double', false)).toEqual({ taken: 1, offered: 1, cameOff: 0 });
+  });
+
   it("over 60 cards: how many in 100 found the twin is the field's own count, in range, the same twice", () => {
     for (const c of cards) {
       const f = pairField(c);
@@ -87,7 +110,7 @@ describe('a play adds up from the rules (worked by hand)', () => {
   it('right in 3000 ms, kept against a crowd that was wrong, doubled: 2 x 63 Hands and +2 Hunch', () => {
     const base = pairPickScore(true, 3000, field);
     expect(base).toBe(63);
-    const points = dared(base, rightFor('pair', { twin: true }), 'double');
+    const points = dared(base, rightFor('pair', { twin: true, base }), 'double');
     expect(points).toBe(126);
     const hunch = meetHunch(7, 2, 'keep', 7, pickDistance);
     expect(hunch).toBe(2);
@@ -99,8 +122,9 @@ describe('a play adds up from the rules (worked by hand)', () => {
   });
   it('wrong, switched to the twin: 0 Hands (switching cannot buy the score) and Hunch 0; kept: -1', () => {
     expect(pairPickScore(false, 3000, field)).toBe(0);
-    expect(rightFor('pair', { twin: false })).toBe(false);
+    expect(rightFor('pair', { twin: false, base: 0 })).toBe(false);
     expect(dared(0, false, 'double') === 0).toBe(true);
+    expect(dared(0, false, 'bank')).toBe(0);
     expect(meetHunch(4, 7, 'switch', 7, pickDistance)).toBe(0);
     expect(meetHunch(4, 7, 'keep', 7, pickDistance)).toBe(-1);
   });

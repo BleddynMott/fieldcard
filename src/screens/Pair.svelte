@@ -21,7 +21,7 @@
   import TwoButtons from '../components/stage/TwoButtons.svelte';
   import type { DareChoice } from '../lib/rules/dare';
   import { dared, rightFor, stepResult, type StepId, type StepResult } from '../lib/rules/for-day';
-  import { fourTally, pairField, pairFound, pairLook, pairMeet, pairPickCard, pairPickScore, type PairMeet } from '../lib/rules/for-pair';
+  import { fourTally, pairDares, pairField, pairFound, pairLook, pairMeet, pairPickCard, pairPickScore, type PairMeet } from '../lib/rules/for-pair';
   import { meetHunch, pickDistance } from '../lib/rules/read';
   import { CX10 } from '../lib/stage';
   import { tokenMs } from '../lib/tokens';
@@ -42,6 +42,7 @@
   let kept = $state(true);
   let choice = $state<DareChoice | null>(null);
   let stored = $state<StepResult | null>(null);
+  let right = $state(false); // what the rules said of your blind tap
   let shown = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -52,9 +53,14 @@
 
   function ready() {
     if (phase !== 'ready') return;
+    // the step is marked started before anything of the puzzle shows, so a reload cannot buy a
+    // second look; the clock starts when the cut-outs are painted
     onstart();
     phase = 'play';
     shown = performance.now();
+    requestAnimationFrame(() => {
+      if (phase === 'play') shown = performance.now();
+    });
   }
 
   function tap(i: number) {
@@ -63,7 +69,7 @@
 
   function lock() {
     if (phase !== 'play' || pick < 0) return;
-    ms = Math.round(performance.now() - shown);
+    ms = Math.max(0, Math.round(performance.now() - shown));
     blind = pick;
     meet = pairMeet(card, who);
     phase = meet.four.length > 0 ? 'four' : 'lever';
@@ -81,12 +87,12 @@
     choice = c;
     const twin = blind === board.twin;
     const base = pairPickScore(twin, ms, pairField(card).ms);
-    const right = rightFor('pair', { twin });
+    right = rightFor('pair', { twin, base });
     const hunch = crowd < 0 ? 0 : meetHunch(blind, crowd, kept ? 'keep' : 'switch', board.twin, pickDistance);
     stored = stepResult('pair', dared(base, right, c), {
       extraHunch: hunch,
-      dares: { taken: c === 'double' ? 1 : 0, offered: 1, cameOff: c === 'double' && right ? 1 : 0 },
-      play: { blind, ms, four: meet.four, crowd: meet.crowd ?? null, kept, choice: c },
+      dares: pairDares(c, right),
+      play: { blind, ms, four: meet.four, crowd: meet.crowd ?? null, offered, kept, choice: c },
     });
     onresult(stored);
     timer = setTimeout(() => (phase = 'reveal'), tokenMs('--dur-step'));
@@ -103,7 +109,7 @@
   const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
   const told = $derived.by(() => {
     if (!stored) return '';
-    const first = blind === board.twin ? `Found in ${(ms / 1000).toFixed(1)} s.` : 'Your tap missed.';
+    const first = right ? `Found in ${(ms / 1000).toFixed(1)} s.` : 'Your tap missed.';
     const met = offered ? ` ${kept ? 'Kept' : 'Switched'}: Hunch ${signed(stored.hunch)}.` : '';
     return first + met;
   });
@@ -122,6 +128,7 @@
       {gel}
       seed={191 + card}
       up={phase !== 'ready'}
+      litRing={phase === 'reveal' ? 0.5 : 1}
       mine={pick}
       four={phase === 'four' ? (meet?.four ?? []) : []}
       crowd={phase === 'four' ? crowd : -1}

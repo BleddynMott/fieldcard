@@ -8,8 +8,9 @@ import { expect, launch } from './cdp.mjs';
 
 const KEY = 'play-test-key';
 const vite = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'silent', optimizeDeps: { noDiscovery: true } });
-const b = await launch();
+let b;
 try {
+  b = await launch();
   const P = await vite.ssrLoadModule('/src/lib/rules/for-pair.ts');
   const D = await vite.ssrLoadModule('/src/lib/rules/for-day.ts');
   const R = await vite.ssrLoadModule('/src/lib/rules/read.ts');
@@ -60,6 +61,11 @@ try {
     await b.press('ready');
     await b.waitFor('document.querySelectorAll("[data-btn^=shape-]").length === 12', 4000, 'twelve cut-outs');
     expect((await b.eval('[...document.querySelectorAll("[data-btn^=shape-]")].findIndex((e) => e.hasAttribute("data-lit"))')) === board.lit, 'the lit shape to be the board\'s');
+    // what is drawn is what the rules say each shape shows: its look, and that many beads
+    const drawn = await b.eval('[...document.querySelectorAll("[data-look]")].map((e) => [e.dataset.look, e.querySelectorAll("[data-bead]").length])');
+    const looks = board.shapes.map((s) => P.pairLook(s));
+    expect(JSON.stringify(drawn) === JSON.stringify(looks.map((l) => [P.lookKey(l), l.beads])), 'each cut-out to be drawn as its look, beads counted: ' + JSON.stringify(drawn));
+    expect(drawn.filter(([k]) => k === drawn[board.lit][0]).length === 2, 'only the twin to be drawn like the lit shape');
     // the lit shape is the question: a tap on it picks nothing, and Lock in stays shut
     await b.press('shape-' + board.lit);
     expect((await out('pick')) === '-1', 'a tap on the lit shape to pick nothing');
@@ -87,20 +93,23 @@ try {
     await b.waitFor('document.querySelector("output").dataset.state === "lever"', 4000, 'the lever');
     expect((await out('result')) === '', 'nothing stored before the lever is thrown');
     await b.press(c.choice);
+    const first = await out('result');
+    await b.press(c.choice === 'bank' ? 'double' : 'bank'); // a second throw, the other way, changes nothing
     await b.waitFor('document.querySelector("output").dataset.state === "reveal"', 4000, 'the reveal');
+    expect((await out('result')) === first, 'the result to be stored once: a second throw of the lever changes nothing');
 
     // the stored result against the rules, from the play record alone
     const stored = JSON.parse(await out('result'));
     const play = stored.play;
-    expect(play.blind === tap && play.choice === c.choice && play.kept === (c.meet !== 'switch'), 'the play record to be what was played: ' + JSON.stringify(play));
+    expect(play.blind === tap && play.choice === c.choice && play.offered === c.offered && play.kept === (c.meet !== 'switch'), 'the play record to be what was played: ' + JSON.stringify(play));
     expect(JSON.stringify(play.four) === JSON.stringify(meet.four) && play.crowd === meet.crowd, 'the four and the crowd in the record to be the rules\' for this key');
     expect(Number.isInteger(play.ms) && play.ms >= c.waitMs && play.ms < c.waitMs + 4000, 'the time to run from the shapes showing to Lock in, got ' + play.ms);
     const twin = play.blind === board.twin;
     const base = P.pairPickScore(twin, play.ms, P.pairField(c.card).ms);
-    const right = D.rightFor('pair', { twin });
+    const right = D.rightFor('pair', { twin, base });
     const points = D.dared(base, right, play.choice);
     const hunch = R.meetHunch(play.blind, play.crowd, play.kept ? 'keep' : 'switch', board.twin, R.pickDistance);
-    const want = D.stepResult('pair', points, { extraHunch: hunch, dares: { taken: play.choice === 'double' ? 1 : 0, offered: 1, cameOff: play.choice === 'double' && right ? 1 : 0 }, play });
+    const want = D.stepResult('pair', points, { extraHunch: hunch, dares: P.pairDares(play.choice, right), play });
     expect(JSON.stringify(stored) === JSON.stringify(want), `the stored result to be the rules' ${JSON.stringify({ ...want, play: undefined })}, got ${JSON.stringify({ ...stored, play: undefined })}`);
     expect(c.twin ? stored.hands === (c.choice === 'double' ? 2 * base : base) && base > 0 : stored.hands === 0, 'Hands to be the blind tap\'s score');
 
@@ -119,6 +128,6 @@ try {
   expect(b.errors.length === 0, 'no page errors, got: ' + b.errors.join('; '));
   console.log('pair: ' + lines.join('; '));
 } finally {
-  await b.close();
+  await b?.close();
   await vite.close();
 }

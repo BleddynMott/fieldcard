@@ -5,6 +5,7 @@ import { config, pairParams } from '../config';
 import { crowdFor } from '../crowd';
 import { generatePair, type Shape } from '../events/pair';
 import { stream } from '../rng';
+import type { DareChoice } from './dare';
 import { screens } from './for-screens';
 import { fourFor, majority } from './read';
 
@@ -14,12 +15,14 @@ export interface PairPickCard {
   twin: number; // the right answer
 }
 
-/** G-02's Pair board with one of the identical two lit (seeded); the answer is the other. */
-export function pairPickCard(card: number, pp = pairParams()): PairPickCard {
+/** G-02's Pair board with one of the identical two lit (seeded); the answer is the other.
+ *  The signature is the rules session's (yesterday's wrong picks feed its trap-day decoy); they
+ *  are not used here yet. The shapes are a copy, so a caller cannot change the day's board. */
+export function pairPickCard(card: number, _yesterdayWrong: number[] = [], pp = pairParams()): PairPickCard {
   const base = generatePair(card, pp);
   const [a, b] = base.pair;
   const lit = stream(config.seedName, card, 'pair-pick')() < 0.5 ? a : b;
-  return { shapes: base.shapes, lit, twin: lit === a ? b : a };
+  return { shapes: base.shapes.map((s) => ({ ...s })), lit, twin: lit === a ? b : a };
 }
 
 /** R-22: the blind tap's score, 0 to 100, rounded. Wrong scores 0. Right scores the share of the
@@ -120,10 +123,18 @@ export function fourTally(four: number[], mine: number): { same: number; others:
   return { same, others: four.length - same, of: four.length };
 }
 
-/** The reveal's fact: how many in 100 of the field tapped the twin blind. null for an empty field. */
-export function pairFound(card: number): number | null {
-  const { picks } = pairField(card);
+/** How many in 100 of these taps were the twin, rounded. null for no taps. */
+export function foundIn100(picks: number[], twin: number): number | null {
   if (picks.length === 0) return null;
-  const twin = pairPickCard(card).twin;
   return Math.round((picks.filter((p) => p === twin).length / picks.length) * 100);
+}
+
+/** The reveal's fact: how many in 100 of the field tapped the twin blind. null for an empty field. */
+export const pairFound = (card: number): number | null => foundIn100(pairField(card).picks, pairPickCard(card).twin);
+
+/** The step's dares for the day's tally: one lever offered; taken if you doubled; it came off if
+ *  you doubled and were right. */
+export function pairDares(choice: DareChoice, right: boolean): { taken: number; offered: number; cameOff: number } {
+  const taken = choice === 'double' ? 1 : 0;
+  return { taken, offered: 1, cameOff: taken === 1 && right ? 1 : 0 };
 }

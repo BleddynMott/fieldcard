@@ -4,7 +4,7 @@
   // One shadow cut-out on its rod (the picked page's shape10). Its form and style are the shape;
   // its kit is the beads threaded on the rod next to it, none to three (G-12 ruling 72), because
   // a shadow has no colour. The rod runs to the edge of the screen it hangs from or stands on.
-  import type { PairLook } from '../../lib/rules/for-pair';
+  import { lookKey, type PairLook } from '../../lib/rules/for-pair';
 
   let { look, x, y, to, sz = 23, rot = 0 }: { look: PairLook; x: number; y: number; to: number; sz?: number; rot?: number } = $props();
 
@@ -18,13 +18,13 @@
     }[look.form],
   );
   const hole = $derived(`M${-sz * 0.3} ${sz * 0.08} a${sz * 0.3} ${sz * 0.3} 0 1 0 ${sz * 0.6} 0 a${sz * 0.3} ${sz * 0.3} 0 1 0 ${-sz * 0.6} 0Z`);
-  const beads = $derived(Array.from({ length: look.beads }, (_, j) => y + dir * (sz * 1.42 + j * sz * 0.44)));
+  const beads = $derived(Array.from({ length: look.beads }, (_, j) => y + dir * (sz * 1.5 + j * sz * 0.5)));
 </script>
 
-<g filter="url(#fc-soft)" opacity=".93">
+<g filter="url(#fc-soft)" opacity=".93" data-look={lookKey(look)}>
   <path d="M{x} {y + dir * 20} V{to}" stroke-width="2.4" style="stroke:var(--shadow-ink)" />
   {#each beads as by, j (j)}
-    <circle cx={x} cy={by} r={sz * 0.19} style="fill:var(--shadow-ink)" />
+    <circle cx={x} cy={by} r={sz * 0.19} data-bead style="fill:var(--shadow-ink)" />
   {/each}
   <g transform="translate({x} {y}) rotate({rot})">
     {#if look.style === 'outline'}
