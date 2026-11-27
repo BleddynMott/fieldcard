@@ -221,6 +221,7 @@
   /* ---- G-08 Count: tokens its task adds go under this line ---- */
 
   /* ---- G-09 Repeat: tokens its task adds go under this line ---- */
+  --dur-press: 260ms;        /* a lamp you pressed stays lit at least this long */
 
   /* ---- G-10 Long jump: tokens its task adds go under this line ---- */
 
