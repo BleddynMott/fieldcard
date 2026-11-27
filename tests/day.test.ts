@@ -5,7 +5,7 @@ import { doubleOrBank } from '../src/lib/rules/dare';
 import { fieldsFor } from '../src/lib/rules/fields';
 import { values } from '../src/lib/rules/field';
 import { countScore, hideSeekPoints, jumpRun, jumpScore, lightAt, repeatScore, sortScore, takeoffAt } from '../src/lib/rules/for-events';
-import { abandonedStep, betterThan, BUCKET, dared, dayPersonality, dayScore, doubles, fieldDay, handsTruth, readForm, rightFor, selectScore, stepResult } from '../src/lib/rules/for-day';
+import { abandonedStep, betterThan, BUCKET, dared, dayPersonality, dayRecord, dayScore, doubles, fieldDay, handsTruth, readForm, rightFor, selectScore, stepResult } from '../src/lib/rules/for-day';
 import { pairField, pairPickCard, pairPickScore } from '../src/lib/rules/for-pair';
 import { openStopPoints, openStopScore, openStopScoresWithin, peekField, peekLine, simPeekLine, simStopPoints } from '../src/lib/rules/for-stop';
 import { AttemptStore, MemoryKV } from '../src/lib/store';
@@ -104,6 +104,20 @@ describe('each event on 0 to 100 (R-20)', () => {
     expect(sortScore(r(0, 5000), [r(0, 6000), r(1, 1000), r(0, 4000), r(0, 5000)])).toBe(Math.round((2.5 / 4) * 100));
   });
 
+  it('a hair over the edge is still over it, and the window edge counts the same both ways', () => {
+    const run = { runMs: 1000, ease: 0, overrun: 14 };
+    const justOver = (100.02 / 114) * 1000; // the light at -0.02
+    expect(lightAt(justOver, run)).toBeLessThan(0);
+    expect(takeoffAt(justOver, run)).toBeLessThan(0);
+    expect(jumpScore(takeoffAt(justOver, run), [1, 2])).toBe(0);
+    expect(() => jumpScore(Number.NaN, [1])).toThrow();
+    expect(() => countScore(20, 20, [Number.NaN])).toThrow();
+    // review 1: a neighbour a hair outside the window is outside it for both
+    const f = [0.04, 0.070000001, 0.5];
+    const all = openStopScoresWithin(f, P);
+    f.forEach((x, i) => expect(all[i]).toBeCloseTo(openStopScore(x, f.filter((_, j) => j !== i), P), 6));
+  });
+
   it('Long jump: over the edge is 0; nearer the edge beats further back', () => {
     expect(jumpScore(-0.1, [1, 2, 3])).toBe(0);
     expect(jumpScore(1, [2, 3, -1, 1])).toBe(Math.round((3.5 / 4) * 100));
@@ -158,9 +172,11 @@ describe('each event on 0 to 100 (R-20)', () => {
 });
 
 describe('double or bank on 0 to 100 (ruling 11)', () => {
-  it('banking keeps the base; doubling is the signed rule', () => {
+  it('the signed rule, whole: bank pays the base if right and 0 if wrong', () => {
     expect(dared(60, true, 'bank')).toBe(60);
-    expect(dared(60, false, 'bank')).toBe(60);
+    expect(dared(40, false, 'bank')).toBe(0);
+    expect(dared(40, false, 'bank')).toBe(doubleOrBank(false, 40, 'bank'));
+    expect(() => dared(Number.NaN, true, 'bank')).toThrow();
     expect(dared(60, true, 'double')).toBe(120);
     expect(dared(60, false, 'double')).toBe(-60);
     expect(dared(60, true, 'double')).toBe(doubleOrBank(true, 60, 'double'));
@@ -168,10 +184,12 @@ describe('double or bank on 0 to 100 (ruling 11)', () => {
   });
 
   it('what right means, step by step', () => {
-    expect(rightFor('count', { exact: true })).toBe(true);
-    expect(rightFor('count', { exact: false })).toBe(false);
+    expect(rightFor('count', { exact: false, base: 50 })).toBe(true);
+    expect(rightFor('count', { exact: true, base: 49 })).toBe(false);
     expect(rightFor('pair', { twin: true })).toBe(true);
-    expect(rightFor('sort', { perfect: false })).toBe(false);
+    expect(rightFor('pair', { twin: false, base: 90 })).toBe(false);
+    expect(rightFor('sort', { perfect: false, base: 70 })).toBe(true);
+    expect(() => rightFor('count', { exact: true })).toThrow();
     expect(rightFor('hideseek', { base: 50 })).toBe(true);
     expect(rightFor('hideseek', { base: 49 })).toBe(false);
     expect(() => rightFor('stop', {})).toThrow();
@@ -180,11 +198,20 @@ describe('double or bank on 0 to 100 (ruling 11)', () => {
   });
 });
 
+describe('no choice is always best (G-02b named check 2, for ruling 11)', () => {
+  it('doubling pays more than banking exactly when you are more likely right than not', () => {
+    const ev = (p: number, c: 'bank' | 'double') => p * dared(60, true, c) + (1 - p) * dared(60, false, c);
+    expect(ev(0.4, 'double')).toBeLessThan(ev(0.4, 'bank'));
+    expect(ev(0.6, 'double')).toBeGreaterThan(ev(0.6, 'bank'));
+    expect(ev(0.5, 'double')).toBeCloseTo(ev(0.5, 'bank'), 9);
+  });
+});
+
 describe('the day adds up (R-20)', () => {
   it('worked example: Hands and Hunch are sums, and the day is both', () => {
     const results = {
       stop: stepResult('stop', 62),
-      count: stepResult('count', dared(70, true, 'double'), { extraHunch: 2, dares: { taken: 1, offered: 1, cameOff: 1 } }),
+      count: stepResult('count', dared(70, rightFor('count', { base: 70 }), 'double'), { extraHunch: 2, dares: { taken: 1, offered: 1, cameOff: 1 } }),
       repeat: stepResult('repeat', 0, { dares: { taken: 2, offered: 2, cameOff: 1 } }),
       find: stepResult('find', -13),
     };
@@ -242,6 +269,15 @@ describe('the day adds up (R-20)', () => {
     expect(handsTruth(9, all)).toBeGreaterThanOrEqual(99);
     expect(handsTruth(9, { count: stepResult('count', 0) })).toBeLessThanOrEqual(5);
     expect(handsTruth(9, {})).toBe(50);
+  });
+
+  it('the day\'s record is the score, its place and its word, and is the same twice', () => {
+    const results = { stop: stepResult('stop', 62), count: stepResult('count', 140, { dares: { taken: 1, offered: 1, cameOff: 1 } }) };
+    const rec = dayRecord(12, results);
+    expect(rec.score.points).toBe(202);
+    expect(rec.better).toBe(betterThan(202, 12));
+    expect(rec.personality).toBeNull();
+    expect(dayRecord(12, results)).toEqual(rec);
   });
 
   it('the personality word needs three chances, and comes from the day\'s dares', () => {

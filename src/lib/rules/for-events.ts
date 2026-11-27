@@ -13,7 +13,7 @@ import { screens } from './for-screens';
 
 /** Count: the share of the field your answer beats on distance from the truth, ties half. */
 export function countScore(answer: number, truth: number, fieldAnswers: number[]): number {
-  if (!Number.isFinite(answer) || !Number.isFinite(truth)) throw new Error('countScore: answer and truth must be numbers');
+  if (!Number.isFinite(answer) || !Number.isFinite(truth) || fieldAnswers.some((a) => !Number.isFinite(a))) throw new Error('countScore: answer, truth and the field must be numbers');
   return Math.round(shareBeaten([Math.abs(answer - truth)], fieldAnswers.map((a) => [Math.abs(a - truth)])));
 }
 
@@ -39,7 +39,10 @@ export function sortScore(mine: SortResult, field: SortResult[]): number {
 }
 
 /** Long jump, rounded (the rule itself is dare.ts longJumpScore). */
-export const jumpScore = (takeoff: number, field: number[]): number => Math.round(longJumpScore(takeoff, field));
+export function jumpScore(takeoff: number, field: number[]): number {
+  if (!Number.isFinite(takeoff)) throw new Error('jumpScore: the take-off must be a number');
+  return Math.round(longJumpScore(takeoff, field));
+}
 
 /** Hide and Seek is one event: the mean of its two halves, each 0 to 100, rounded. */
 export function hideSeekPoints(hide: number, seek: number): number {
@@ -70,4 +73,9 @@ export function lightAt(t: number, run: JumpRun): number {
 }
 
 /** A take-off at time t: how far behind the edge the light was (below 0: over it, a no-jump). */
-export const takeoffAt = (t: number, run: JumpRun, p = screens().jump): number => round(lightAt(t, run), p.decimals);
+export function takeoffAt(t: number, run: JumpRun, p = screens().jump): number {
+  const x = lightAt(t, run);
+  const r = round(x, p.decimals);
+  // over the edge stays over it: a hair past must not round back onto the line
+  return x < 0 && !(r < 0) ? -1 / Math.pow(10, p.decimals) : r;
+}

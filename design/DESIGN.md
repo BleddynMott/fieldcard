@@ -15,7 +15,7 @@
 
 | game or step | its mark (the machine) | stage light |
 |---|---|---|
-| Fieldcard · Home | the lit sign; your lamp on a podium in the spot | `--cream`, `--you` |
+| Fieldcard · Home | the lit sign; your lamp on a podium in the spot | `--beam`, `--wall-ring` |
 | Stop (the open track) | one lit bulb running along the bulb bar; its beam down the seats | `--stop` rose |
 | The peek (on Stop) | yesterday's cards up, dimmed, and the word YESTERDAY | `--stop`, `--crowd` |
 | Count | your lamp on a rail of bulbs, and the flap number | `--count` blue |

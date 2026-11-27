@@ -43,6 +43,7 @@ export function dialPoint(cx: number, cy: number, radius: number, v: number): [n
  *  from and to, then scaled so the tallest column is `rows` cards. One card is several people
  *  once the field is larger than the house; the screen says "simulated crowd" either way. */
 export function columns(values: number[], from: number, to: number, cols = CX.length, rows = 9): number[] {
+  if (!(to > from) || cols < 1 || rows < 1) throw new Error('columns: needs to > from, and at least one column and row');
   const bins = Array.from({ length: cols }, () => 0);
   for (const v of values) {
     if (!(v >= from && v <= to)) continue;

@@ -7,7 +7,7 @@ Recorded from `tasks/G-04-look.md`. His words are quoted as written; the rest is
 Picked: **the studio (E), an old mechanical theatre,** with every screen on `directions/look-g04-picked.html` (27 screens). It replaces Sports day, which he asked to rethink: "The current Sports day look may no longer fit Dare. I want a possible overhaul."
 
 His words, round by round:
-- Round 1 (three flat looks), rejected: "Really poor ... you just like stuck together a bunch of shapes, or like I could just make it in Figma with a flat background and shapes just stuck on top."
+- Round 1, rejected: "Really poor ... you just like stuck together a bunch of shapes, or like I could just make it in Figma with a flat background and shapes just stuck on top."
 - Round 2: "i like E the most, but D does the best job at getting that idae of real people and a crowd behind it".
 - Round 3: "I think the tactile quality of the big yellow lights clicking on as your result builds would be interesting."
 - Round 4: "Yeah the slight old mechanical theatre vibe is nice ... 1E is still best".
@@ -15,7 +15,9 @@ His words, round by round:
 - Round 7: "starts getting a flat by the end. Remember the ethod, the design language, and how to continue that forwrd not just copying asset styls."
 - Round 8: "It's all about thinking what we were aiming for making the original ones, aiming for the same thing rather than making things in the same style."
 - Round 10, the full run: "All looks good, but the19 and 19b are only ones that are a bit underwhelming."
-- Round 13, Find yourself: "I like the speed dial meter ... I like hte meter fallingback and leaving a ghost". "Peek's rule is free, keep on the game it is".
+- Round 9: "4b, 7 still needs work but we also have a number of screens to do."
+- Round 11, the peek: "Fine, but 2p has the peek already shown behind for some reason."
+- Round 13, Find yourself: "I like the speed dial meter, as long as the reveal makes a bit more sense. I like hte meter fallingback and leaving a ghost, just need to make sure the the speedometer for the other people make senses." "Peek's rule is free, keep on the game it is". Then: "Adjust back to one dial, just ensuring we have clarity wiht the visual as well of how everyone voted".
 - The pick, 27 Nov: "yeah thats good, so assume all screens are done. I take your recommendation for both". The two rulings in that line: Stop's reveal says how peekers did; the open track sits at Stop's place on the card.
 
 What was picked, piece by piece: Home is 1E; the crowd is C5; Count's input is 4b (a lamp on a rail of bulbs); Find yourself is the meter (F2); the peek is free and on Stop's open track.

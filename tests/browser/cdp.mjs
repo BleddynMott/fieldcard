@@ -9,7 +9,7 @@ import { join } from 'node:path';
 const CHROME = process.env.CHROME_BIN || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export async function launch({ width = 390, height = 720, scale = 1 } = {}) {
+export async function launch({ width = 390, height = 720, scale = 1, mobile = true } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'fieldcard-chrome-'));
   const proc = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${dir}`, '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--mute-audio', '--force-prefers-reduced-motion', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
   const port = await new Promise((resolve, reject) => {
@@ -34,6 +34,7 @@ export async function launch({ width = 390, height = 720, scale = 1 } = {}) {
   });
   let id = 0;
   const waiting = new Map();
+  let loaded = null; // resolves on the next Page.loadEventFired
   const errors = [];
   ws.addEventListener('message', (ev) => {
     const msg = JSON.parse(ev.data);
@@ -42,6 +43,8 @@ export async function launch({ width = 390, height = 720, scale = 1 } = {}) {
       waiting.delete(msg.id);
       if (msg.error) reject(new Error(msg.error.message));
       else resolve(msg.result);
+    } else if (msg.method === 'Page.loadEventFired') {
+      loaded?.();
     } else if (msg.method === 'Runtime.exceptionThrown') {
       errors.push(msg.params.exceptionDetails.exception?.description || msg.params.exceptionDetails.text);
     } else if (msg.method === 'Runtime.consoleAPICalled' && msg.params.type === 'error') {
@@ -51,20 +54,28 @@ export async function launch({ width = 390, height = 720, scale = 1 } = {}) {
   const send = (method, params = {}) =>
     new Promise((resolve, reject) => {
       const n = ++id;
-      waiting.set(n, { resolve, reject });
+      const t = setTimeout(() => {
+        waiting.delete(n);
+        reject(new Error('Chrome did not answer ' + method + ' in 30 s'));
+      }, 30000);
+      waiting.set(n, { resolve: (v) => (clearTimeout(t), resolve(v)), reject: (e) => (clearTimeout(t), reject(e)) });
       ws.send(JSON.stringify({ id: n, method, params }));
     });
   await send('Page.enable');
   await send('Runtime.enable');
-  await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: true });
-  await send('Emulation.setTouchEmulationEnabled', { enabled: true });
+  await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile });
+  await send('Emulation.setTouchEmulationEnabled', { enabled: mobile });
 
   const b = {
     errors,
     send,
     sleep,
     async goto(url) {
+      // wait for this navigation's own load event, not the last page's readyState
+      const done = new Promise((res) => (loaded = res));
       await send('Page.navigate', { url });
+      await Promise.race([done, sleep(15000)]);
+      loaded = null;
       await b.waitFor('document.readyState === "complete"');
       await b.eval('document.fonts.ready.then(() => true)');
       await sleep(150);

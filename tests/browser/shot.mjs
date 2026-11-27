@@ -34,7 +34,7 @@ if (b.errors.length) console.error('page errors:', b.errors);
 await b.close();
 
 const data = (p) => 'data:image/png;base64,' + readFileSync(p).toString('base64');
-const c = await launch({ width: 800, height: 720 });
+const c = await launch({ width: 800, height: 720, mobile: false });
 await c.goto('about:blank');
 await c.eval(`document.body.style.margin = '0'; document.body.innerHTML = '<div style="display:flex;gap:20px"><img src="${data(mockPng)}" width="390" height="720"><img src="${data(appPng)}" width="390" height="720"></div>'; Promise.all([...document.images].map((i) => i.decode())).then(() => true)`);
 await c.screenshot(out);
