@@ -25,6 +25,11 @@ export function rimCards(guesses: number[], fit: number[] = RIM_FIT): number[] {
   return n.map((people, i) => (people === 0 ? 0 : Math.min(fit[i], Math.max(1, Math.round(people * scale)))));
 }
 
+/** The fact line's number: thoughtAboveMiddle's share as a whole per cent; null with no field. */
+export function wholeShare(share: number | null): number | null {
+  return share === null || !Number.isFinite(share) ? null : Math.min(100, Math.max(0, Math.round(share)));
+}
+
 export type FindCaption = 'TOO PROUD' | 'TOO MODEST' | 'SPOT ON';
 
 /** What the gap means, in two words. gap is findYourself's: guess minus truth, a whole number.

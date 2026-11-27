@@ -21,7 +21,7 @@
   import { values } from '../lib/rules/field';
   import { fieldsFor } from '../lib/rules/fields';
   import { handsTruth, stepResult, type StepId, type StepResult } from '../lib/rules/for-day';
-  import { findCaption, rimCards, signed } from '../lib/rules/for-find';
+  import { findCaption, rimCards, signed, wholeShare } from '../lib/rules/for-find';
   import { findYourself, thoughtAboveMiddle } from '../lib/rules/read';
   import { dialPoint } from '../lib/stage';
   import { tokenMs } from '../lib/tokens';
@@ -86,9 +86,17 @@
     later(3 * step + fall, () => (phase = 4));
   }
 
+  // locking takes the slider and its button away; a keyboard's focus goes on to Next when it comes
+  let root: SVGGElement | undefined = $state();
+  $effect(() => {
+    if (phase < 4 || !root) return;
+    const next = root.querySelector<SVGGElement>('[data-btn=next]');
+    if (next && (document.activeElement === document.body || document.activeElement === null)) next.focus();
+  });
+
   const guesses = $derived(play ? values(fieldsFor(card).find.guesses) : []);
-  const share = $derived(thoughtAboveMiddle(guesses));
-  const fact = $derived(share === null ? ['Where you', 'really came.'] : [`${Math.round(share)}% said they`, 'beat most.']);
+  const share = $derived(wholeShare(thoughtAboveMiddle(guesses)));
+  const fact = $derived(share === null ? ['Where you', 'really came.'] : [`${share}% said they`, 'beat most.']);
   // one card several people, standing out from the rim in its tenth, two abreast (ruling 103)
   const rim = $derived(
     rimCards(guesses).flatMap((n, i) =>
@@ -106,7 +114,7 @@
 </script>
 
 <Stage label={play ? 'Find yourself: where you came' : 'Find yourself: how well did you do?'}>
-  <g data-find={play ? 'reveal' : 'play'} data-phase={phase} data-guess={guess} data-stored={stored}>
+  <g bind:this={root} data-find={play ? 'reveal' : 'play'} data-phase={phase} data-guess={guess} data-needle={Math.round(play ? needle.current : guess)} data-stored={stored}>
     <rect width="390" height="720" style="fill:var(--stage-dark)" />
     <ellipse cx="195" cy="80" rx="300" ry="170" opacity=".14" filter="url(#fc-blur14)" style="fill:var(--find)" />
 
@@ -143,7 +151,7 @@
     {#if play && phase >= 2}
       <text x={CX} y="552" class="t-body line you mid lamp-on" data-line="you">You said {play.guess}, came {play.truth}.</text>
     {/if}
-    {#if phase >= 3}
+    {#if phase >= 3 && rim.length > 0}
       <text x={CX} y="578" class="t-body guess crowd mid lamp-on">Each card is someone's guess.</text>
     {/if}
 

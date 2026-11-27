@@ -61,6 +61,9 @@ async function playCard(card, guess, { keys = false, motion = false } = {}) {
     await b.tap('[data-btn=lock]');
     expect((await find(b, 'find')) === 'play', 'an untouched needle not to lock');
 
+    // a finger on the knob, off its middle, takes hold of it where it stands: 50 stays 50
+    await b.tapStage(195 + 11, 306 + 4);
+    await follows(b, 50, 'a tap on the knob, off its middle');
     let at = 50;
     if (keys) {
       await b.eval(`document.querySelector('[data-dial=needle]').focus()`);
@@ -96,6 +99,7 @@ async function playCard(card, guess, { keys = false, motion = false } = {}) {
       const first = await find(b, 'phase');
       expect(first === '1' || first === '2', 'the reveal to start with the ghost, got phase ' + first);
       expect(!(await b.text()).includes('SIMULATED CROWD'), 'no score before the needle has fallen');
+      if (first === '1' && guess !== handsTruth(card, filled)) expect((await find(b, 'needle')) !== String(handsTruth(card, filled)), 'the needle not yet at the truth when the ghost appears');
     }
     await b.waitFor(`document.querySelector('[data-find]').dataset.phase === '4'`, 8000, 'the whole reveal');
     await b.waitFor(`document.querySelector('[data-btn=next]')`, 4000, 'Next');
@@ -104,6 +108,7 @@ async function playCard(card, guess, { keys = false, motion = false } = {}) {
     // the stored result, against the rules
     const stored = JSON.parse(await find(b, 'stored'));
     const truth = handsTruth(card, filled);
+    expect((await find(b, 'needle')) === String(truth), `the needle to rest at the truth ${truth}, got ${await find(b, 'needle')}`);
     const score = findYourself(guess, truth);
     const want = stepResult('find', score.hunch, { play: { guess, truth, gap: score.gap } });
     expect(JSON.stringify(stored) === JSON.stringify(want), `card ${card}: the stored result to be ${JSON.stringify(want)}, got ${JSON.stringify(stored)}`);
@@ -135,7 +140,9 @@ async function playCard(card, guess, { keys = false, motion = false } = {}) {
 try {
   const a = await playCard(43, 70);
   const c = await playCard(7, 31, { keys: true, motion: true });
-  console.log(`find: ${a}; ${c}, by key, tap and drag with the needle falling; stored results equal the rules'`);
+  // said exactly where you came: 0 and SPOT ON
+  const d = await playCard(43, handsTruth(43, filled));
+  console.log(`find: ${a}; ${c}, by key, tap and drag with the needle falling; ${d}; stored results equal the rules'`);
 } finally {
   await vite.close();
 }

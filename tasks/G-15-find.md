@@ -2,9 +2,9 @@
 
 ## Restart point (update after every step)
 
-- **Done:** play and reveal built (`src/screens/Find.svelte`, `src/components/find/Dial.svelte`, `src/lib/rules/for-find.ts`), tests written, both states looked at beside `m0` and `m1`, one review.
+- **Done:** play and reveal built (`src/screens/Find.svelte`, `src/components/find/Dial.svelte`, `src/lib/rules/for-find.ts`), tests written, both states looked at beside `m0` and `m1`, one review and its fixes. `ci-checks.sh` does not print its last line in this worktree (the Log says why).
 - **Next:** his sign-off; nothing of this task is open except what "Left for him" lists.
-- **Ruled:** 100 to 106, at the bottom.
+- **Ruled:** 100 to 107, at the bottom.
 - **To look at it:** `VITE_PREVIEW=1 npx vite --port 5315`, then `/?card=43&at=find`.
 
 Size: project, and why: it stores a step's result (Hunch) and is the screen that tells the player how they did; scoring is never trivial. No interview (he is away): his words in G-04's Log (rounds 11 to 13), the picked page's `m0` and `m1`, G-06's recipe and G-02b's "Find yourself (Q4)" are the spec.
@@ -44,6 +44,15 @@ User can now: push the needle to where they think they finished today, lock it, 
   - `bash scripts/design-check.sh`: `design-check: pass`.
   - `PLAY_PORT=5315 bash scripts/play-checks.sh`: `play-checks: 3 passed`.
   - `bash scripts/ci-checks.sh`: **stops at "pre-commit is switched on"** with `FAIL pre-commit is off: run  git config core.hooksPath .githooks`. Not this task's code: in an agent's worktree the setting is the main checkout's absolute `.githooks` path (so the hook is on), and the check wants the literal `.githooks`. The secrets hook refuses any command that names that setting, so I did not change it. Its sections before that pass (hook tests 49 and 22, capture 27, method lines). The sections after it, run by hand, pass: `design-check.test.sh` 39 passed, `design-check: pass`, `task-checks: pass` (svelte-check 0 errors 0 warnings; vitest 186 passed in 8 files; build), the lockfile unchanged, `found 0 vulnerabilities`. The line `ci-checks: all passed` was **not** printed in this worktree.
+- 27 Nov. **Review, round 1** (one fresh-context reviewer, graded against the spec above, the recipe, `DESIGN.md`, the mock-up's code and his round 11 to 13 words; told to report everything; it ran design-check, svelte-check, vitest and the Find play test first, all passing). It found no score computed in the screen, one call each of `onstart` and `onresult`, timers cleared, only the six allowed files changed. Fixed in the second commit:
+  - a tap or grab on the knob off its middle moved the value by up to 3, so "a tap on the knob counts as 50" locked 47 to 53: the knob is now taken hold of where it stands, and the play test taps it off-centre;
+  - one finger at a time has the needle; a right click does not; a lost capture lets go; keys with Ctrl, Alt or Cmd are left to the browser;
+  - the fact line's rounding moved into `for-find.ts` (`wholeShare`), with a test;
+  - a keyboard's focus goes to Next when it appears; with no field the teal sentence is not shown;
+  - tests: the needle's place is exposed (`data-needle`) and checked at rest on every run and at the start of the fall; a third run says exactly the truth and checks "0" and SPOT ON; one vitest name claimed more than it tested and was renamed.
+  - Ruled, not changed: the sentence "Each card is someone's guess." (107) and the reveal's order against Don't 2 (105).
+  - **Left, not fixed:** below the dial's foot a finger crossing under the hub swings the needle end to end (the strip is there so the knob can be grabbed at 0 and 100); the slider says "Ahead of 50 in 100" to a screen reader before it is touched, and the result is not announced; the last cards are still rising for up to 0.6 s after Next appears; the side on which "SAID N" stands is checked by eye only; `rimCards` repeats some of `stage.ts` `columns()`. One round only: later rounds are his to ask for.
+- 27 Nov. Checks after the fixes: `design-check: pass` · `play-checks: 3 passed` · `task-checks: pass` (vitest 187 passed) · `ci-checks.sh` still stops at the hooks line, as above.
 
 ## For the shared pieces
 
@@ -61,12 +70,13 @@ User can now: push the needle to where they think they finished today, lock it, 
 
 ## Rulings
 
-Mine, under K03, because he is away. Numbers 100 to 109 are this task's block; 107 to 109 are unused.
+Mine, under K03, because he is away. Numbers 100 to 109 are this task's block; 108 and 109 are unused.
 
 100. **The needle starts upright at 50, and must be touched before it can be locked.** 50 is the only place that leans neither way (any other start is a hint), and it is where the needle hangs level between LAST and BEST. Because a start is still an anchor, the button is dimmed and reads "Push the needle" until the needle is touched, so no guess is the default; a tap on the knob where it stands counts, for someone who means 50.
 101. **Play begins at the first touch of the needle** (`onstart`), not when the screen opens. Nothing is shown before the lock that a reload could use, so opening the screen and leaving costs nothing.
 102. **The caption is TOO PROUD when you said higher than you came, TOO MODEST when lower, SPOT ON at exactly 0.** No band round 0: the number above it is the gap, and "−2 · SPOT ON" would contradict it. The number is the Hunch with a true minus sign; 0 has no sign.
 103. **The rim's cards:** guesses are sorted into ten tenths (100 goes with the 90s), cards stand two abreast in each tenth, and one scale serves the whole rim so the fullest stack fits and the pile keeps its shape; a tenth anyone guessed keeps one card. Two abreast, because the stacks at LAST and BEST lean off the screen after three cards in single file, and the simulated field's fullest tenth is the 90s: in single file every stack was one to three cards. The mock-up's single file stands again by changing `RIM_FIT` and one line of the screen.
 104. **"SAID N" stands inside the dial,** beside the ghost's dashed line on the side the needle is not. The mock-up prints it on the rim, on top of the cards, where it cannot be read once a stack stands there; his line was "clarity with the visual".
-105. **The reveal's order and timing:** the ghost at once, with the dial settling lower; after `--dur-step` the needle falls over `--dur-reveal` with a small overshoot, bulbs going out as it passes; then "You said N, came M."; then the cards, HALF, the teal sentence and the fact line; then the number and Next. About 1.8 seconds in all. The question stays as the title until the cards come up, because the needle is answering it. Reduced motion shows everything at once.
+105. **The reveal's order and timing:** the ghost at once, with the dial settling lower; after `--dur-step` the needle falls over `--dur-reveal` with a small overshoot, bulbs going out as it passes; then "You said N, came M."; then the cards, HALF, the teal sentence and the fact line; then the number and Next. About 1.8 seconds in all. The question stays as the title until the cards come up, because the needle is answering it. Reduced motion shows everything at once. This is not `DESIGN.md` Don't 2's order (the truth, then everyone's guesses, then you): here you come first, because his round 13 words are the needle "falling back and leaving a ghost", and the brief for this task orders it so.
 106. **If the field is empty the title is "Where you really came."** `thoughtAboveMiddle` returns null then, and there is no fact to state.
+107. **"Each card is someone's guess." stays, though one card is about twelve people on a field of 500.** They are his round 13 words and the mock-up's, and the sentence's job is to say the cards are guesses and not scores (his confusion in round 13). A truer line ("Each card is a dozen guesses.") is one string in `Find.svelte`; his to rule.

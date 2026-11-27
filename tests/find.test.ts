@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { values } from '../src/lib/rules/field';
 import { fieldsFor } from '../src/lib/rules/fields';
 import { handsTruth, stepResult, STEPS, type StepId, type StepResult } from '../src/lib/rules/for-day';
-import { dialValue, findCaption, needleKey, RIM_FIT, rimCards, signed } from '../src/lib/rules/for-find';
+import { dialValue, findCaption, needleKey, RIM_FIT, rimCards, signed, wholeShare } from '../src/lib/rules/for-find';
 import { findYourself } from '../src/lib/rules/read';
 import { dialPoint } from '../src/lib/stage';
 
@@ -64,6 +64,14 @@ describe('the caption and the signed number', () => {
     expect(() => signed(Number.NaN)).toThrow();
   });
 
+  it('the fact line\'s share is a whole per cent, or nothing with no field', () => {
+    expect(wholeShare(70.6)).toBe(71);
+    expect(wholeShare(56.4)).toBe(56);
+    expect(wholeShare(0)).toBe(0);
+    expect(wholeShare(100)).toBe(100);
+    expect(wholeShare(null)).toBeNull();
+  });
+
   it('every guess against every truth: the caption agrees with the gap and the number with the Hunch', () => {
     for (let guess = 0; guess <= 100; guess++) {
       for (let truth = 0; truth <= 100; truth += 7) {
@@ -74,7 +82,7 @@ describe('the caption and the signed number', () => {
     }
   });
 
-  it('over 60 cards: the truth is in range and the same twice, and what the screen stores is the rules', () => {
+  it('over 60 cards: the truth is in range and the same twice, and the result built from it is minus the gap, in Hunch', () => {
     for (const card of cards) {
       const results: Partial<Record<StepId, StepResult>> = {};
       for (const s of STEPS) if (s !== 'find') results[s] = stepResult(s, (card * 7 + s.length * 13) % 101);

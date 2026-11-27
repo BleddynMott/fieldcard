@@ -48,27 +48,37 @@
   });
 
   let hit: SVGPathElement | undefined = $state();
-  let dragging = $state(false);
+  // the one finger that has the needle, and how far off the knob's own line it took hold
+  let finger: number | null = null;
+  let grab = 0;
 
-  function push(e: PointerEvent) {
-    if (!hit) return;
-    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(hit.ownerSVGElement!.getScreenCTM()!.inverse());
-    // at the hub itself a finger has no angle
-    if (Math.hypot(p.x - cx, p.y - cy) < 10) return;
-    onpush?.(dialValue(cx, cy, p.x, p.y));
+  function point(e: PointerEvent): [number, number] {
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(hit!.ownerSVGElement!.getScreenCTM()!.inverse());
+    return [p.x, p.y];
   }
   function down(e: PointerEvent) {
-    dragging = true;
-    (e.currentTarget as Element).setPointerCapture(e.pointerId);
-    push(e);
+    if (!hit || finger !== null || e.button > 0) return;
+    const [x, y] = point(e);
+    // at the hub itself a finger has no angle
+    if (Math.hypot(x - cx, y - cy) < 10) return;
+    finger = e.pointerId;
+    hit.setPointerCapture(e.pointerId);
+    // a finger on the knob takes hold of it where it stands; anywhere else, the needle goes to the finger
+    const now = Math.round(shown);
+    grab = Math.hypot(x - knob[0], y - knob[1]) <= knobR + 12 ? dialValue(cx, cy, x, y) - now : 0;
+    onpush?.(grab === 0 ? dialValue(cx, cy, x, y) : now);
   }
   function move(e: PointerEvent) {
-    if (dragging) push(e);
+    if (!hit || e.pointerId !== finger) return;
+    const [x, y] = point(e);
+    if (Math.hypot(x - cx, y - cy) < 10) return;
+    onpush?.(Math.min(100, Math.max(0, dialValue(cx, cy, x, y) - grab)));
   }
-  function up() {
-    dragging = false;
+  function up(e: PointerEvent) {
+    if (e.pointerId === finger) finger = null;
   }
   function key(e: KeyboardEvent) {
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
     const v = needleKey(Math.round(shown), e.key, e.shiftKey);
     if (v === null) return;
     e.preventDefault();
@@ -122,6 +132,7 @@
     onpointermove={move}
     onpointerup={up}
     onpointercancel={up}
+    onlostpointercapture={up}
     onkeydown={key}
   />
   <circle cx={knob[0]} cy={knob[1]} r={knobR + 12} fill="none" class="focus" pointer-events="none" />
