@@ -61,6 +61,9 @@
   let dared = false; // this round is one you chose to go on to
   let pressNo = 0;
   let pressedAt = 0;
+  let turnAt = 0;
+  let inputMs = 0; // time spent pressing, over every round: the old raw result's tie-break, kept for G-03
+  let endAt = 0;
 
   const len = $derived(lengths[Math.min(cleared, lengths.length - 1)]);
   const offer = $derived(phase === 'bank' ? repeatOffer(card, cleared) : null);
@@ -106,17 +109,24 @@
     later(() => {
       said = 'Your turn';
       phase = 'turn';
+      turnAt = performance.now();
     }, p.pauseBeforeMs + n * each);
   }
 
   function finish(outcome: RepeatOutcome) {
     const e = repeatEnd(card, cleared, outcome);
-    const r = stepResult('repeat', e.points, { dares: { ...dares }, play: { cleared: e.cleared, clearedLen: e.clearedLen, outcome: e.outcome } });
+    const r = stepResult('repeat', e.points, { dares: { ...dares }, play: { cleared: e.cleared, clearedLen: e.clearedLen, outcome: e.outcome, timeMs: Math.round(inputMs) } });
     onresult(r);
     stored = r;
     end = e;
     pressed = -1;
+    endAt = performance.now();
     phase = 'end';
+  }
+
+  /** Next, but not from the second tap of a double tap on Bank, which lands where Next is drawn. */
+  function next() {
+    if (phase === 'end' && performance.now() - endAt >= tokenMs('--dur-step')) onnext();
   }
 
   function tap(cell: number) {
@@ -125,6 +135,7 @@
     pressedAt = performance.now();
     pressNo += 1;
     if (cell !== game.sequence[tapped]) {
+      inputMs += performance.now() - turnAt;
       phase = 'pause';
       said = 'Missed';
       later(() => finish('failed'), tokenMs('--dur-step'));
@@ -132,6 +143,7 @@
     }
     tapped += 1;
     if (tapped < len) return;
+    inputMs += performance.now() - turnAt;
     // the round is counted when the pause ends, so its bulbs stay lit through it
     phase = 'pause';
     if (dared) dares.cameOff += 1;
@@ -158,6 +170,7 @@
     return (e: KeyboardEvent) => {
       if (e.key !== 'Enter' && e.key !== ' ') return;
       e.preventDefault();
+      if (e.repeat) return; // a held key is one press
       tap(cell);
       release();
     };
@@ -175,7 +188,7 @@
     play();
   }
 
-  const label = $derived(phase === 'bank' ? 'Repeat: bank or go on' : phase === 'end' ? 'Repeat: how it ended' : phase === 'watch' ? 'Repeat: watch' : 'Repeat: your turn');
+  const label = $derived(phase === 'bank' ? 'Repeat: bank or go on' : phase === 'end' ? 'Repeat: how it ended' : phase === 'watch' ? 'Repeat: watch' : phase === 'ready' ? 'Repeat' : 'Repeat: your turn');
   const flap = (n: number) => (String(n).length > 2 ? { w: 84, gap: 7 } : { w: 122, gap: 26 });
 </script>
 
@@ -207,6 +220,8 @@
       <FlapNumber cx={195} y={148} {value} w={f.w} h={148} gap={f.gap} window />
       <ellipse cx="195" cy="330" rx="150" ry="16" opacity=".3" filter="url(#fc-blur6)" style="fill:var(--you)" />
 
+      <Dots x={195} y={344} text="OF 100 · SIMULATED CROWD" />
+
       {#if offer}
         <Title lines={['Bank or go on?']} />
         <text x="195" y="372" class="t-body say cream mid">Round {offer.nextRound} makes it {offer.next}.</text>
@@ -217,8 +232,7 @@
         <TwoButtons y={636} a={`Bank ${offer.hold}`} b="Go on" ona={bank} onb={goOn} />
       {:else if end}
         <Title lines={end.outcome === 'failed' ? ['Missed.'] : end.outcome === 'banked' ? ['Banked.'] : ['Every round', 'cleared.']} />
-        <Dots x={195} y={344} text="OF 100 · SIMULATED CROWD" />
-        <text x="195" y="372" class="t-body say cream mid">
+        <text x="195" y="372" class="t-body say cream mid" class:lost={end.lost > 0}>
           {end.outcome === 'failed' ? (end.lost > 0 ? `The ${end.lost} is gone.` : 'A miss pays nothing.') : `You beat ${end.points} in 100.`}
         </text>
         <text x="195" y="398" class="t-body line crowd mid">
@@ -226,7 +240,7 @@
         </text>
         <House counts={end.counts} you={end.you} xs={CX10} rows={4} y0={466} dy={40} seed={172} rise />
         <Shade y={560} />
-        <Button y={636} label="Next" onclick={onnext} id="next" />
+        <Button y={636} label="Next" onclick={next} id="next" />
       {/if}
     {:else}
       <rect width="390" height="720" style="fill:var(--stage-dark)" />
@@ -295,5 +309,15 @@
     height: var(--line-hair);
     overflow: hidden;
     clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  /* a keyboard's place on the wall: your ring round the lamp */
+  .hit:focus-visible circle {
+    stroke: var(--you);
+    stroke-width: var(--line-truth);
+  }
+  /* what a miss cost, with its number */
+  .lost {
+    fill: var(--lose);
   }
 </style>

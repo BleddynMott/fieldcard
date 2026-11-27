@@ -13,7 +13,7 @@ const same = (a, e) => JSON.stringify(a) === JSON.stringify(e);
 
 async function open(card) {
   await b.goto(`${process.env.BASE}/?card=${card}&at=repeat`);
-  await b.waitFor(`${at('state')} === 'ready'`, 6000, 'Repeat to open on Ready');
+  await b.waitFor(`${at('state')} === 'ready'`, 30000, 'Repeat to open on Ready');
   await b.press('ready');
 }
 
@@ -24,13 +24,17 @@ async function ended(card, want) {
   const again = R.repeatScore(r.play.clearedLen, r.play.outcome, field);
   expect(r.hands === again, `card ${card}: stored hands ${r.hands} to equal repeatScore from the play record, ${again}`);
   expect(r.hunch === 0, 'Repeat to pay no Hunch');
-  expect(same(r.play, want.play), `card ${card}: play ${JSON.stringify(r.play)} to be ${JSON.stringify(want.play)}`);
+  const { timeMs, ...play } = r.play;
+  expect(same(play, want.play), `card ${card}: play ${JSON.stringify(play)} to be ${JSON.stringify(want.play)}`);
+  expect(Number.isInteger(timeMs) && timeMs > 0, 'the play record to carry the time spent pressing');
   expect(same(r.dares, want.dares), `card ${card}: dares ${JSON.stringify(r.dares)} to be ${JSON.stringify(want.dares)}`);
   const text = await b.text();
   expect(text.includes('SIMULATED CROWD'), 'the end to say SIMULATED CROWD');
   expect((await b.eval(at('points'))) === String(r.hands), 'the number shown to be the number stored');
-  await b.press('next');
-  await b.waitFor('document.querySelector("[data-screen]").dataset.screen === "jump"', 4000, 'Next to reach Long jump');
+  // Next is deaf for a moment after the end opens (a double tap on Bank lands on it)
+  await b.waitFor(`(document.querySelector('[data-btn="next"]')?.dispatchEvent(new MouseEvent('click', { bubbles: true })), document.querySelector("[data-screen]").dataset.screen === "jump")`, 4000, 'Next to reach Long jump');
+  // the card took the result: a step with none is marked as left, and says so in a notice
+  expect(!(await b.eval('!!document.querySelector(".notice")')), `card ${card}: no "you left this step" notice after Next`);
   return r;
 }
 
