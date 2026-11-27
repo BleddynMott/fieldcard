@@ -1,5 +1,83 @@
 # G-16 The scorecard
 
+## Summary of the whole run, for him (27 Nov; read this first)
+
+**The game is playable start to finish in the picked look on `g02-card`.** Nothing is pushed, no pull request, nothing merged into main. To play it: `VITE_PREVIEW=1 npx vite`, open the address it prints, press Play. One screen at a time: add `?card=43&at=count` (any of `stop count repeat jump hideseek pair sort read find scorecard`).
+
+### What a player can now do, screen by screen
+
+| screen | what you do | task file |
+|---|---|---|
+| Home | the lit sign, your lamp in the spot, Play | `G-06-home.md` |
+| Stop, the open track | peek at yesterday or play blind; stop the running bulb three times where nobody else will; the crowd's cards go up under the bulbs, each go's number over its bulb, the peekers line | `G-07-stop.md` |
+| Count | count the lit figures as they cross; slide your lamp along the rail; keep or switch against the crowd's number; throw the lever to bank or double; the truth's white ring and beam | `G-08-count.md` |
+| Repeat | watch the wall of nine lamps, press them back; after each round, bank what you hold or go on | `G-09-repeat.md` |
+| Long jump | tap to start the light, tap again as late as you dare; your card is planted where you jumped | `G-10-jump.md` |
+| Hide and Seek | hide behind a piece of scenery; drag the follow spot to where most hid; the lever; everyone's cards come up from behind the scenery | `G-11-hideseek.md` |
+| Pair | one shadow is lit, tap its twin; see what four of the crowd tapped, keep or switch; the lever; the twin's white ring | `G-12-pair.md` |
+| Sort | drag five pools of light into order; the lever; each pool's true place | `G-13-sort.md` |
+| The graph read | one form a day: draw where the crowd stopped, pick the real crowd of two, or slide the crowd into place | `G-14-read.md` |
+| Find yourself | push the needle to where you think you came; it falls back and leaves its ghost; everyone's guesses stand on the rim | `G-15-find.md` |
+| Scorecard | the curtain comes down; the day's points on the sign, "Better than N in 100 today", Hands and Hunch, your word (Bold or Careful), nine footlights with what each game paid, Share | this file |
+
+Every score comes from `src/lib/rules/` and every reveal says SIMULATED CROWD. Grounding: `G-05-grounding.md` (tokens, `DESIGN.md`, `PICK.md`, 30 shared pieces, a browser harness with no new dependency).
+
+### The last line of each check (on `b74b704`)
+
+- `CI=1 bash scripts/ci-checks.sh`: `ci-checks: all passed` (319 unit tests, types, build, lockfile, audit).
+- `bash scripts/ci-checks.sh` without `CI=1`: **stops** at `FAIL pre-commit is off: run  git config core.hooksPath .githooks`. The hook still runs on every commit; the setting became an absolute path when the first worktree was made, and a guard hook refuses any change to it, so it is left for you (item 1 below).
+- `bash scripts/design-check.sh`: `design-check: pass`.
+- `bash scripts/play-checks.sh`: `play-checks: 13 passed` (twelve passed together; the thirteenth, the whole card played twice from Home to the scorecard, passed on its own after its timing was fixed; the full thirteen were not rerun together after the last commit).
+- Not run: nothing was tried on a real phone. Reviews: G-05 and G-06 one round each by a fresh reviewer; each screen one round (the scorecard two) started by its builder; one fresh review of the whole card. No round 3 anywhere.
+
+### What I ruled, by number (overrule by number; the reason is in the file named)
+
+Mine, `G-05-grounding.md` and `G-06-home.md`:
+1. Work is on `g02-card`. 2. Two typefaces added as dependencies (Bungee, Doto); Bowlby One removed. 3. Every screen is one 390 by 720 drawing scaled to the phone. 4. Where a lamp stands, how big and how round is geometry, not a token (**this conflicts with `CLAUDE.md`, which lists radius as a token; yours to rule**). 5. Type sizes round to the nearest token. 6. Rules the screens need that are not on this branch are stand-ins in `src/lib/rules/for-*.ts`. 7. **Scores are 0 to 100, not 5 · 1 · 5**, from your words to the rules session.
+8. The card is all nine steps every day, in your order. 9. Home does not choose Dare or Read. 10. Hands is Count, Repeat, Long jump, Pair, Sort; Hunch is Stop, Hide and Seek, the graph read, Find yourself and keep-or-switch. 11. **Double or bank is the signed rule whole; "right" is a score of 50 or more on that step** (revised twice after reviews). 12. A step you leave pays its worst: 0, or −100 on Find yourself. 13. The graph read takes one form a day in turn and reads plain Stop's notch field. 14. Find yourself's truth is your Hands share so far. 15. The simulated field is scored on every step by the same functions. 16. `config/games.json` is untouched; my numbers are in `config/screens.json`. 17. Count keeps keep-or-switch (the rules session's "look at five" is not built). 18. DAY n is your run. 19. The peekers line on a simulated field is two random groups.
+
+The screens' own (the ones most likely to be overruled; the rest are in each file):
+- 20: Stop waits for a first tap before the bulb runs. 23: Stop's reveal pools the three goes into one house.
+- 30: Count's figures cross once and you count the lit ones. 32: Count's rail runs 0 to 60.
+- 42, 43: Repeat's flap shows what banking pays now on 0 to 100; its end is the bank picture, not a new screen.
+- 50, 51: Long jump is one go, started by a tap. 53, 54: one card is about twenty people; no-jumpers lie in the pit.
+- 60: Hide and Seek's follow spot is the rule's circle laid on the floor (an egg). 61: its reveal shows the two halves and what the step paid.
+- 72: **Pair's fourth feature (the old colour) is beads on the rod,** since a shadow has no colour. 73: your key for "the four" is a random name kept on the device.
+- 83, 84: Sort's reveal is a white true-place number under each pool and teal cards for the share who got it perfect.
+- 90: the graph read uses twelve columns for the rule's twelve bins. 94: a line further from the stage means more people.
+- 100, 102: the needle starts at 50 and must be touched; the captions are TOO PROUD, TOO MODEST, SPOT ON (exactly 0 only).
+- 110 to 117: nine footlights in one row with their numbers on two levels; a game that paid 0 or less is a dark lamp; the share text is three or four lines and says "simulated crowd".
+
+### What is left, and why
+
+**For you to rule (the whole-card review's main findings, not fixed because they are design calls):**
+- **The lever's stake is a multiple of a score you have not seen** (×1 IF RIGHT · WRONG 0, ×2 IF RIGHT · WRONG −×1). Your mock-up showed points (+10, +20). On a 0-to-100 scale hidden until the reveal there is no number to show. This is the least clear moment on the card.
+- **The graph read asks about a Stop the player did not play** (plain Stop's notch; they played the open track). Stop's reveal can say "49% stopped in the middle" and the read "79% stopped early".
+- **The screens were built side by side and differ in small ways:** how a step starts (a Ready button, "Tap to start", or at once), where Next sits (four places), how a double's result is captioned (four wordings), title sizes. One consistency pass would settle them; I did not start it without you.
+- **Pair and Sort never say that time counts.** Long jump shows the crowd's take-offs before you jump, where Stop and Hide and Seek keep the crowd dark.
+- **"Better than 100 in 100"** can show: the simulated crowd never doubles, so a day of doubles that come off beats all of it.
+- A double-tap on Count's Keep or Switch can throw the lever that appears under the finger (the same fault between screens is fixed).
+
+**Not built:** the crowd twin and the badge (nothing records a player's choices yet; no rule says what earns a badge); the flag; the Sunday week; Count's "look at five" (R-23). **Built beyond the list:** reveals for Sort, Pair, Repeat, Select and Adjust; twenty pieces of scenery for Hide and Seek with shadows and light.
+
+**The rules session's branch (`g02b-rules`, `1996e59`) is not merged.** It has R-19 to R-23 for real. My stand-ins use the same names, but three differ in shape (`G-06-home.md`, review, "Left" 3 to 6), so merging it is a small task, not a swap.
+
+**Other things to know:** the old card's records on a phone are ignored (the new run keeps its own), so a streak restarts. The Pages workflow builds any pushed `g0*` branch with the preview switch on, so pushing `g02-card` would put `?card`, `?at` and "Play again" on the public address. Ten git worktrees and their `worktree-agent-*` branches are left under `.claude/worktrees/`; all are merged and can be removed.
+
+### What you type next (each with my recommendation)
+
+1. `git config core.hooksPath .githooks` — **do this first.** It makes `bash scripts/ci-checks.sh` pass plainly again.
+2. `VITE_PREVIEW=1 npx vite` and play one card on your phone — **recommended before anything else is built.** Nothing here has been on a phone, and a house of blurred cards may be slow on one.
+3. `overrule 11: <what right should mean>` or `11 stands` — I recommend it stands until you have played the lever once.
+4. `consistency pass` — I recommend yes: one task that sets one way to start a step, one place for Next and one wording for a double's result across the nine screens.
+5. `lever: show <what>` — your call on what the lever should show as the stake. I have no recommendation better than your mock-up's points, which needs the base shown before the reveal.
+6. `read: open track` or `read: stays` — whether the graph read should be about the Stop the player just played. I recommend open track; it needs a rule for a pile without a notch.
+7. `merge rules` — to bring `g02b-rules` in. I recommend after 3 and 6, since both touch the same functions.
+8. `sign G-05` … `sign G-16`, or ids and what to change. `Signed:` and `Merge:` are empty in every file.
+9. `clean worktrees` — to remove the ten merged worktrees and their branches. Safe; I left them because deleting is yours to grant.
+
+---
+
 ## Restart point (update after every step)
 
 - **Done:** the scorecard in the look (`src/screens/Scorecard.svelte`, `src/components/scorecard/Footlight.svelte`), what it says (`src/lib/rules/for-scorecard.ts`), its tests (`tests/scorecard.test.ts`, `tests/browser/scorecard.play.mjs`), three tokens under the G-16 marker. Named checks 1 to 5 run; see the Log.
