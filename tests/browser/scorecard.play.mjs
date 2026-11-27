@@ -80,6 +80,19 @@ try {
     expect((await b.eval('document.body.dataset.sheet')) === want, `card ${card}: the share sheet to get shareText`);
   }
 
+  // a sheet that fails is a copy; a sheet the player closes says nothing, and clears "Copied"
+  await b.goto(`${BASE}/?card=7&at=scorecard`);
+  await onScorecard();
+  await b.eval('navigator.clipboard.writeText("old"); Object.defineProperty(navigator, "share", { value: () => Promise.reject(new DOMException("no", "NotAllowedError")), configurable: true }); true');
+  await b.press('share');
+  await b.waitFor('document.querySelector("[data-btn=share]").getAttribute("aria-label") === "Copied"', 3000, 'a failed sheet to fall back to copying');
+  expect((await b.eval('navigator.clipboard.readText()')).startsWith('Fieldcard 7\n'), 'the fallback copy to be the share text');
+  await b.eval('Object.defineProperty(navigator, "share", { value: () => Promise.reject(new DOMException("closed", "AbortError")), configurable: true }); true');
+  await b.press('share');
+  await b.waitFor('document.querySelector("[data-btn=share]").getAttribute("aria-label") === "Share"', 1000, 'a closed sheet to leave the button saying Share');
+  await b.sleep(300);
+  expect((await q('[data-share-text]')) === null && (await q('[data-btn=share]', 'aria-label')) === 'Share', 'a closed sheet to say nothing');
+
   // 2. Play again (preview builds) goes back to Home
   await b.press('again');
   await b.waitFor('document.querySelector("[data-screen]").dataset.screen === "home"', 4000, 'Home after Play again');

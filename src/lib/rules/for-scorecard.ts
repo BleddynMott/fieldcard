@@ -1,7 +1,8 @@
 // What the scorecard says, from the day's record: the footlights (one a game, with what it paid),
 // the personality line, and the share text. Nothing here scores anything: the record is fixed when
-// the card is finished (for-day.ts dayRecord) and these functions only read it. Pure.
-// Rulings 110 to 116 in tasks/G-16-scorecard.md.
+// the card is finished (for-day.ts dayRecord) and these functions only read it, with the stored
+// results for what the record does not hold (a left step, a dare that did not come off). Pure.
+// Rulings 110 to 118 in tasks/G-16-scorecard.md.
 import { doubles, STEPS, type DayRecord, type StepId, type StepResult } from './for-day';
 import type { Personality } from './layers';
 
@@ -59,13 +60,14 @@ export function personalityLine(p: Personality): string {
 
 /**
  * The share text (ruling 115): plain text, words and numbers only, no link, nothing about the
- * card's contents. Three lines, or four when the day has a personality word.
+ * card's contents. Three lines, or four when the day has a personality word. While the field is
+ * simulated the text says so.
  */
 export function shareText(day: DayRecord, card: number): string {
   const s = day.score;
   const lines = [
     `Fieldcard ${card}`,
-    `${signed(s.points)} ${Math.abs(s.points) === 1 ? 'point' : 'points'} · better than ${day.better} in 100`,
+    `${signed(s.points)} ${Math.abs(s.points) === 1 ? 'point' : 'points'} · better than ${day.better} in 100${day.simulated ? ' · simulated crowd' : ''}`,
     `Hands ${signed(s.hands)} · Hunch ${signed(s.hunch)}`,
   ];
   const p = day.personality;

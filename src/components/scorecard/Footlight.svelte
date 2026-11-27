@@ -8,7 +8,8 @@
   import Dots from '../stage/Dots.svelte';
   import type { Footlight } from '../../lib/rules/for-scorecard';
 
-  let { x, by, gel, lamp, level = 0, k = 0, top = 330 }: { x: number; by: number; gel: string; lamp: Footlight; level?: 0 | 1; k?: number; top?: number } = $props();
+  let { x, by, gel, lamp, level = 0, k = 0 }: { x: number; by: number; gel: string; lamp: Footlight; level?: 0 | 1; k?: number } = $props();
+  const top = 330; // how far up the curtain its beam reaches
   const lit = $derived(lamp.state === 'lit');
   const wy = $derived(by + 12 + level * 46);
   const paint = $derived(lamp.state === 'lost' ? 'var(--lose)' : 'var(--you)');
@@ -24,6 +25,7 @@
   <ellipse cx={x} cy={by + 1} rx="20" ry="4.6" style="fill:var(--pit)" />
   <ellipse cx={x} cy={by} rx="18.5" ry="3.8" fill="none" stroke="url(#fc-brass)" stroke-width="1.8" />
   <path d="M{x - 16} {by} A16 19 0 0 1 {x + 16} {by}Z" fill="url(#fc-off)" />
+  <path d="M{x - 16} {by} A16 19 0 0 1 {x + 16} {by}Z" opacity=".2" style:fill={gel} />
   <circle cx={x - 5} cy={by - 11} r="2" opacity=".25" style="fill:var(--white)" />
   {#if lit}
     <g class="on">
@@ -34,7 +36,7 @@
   {/if}
   <rect x={x - 28} y={wy} width="56" height="26" rx="5" class="window" />
   <g class="on">
-    {#if lit}<text {x} y={wy + 21} class="t-dots dots-l mid" filter="url(#fc-blur6)" opacity=".8" style:fill={paint}>{lamp.text}</text>{/if}
+    {#if lit}<text {x} y={wy + 21} class="t-dots dots-l mid" filter="url(#fc-blur6)" opacity=".8" aria-hidden="true" style:fill={paint}>{lamp.text}</text>{/if}
     <text {x} y={wy + 21} class="t-dots dots-l mid" data-foot-number style:fill={paint}>{lamp.text}</text>
   </g>
   <Dots {x} y={wy + 39} text={lamp.name} paint={lit || lamp.state === 'lost' ? 'var(--cream)' : 'var(--mute)'} />

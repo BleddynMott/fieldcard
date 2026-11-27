@@ -28,27 +28,35 @@
   // works the text is shown, so it can be copied by hand (ruling 116).
   let said: '' | 'copied' | 'byhand' = $state('');
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let busy = false; // one press at a time: a second tap while the sheet is open does nothing
+  const text = $derived(shareText(day, card));
   async function share() {
-    const text = shareText(day, card);
+    if (busy) return;
+    busy = true;
     clearTimeout(timer);
-    if (typeof navigator.share === 'function') {
-      try {
-        await navigator.share({ text });
-        said = '';
-        return;
-      } catch (e) {
-        if ((e as { name?: string } | null)?.name === 'AbortError') return; // closed the sheet: nothing to say
-      }
-    }
+    said = '';
     try {
-      await navigator.clipboard.writeText(text);
-      said = 'copied';
-      timer = setTimeout(() => (said = ''), tokenMs('--copied-shows'));
-    } catch {
-      said = 'byhand';
+      if (typeof navigator.share === 'function') {
+        try {
+          await navigator.share({ text });
+          return;
+        } catch (e) {
+          if ((e as { name?: string } | null)?.name === 'AbortError') return; // closed the sheet: nothing to say
+        }
+      }
+      try {
+        await navigator.clipboard.writeText(text);
+        said = 'copied';
+        timer = setTimeout(() => (said = ''), tokenMs('--copied-shows'));
+      } catch {
+        said = 'byhand';
+      }
+    } finally {
+      busy = false;
     }
   }
-  function again(e: KeyboardEvent) {
+  $effect(() => () => clearTimeout(timer));
+  function againKey(e: KeyboardEvent) {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       onagain?.();
@@ -70,16 +78,16 @@
 
   <Dots x={195} y={66} text={top} size="s" wide />
   {#if preview}
-    <g class="hit" role="button" tabindex="0" aria-label="Play again" data-btn="again" onclick={() => onagain?.()} onkeydown={again}>
-      <rect x="262" y="14" width="120" height="30" fill="none" pointer-events="all" />
-      <Dots x={372} y={34} text="PLAY AGAIN" anchor="end" paint="var(--mute)" />
+    <g class="hit" role="button" tabindex="0" aria-label="Play again" data-btn="again" onclick={() => onagain?.()} onkeydown={againKey}>
+      <rect x="240" y="0" width="150" height="52" fill="none" pointer-events="all" />
+      <text x="372" y="34" class="t-dots dots-xs cap end quiet">PLAY AGAIN</text>
     </g>
   {/if}
 
   <!-- the sign, as on Home, holding the day's points -->
   <Sign y={98} h={138}>
     <rect x="80" y="116" width="230" height="92" opacity=".22" filter="url(#fc-blur14)" style="fill:var(--you)" />
-    <text x="195" y="200" class="t-dots dots-sign num mid" filter="url(#fc-blur6)" opacity=".8">{signed(day.score.points)}</text>
+    <text x="195" y="200" class="t-dots dots-sign num mid" filter="url(#fc-blur6)" opacity=".8" aria-hidden="true">{signed(day.score.points)}</text>
     <text x="195" y="200" class="t-dots dots-sign num mid" data-points={day.score.points}>{signed(day.score.points)}</text>
     <Dots x={195} y={223} text="POINTS TODAY" />
   </Sign>
@@ -103,11 +111,14 @@
 
   <Button y={648} label={said === 'copied' ? 'Copied' : 'Share'} onclick={share} id="share" />
 </Stage>
-{#if said === 'byhand'}<pre class="byhand" data-share-text>{shareText(day, card)}</pre>{/if}
+{#if said === 'byhand'}<pre class="byhand" role="status" data-share-text>{text}</pre>{/if}
 
 <style>
   .amber {
     fill: var(--amber);
+  }
+  .quiet {
+    fill: var(--mute);
   }
   .curtain {
     transform-box: fill-box;

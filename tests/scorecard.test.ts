@@ -34,22 +34,27 @@ const byHand = (over: Partial<DayRecord> = {}): DayRecord => ({
 
 describe('the share text', () => {
   it('worked example: four lines when the day has a word', () => {
-    expect(shareText(byHand(), 43)).toBe('Fieldcard 43\n186 points · better than 64 in 100\nHands 122 · Hunch 64\nBold: 3 dares of 3');
+    expect(shareText(byHand(), 43)).toBe('Fieldcard 43\n186 points · better than 64 in 100 · simulated crowd\nHands 122 · Hunch 64\nBold: 3 dares of 3');
   });
 
   it('three lines without a word; one point and one dare are singular; a minus keeps its sign', () => {
-    expect(shareText(byHand({ personality: null }), 7)).toBe('Fieldcard 7\n186 points · better than 64 in 100\nHands 122 · Hunch 64');
+    expect(shareText(byHand({ personality: null }), 7)).toBe('Fieldcard 7\n186 points · better than 64 in 100 · simulated crowd\nHands 122 · Hunch 64');
     const one = byHand({
       score: { points: 1, hands: 11, hunch: -10, paid: {}, dares: { taken: 1, offered: 3, cameOff: 0 } },
       better: 2,
       personality: { word: 'Careful', you: { acts: 1, chances: 3, right: 0 }, most: { acts: 1, right: 1 } },
     });
-    expect(shareText(one, 9)).toBe('Fieldcard 9\n1 point · better than 2 in 100\nHands 11 · Hunch −10\nCareful: 1 dare of 3');
+    expect(shareText(one, 9)).toBe('Fieldcard 9\n1 point · better than 2 in 100 · simulated crowd\nHands 11 · Hunch −10\nCareful: 1 dare of 3');
+  });
+
+  it('a field that is not simulated is not called one', () => {
+    const real = { ...byHand(), simulated: false } as unknown as DayRecord;
+    expect(shareText(real, 43).split('\n')[1]).toBe('186 points · better than 64 in 100');
   });
 
   it('the filled day: the numbers are the record’s', () => {
     const day = dayRecord(43, filled());
-    expect(shareText(day, 43)).toBe(`Fieldcard 43\n390 points · better than ${day.better} in 100\nHands 250 · Hunch 140`);
+    expect(shareText(day, 43)).toBe(`Fieldcard 43\n390 points · better than ${day.better} in 100 · simulated crowd\nHands 250 · Hunch 140`);
   });
 
   it('over 60 cards: the same twice, three or four lines, words and numbers only, no link', () => {
