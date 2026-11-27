@@ -1,0 +1,100 @@
+// G-07: Stop on the open track, played by tap from its first state to Next: card 43 peeking,
+// card 44 blind, card 1 where no peek is offered. Taps land at arbitrary moments (any place is a
+// valid stop). The result the screen handed over is read from the page, and its points are
+// recomputed here in Node, by the rules' own functions, from the stored play record: the screen
+// did not make the score. The rules are TypeScript, so Vite loads them (no browser involved).
+import { createServer } from 'vite';
+import { expect, launch } from './cdp.mjs';
+
+const vite = await createServer({ server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', optimizeDeps: { noDiscovery: true }, logLevel: 'error' });
+let b;
+const state = (s) => `document.querySelector('[data-state]')?.dataset.state === '${s}'`;
+const data = () => b.eval(`(() => { const d = document.querySelector('[data-state]'); return d ? { ...d.dataset } : null; })()`);
+
+try {
+  b = await launch();
+  const { openStopPoints, peekField, simPeekLine } = await vite.ssrLoadModule('/src/lib/rules/for-stop.ts');
+  const { goScores, crowdedThird, stopColumn } = await vite.ssrLoadModule('/src/lib/rules/for-stop-reveal.ts');
+  const { fieldsFor } = await vite.ssrLoadModule('/src/lib/rules/fields.ts');
+  const { values } = await vite.ssrLoadModule('/src/lib/rules/field.ts');
+
+  async function play(card, mode) {
+    await b.goto(`${process.env.BASE}/?card=${card}&at=stop`);
+    await b.waitFor('document.querySelector("[data-screen]").dataset.screen === "stop"', 4000, 'Stop');
+    if (mode === 'none') {
+      expect(peekField(card) === null, `card ${card} to have no yesterday`);
+      expect(await b.eval(state('ready')), `card ${card} to open on play, with no offer`);
+    } else {
+      expect(await b.eval(state('offer')), `card ${card} to open on the offer`);
+      const offer = await b.text();
+      expect(offer.includes('Peek at') && offer.includes('Play blind'), 'the offer and its two buttons');
+      expect(!offer.includes('YESTERDAY'), 'nothing of yesterday before the offer is answered');
+      await b.press(mode === 'peek' ? 'b' : 'a');
+      await b.waitFor(state('ready'), 4000, 'play, after the offer');
+    }
+    expect((await b.text()).includes('YESTERDAY') === (mode === 'peek'), `YESTERDAY to show only having peeked (${mode})`);
+
+    if (mode === 'blind') {
+      // a click with no finger behind it, as a screen reader sends, starts the light too
+      await b.eval(`document.querySelector('[data-btn="tap"]').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 })) && true`);
+    } else {
+      // the first tap starts the light; a second tap on its heels is the same tap, not a stop
+      const [x, y] = await b.stagePoint(195, 640);
+      await b.tapAt(x, y);
+      await b.tapAt(x, y);
+      expect(await b.eval(state('running')), 'a double tap on start to leave go 1 running');
+    }
+    for (let go = 1; go <= 3; go++) {
+      await b.waitFor(`${state('running')} && document.querySelector('[data-state]').dataset.go === '${go}'`, 8000, `go ${go} to run`);
+      await b.sleep(300 + Math.floor(Math.random() * 600));
+      await b.press('tap');
+      if (go === 1) {
+        await b.press('tap'); // a tap while the bulb rests is not a stop
+        expect(await b.eval(state('between')), 'the bulb to rest where it stopped');
+      }
+      expect((await b.text()).includes('YESTERDAY') === (mode === 'peek'), `yesterday to stay up for go ${go} only having peeked`);
+    }
+    await b.waitFor(state('reveal'), 8000, 'the reveal');
+
+    const d = await data();
+    const places = JSON.parse(d.places);
+    const points = Number(d.points);
+    const peeked = d.peeked === 'true';
+    expect(places.length === 3 && places.every((x) => x >= 0 && x <= 1), 'three places on the track, got ' + d.places);
+    expect(peeked === (mode === 'peek'), `peeked to be stored as ${mode === 'peek'}`);
+
+    // the score is the rules': recomputed here from the play record
+    const fields = fieldsFor(card).openStop.places.map((go) => values(go));
+    const want = openStopPoints(places, fields);
+    expect(points === want, `card ${card}: stored ${points} to equal openStopPoints ${want} for ${d.places}`);
+    const shown = await b.eval('[...document.querySelectorAll("[data-go-score]")].map((t) => t.dataset.goScore)');
+    const each = goScores(places, fields).map(String);
+    expect(JSON.stringify(shown) === JSON.stringify(each), `each go's number: ${shown} against ${each}`);
+    const over = await b.eval('[...document.querySelectorAll("[data-go-score]")].map((t) => [Number(t.dataset.col), Number(t.getAttribute("x"))])');
+    places.forEach((x, i) => expect(over[i][0] === stopColumn(x) && over[i][1] === 33 + 27 * stopColumn(x), `go ${i + 1}'s number to stand over bulb ${stopColumn(x)}`));
+    expect((await b.eval('document.querySelector("[data-score]").dataset.score')) === String(points), 'the big number to be the stored points');
+
+    const text = await b.text();
+    expect(text.includes('OF 100 · SIMULATED CROWD'), 'the caption under the score');
+    const fact = crowdedThird(fields);
+    expect(text.includes(`${fact.share}% stopped | ${fact.third === 'middle' ? 'in the middle.' : `on the ${fact.third}.`}`), `the fact line: ${fact.share}% ${fact.third}`);
+    const line = simPeekLine(card, { peeked, points });
+    if (line) expect(text.includes(`Peekers scored ${line.peekers} today. The rest, ${line.rest}.`), 'the peekers line');
+    else expect(!text.includes('Peekers'), 'no peekers line when the rules give none');
+    expect(mode !== 'none' || line === null, 'card 1 to have no peekers line');
+    expect(!text.includes('YESTERDAY'), 'the reveal to show today, not yesterday');
+
+    await b.press('next');
+    await b.waitFor('document.querySelector("[data-screen]").dataset.screen === "count"', 4000, 'the card to move on to Count');
+    return { points, columns: places.map((x) => stopColumn(x)) };
+  }
+
+  const a = await play(43, 'peek');
+  const c = await play(44, 'blind');
+  const e = await play(1, 'none');
+  expect(b.errors.length === 0, 'no page errors, got: ' + b.errors.join('; '));
+  console.log(`stop: three goes by tap on cards 43 (peeked, ${a.points}), 44 (blind, ${c.points}) and 1 (no offer, ${e.points}); stored points equal openStopPoints recomputed in Node`);
+} finally {
+  await b?.close();
+  await vite.close();
+}
