@@ -1,0 +1,162 @@
+<script lang="ts">
+  // The graph read, Draw (picked screens 16a and 16b, the page's draw10). The seats are dark and
+  // you draw where the cards will be: the further down the house your line runs, the more people
+  // there. On the reveal the cards go up (the truth), everyone's average drawing is the faint
+  // teal line, and yours is dashed. The score is the signed drawResult (lib/rules/for-read.ts).
+  import BulbBar from '../stage/BulbBar.svelte';
+  import Button from '../stage/Button.svelte';
+  import House from '../stage/House.svelte';
+  import NextButton from '../stage/NextButton.svelte';
+  import Score from '../stage/Score.svelte';
+  import Shade from '../stage/Shade.svelte';
+  import Stage from '../stage/Stage.svelte';
+  import Tag from '../stage/Tag.svelte';
+  import Title from '../stage/Title.svelte';
+  import TopStage from '../stage/TopStage.svelte';
+  import Mark from './Mark.svelte';
+  import { areaPath, binXs, frameOf, heightY, linePath, notchCols, toRule } from './geometry';
+  import { factLine } from './words';
+  import { drawnHeights, emptyLine, binOf, paintLine, pileCards, pileHeights, scoreDraw, strokeOf, type DrawScore, type Line, type ReadSetup } from '../../lib/rules/for-read';
+  import type { StrokePoint } from '../../lib/rules/read';
+
+  let { card, setup, onstart, onfinish, onnext }: { card: number; setup: ReadSetup; onstart: () => void; onfinish: (points: number, play: unknown) => number; onnext: () => void } = $props();
+
+  const rows = 9;
+  const y0 = 300;
+  const dy = 37;
+  const bins = $derived(setup.pile.length);
+  const xs = $derived(binXs(bins));
+  const frame = $derived(frameOf(xs, y0, dy, rows));
+  const top = $derived(Math.max(...setup.pile));
+
+  let line: Line = $state([]);
+  let tip = $state<number | null>(null);
+  let dragging = $state(false);
+  let res = $state<DrawScore | null>(null);
+  let points = $state(0);
+  let prev: StrokePoint | null = null;
+  let finger: number | null = null; // the one pointer that is drawing
+
+  const stroke = $derived(strokeOf(line));
+  const drawn = $derived(drawnHeights(stroke, bins));
+  const cards = $derived(res ? pileCards(setup.pile, rows) : setup.pile.map(() => 0));
+  // on the reveal every line is on the cards' own scale: a share as rows (ruling 95)
+  const scaled = (shares: number[]) => pileHeights(shares, rows, top).map((h) => heightY(frame, h / rows));
+  const mineYs = $derived(res ? scaled(res.mine) : drawn ? drawn.map((h) => heightY(frame, h)) : null);
+  const allYs = $derived(res?.average ? scaled(res.average) : null);
+  const tipY = $derived(tip === null ? 0 : mineYs ? mineYs[tip] : heightY(frame, line[tip] ?? 0));
+
+  function at(e: PointerEvent): StrokePoint {
+    const svg = (e.currentTarget as SVGGraphicsElement).ownerSVGElement!;
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM()!.inverse());
+    return toRule(frame, p.x, p.y);
+  }
+  function paint(e: PointerEvent) {
+    const to = at(e);
+    line = paintLine(line, prev, to);
+    prev = to;
+    tip = binOf(to.x, bins);
+  }
+  function down(e: PointerEvent) {
+    if (res || finger !== null) return;
+    onstart();
+    finger = e.pointerId;
+    dragging = true;
+    prev = null;
+    // a new stroke is a new line, so a stray touch is never scored with the last one (ruling 93)
+    line = emptyLine(bins);
+    (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    paint(e);
+  }
+  function move(e: PointerEvent) {
+    if (dragging && !res && e.pointerId === finger) paint(e);
+  }
+  function up(e: PointerEvent) {
+    if (e.pointerId !== finger) return;
+    finger = null;
+    dragging = false;
+    prev = null;
+  }
+  function done() {
+    if (res) return;
+    const r = scoreDraw(card, stroke, setup.pile);
+    if (!r) return;
+    onstart();
+    points = onfinish(r.score, { form: 'draw', stroke });
+    res = r;
+  }
+</script>
+
+<Stage label={res ? 'The graph read: how your drawing matched' : 'The graph read: draw the crowd'}>
+  <Tag label="STOP" gel="var(--stop)" />
+  {#if res}
+    <Title lines={[factLine(setup.pile)]} />
+    {#if res.crowdPoints !== null}<text x="24" y="116" class="t-body sub crowd">Everyone’s guess matched {res.crowdPoints}.</text>{/if}
+  {:else}
+    <Title lines={['Draw the crowd.']} sub="Where did everyone stop?" />
+  {/if}
+  <TopStage />
+  <BulbBar y={204} states={xs.map(() => 'off')} {xs} notch={notchCols(bins)} />
+  <House counts={cards} {rows} {y0} {dy} {xs} seed={211} rise={!!res} />
+
+  {#if res}
+    {#if allYs}
+      <Mark n={1}><path d={linePath(xs, allYs)} fill="none" opacity=".55" class="all" data-line="everyone" /></Mark>
+    {/if}
+    {#if mineYs}
+      <Mark n={2}>
+        <path d={linePath(xs, mineYs)} fill="none" stroke-width="10" opacity=".5" filter="url(#fc-blur6)" style="stroke:var(--you)" />
+        <path d={linePath(xs, mineYs)} fill="none" stroke-linecap="round" stroke-dasharray="9 7" class="mine said" data-line="you" />
+      </Mark>
+    {/if}
+    <Shade y={560} />
+    <Mark n={3}>
+      <Score value={points} caption="IN 100 MATCHED" />
+    </Mark>
+    <NextButton onclick={onnext} />
+  {:else}
+    {#if mineYs}
+      <path d={areaPath(xs, mineYs, frame.top)} opacity=".13" filter="url(#fc-blur3)" style="fill:var(--you)" />
+      <path d={linePath(xs, mineYs)} fill="none" stroke-width="10" opacity=".5" filter="url(#fc-blur6)" style="stroke:var(--you)" />
+      <path d={linePath(xs, mineYs)} fill="none" stroke-linecap="round" class="mine" data-line="you" />
+    {/if}
+    {#if tip !== null}
+      <circle cx={xs[tip]} cy={tipY} r="16" opacity=".6" filter="url(#fc-blur6)" style="fill:var(--you)" />
+      <circle cx={xs[tip]} cy={tipY} r="7" style="fill:var(--you-beam)" />
+    {/if}
+    <Shade y={560} />
+    <rect
+      x="0"
+      y="236"
+      width="390"
+      height="372"
+      fill="transparent"
+      class="hit pad"
+      role="application"
+      aria-label="The seats: drag across them to draw where everyone stopped"
+      data-pad="draw"
+      onpointerdown={down}
+      onpointermove={move}
+      onpointerup={up}
+      onpointercancel={up}
+    />
+    <Button y={620} label="Done" onclick={done} disabled={!drawn} id="done" />
+  {/if}
+</Stage>
+
+<style>
+  .mine {
+    stroke: var(--you);
+    stroke-width: var(--line-draw);
+  }
+  .mine.said {
+    stroke-width: var(--line-mark);
+  }
+  .all {
+    stroke: var(--crowd);
+    stroke-width: var(--line-ring);
+  }
+  .pad {
+    cursor: crosshair;
+  }
+</style>
