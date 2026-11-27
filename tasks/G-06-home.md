@@ -3,6 +3,7 @@
 ## Restart point (update after every step)
 
 - **Done:** G-05 (the grounding) and G-06 (this file): Home in the look; the card's nine steps in order with a stub for each; the scoring every screen calls, with tests; the app shell; the play-test harness.
+- **In flight (27 Nov):** G-07 to G-16 are each being built on its own branch in its own git worktree (`git worktree list` shows them; branches are named by the worktree). Each is merged into `g02-card` only after its checks pass and its review is taken. If this chat ended mid-way: a branch with a commit and a `tasks/G-NN-*.md` is a finished build awaiting review and merge; one without is unfinished and can be redone from the recipe below. The reviews of G-05 and G-06 were also still running.
 - **Next:** one task file per screen, in card order: `G-07-stop.md`, `G-08-count.md`, `G-09-repeat.md`, `G-10-jump.md`, `G-11-hideseek.md`, `G-12-pair.md`, `G-13-sort.md`, `G-14-read.md`, `G-15-find.md`, `G-16-scorecard.md`. Each replaces its stub in `src/screens/` and nothing else of another screen's.
 - **Rulings so far:** 1 to 7 in `G-05-grounding.md`, 8 to 19 below.
 - **How to look at one screen:** `VITE_PREVIEW=1 npx vite`, then `/?card=43&at=count` (any step name, or `scorecard`). `bash scripts/play-checks.sh` plays the screens in headless Chrome.
