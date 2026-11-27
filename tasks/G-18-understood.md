@@ -2,9 +2,9 @@
 
 ## Restart point (update after every step)
 
-- **Done:** his words after playing on his phone are recorded below, with my reading of them. Nothing is built.
-- **Next:** his answers to the questions at the end of "My reading"; then a short spec and named checks here before any build.
-- **Rulings:** none yet (from 160).
+- **Done:** his words recorded; the spec and named checks below (27 Nov).
+- **Next:** part A, fault 1 (the share text closes), then 2 (Repeat 3, 6, 9), 3 (Sort's gap), 4 (the lever on Count only); then the review; then part B's page.
+- **Rulings:** from 160, at the bottom.
 
 Size: project, and why: it changes how every screen explains itself, what a result says, which steps carry the lever, and two games' difficulty numbers in `config/games.json`. The interview is his words below and his answers to my questions.
 
@@ -34,8 +34,41 @@ Size: project, and why: it changes how every screen explains itself, what a resu
 11. **Long jump:** it surprised him; he does not know why the crowd stands along the side; and he asks whether there is anything to it beyond "tap as late as you can". There is not: that is the whole game, and the cards are where everyone else took off.
 12. **Tactility:** the machines should click. No sound or vibration is built.
 
+## His second word, 27 Nov (the job)
+
+Part A, the plain faults, first, with tests, a commit each. Part B, one page of options on three screens, then stop for his pick. And on the lever: "not hind and seek for the lever choose a game that has that has like a chosen answer rahte rhtan something liek hide and seek which is more qualitative in terms fo rough location".
+
+## Spec
+
+**Part A (built now).**
+1. **The share text closes.** When the phone can neither share nor copy, the text is shown with a Close button; Close, Escape, or a tap outside it takes it away, and Share shows it again.
+2. **Repeat is rounds of 3, 6 and 9 lamps.** `config/games.json` gains Repeat's `lengthStep: 3` (start 3 and max 9 stay). The simulated crowd's longest run is 0 or one of the lengths played; "N in 10 cleared it", the bank screen's numbers and Repeat's score all come from that same field. Whatever reads Repeat's rounds (the graph read) still works and says what it shows.
+3. **Sort's pools are closer in size.** Only `gapMonday`, `gapStepPerDay` and `gapMin` change. The Log gives the old and new numbers and, for each weekday, how many in 100 of the simulated crowd sort them perfectly.
+4. **One lever a day, on a game with a chosen answer** (ruling 160: Count). Pair, Sort and Hide and Seek go straight from the answer to the reveal and pay their 0 to 100 score as it is, captioned as Repeat and Long jump are ("OF 100"). The rule (`doubleOrBank`, `dared`, `rightFor`) and the Lever piece stay, and the list of steps that offer it is one line of `config/screens.json`. The personality word still shows on a day with fewer dares (ruling 161).
+
+**Part B (drawn, not built).** One page, `design/directions/understood-g18.html`: three screens (Stop with the peek, Hide and Seek's reveal, and one of mine), two or three options each, left to right with ids, answering his seven points. How clicks would be added, and the cost, is written here; nothing is built for it. Then stop for his pick.
+
+## Named checks, fixed before work
+
+1. Fault 1: `tests/browser/scorecard.play.mjs` shows the text, closes it by the button, by Escape and by a tap outside, and shows it again.
+2. Fault 2: `tests/repeat.test.ts`: `roundLengths()` is `[3, 6, 9]`; over 60 cards every simulated longest run is 0, 3, 6 or 9; `inTen` and `repeatOffer` are counted by hand from that field. `tests/browser/repeat.play.mjs` plays three rounds and checks the stored result against `repeatEnd`.
+3. Fault 3: `tests/sort.test.ts`: the gap for each weekday by hand from the new numbers; a table in the Log from a script over 60 cards (perfect share by weekday, old and new).
+4. Fault 4: `tests/day.test.ts`: `doubles` is true for Count only; a no-lever step pays its base. The play tests for Pair, Sort and Hide and Seek find no lever state and recompute the stored result; Count's still throws the lever. `tests/day.test.ts` or `tests/scorecard.test.ts`: the personality word on a day of two chances and none on a day of one.
+5. After part A: `bash scripts/ci-checks.sh` ends `ci-checks: all passed`; `bash scripts/design-check.sh` ends `design-check: pass`; `bash scripts/play-checks.sh` ends `play-checks: 13 passed`.
+6. One fresh-context review after part A, graded against this spec and his words above; CI first; told to report everything. Taken and left go in the Log.
+7. Part B: the page rendered in headless Chrome at its full size and read by me; the Log says what I saw.
+
+Signed:
+Merge:
+User can now: close the share text; play Repeat in rounds of 3, 6 and 9; sort closer pools; meet the lever once a day, on Count.
+
 ## Log
 
 - 27 Nov. Server stopped on his word. His words recorded; nothing built.
 
 ## Rulings
+
+Mine, under K03. Numbering runs on from G-17 (120 to 151).
+
+160. **The one lever is on Count.** His word: a game with a chosen answer, not Hide and Seek. Count's answer is one number you set and lock, and the truth is one number, so "how sure are you?" has something exact to be sure of. Pair was the other candidate (one tap, right or wrong), but its score is also your speed, so a right tap can still lose a double. Known clash, not new: the signed R-23 takes Count's lever away on "look at five" days, and the look has no screen yet (G-17 ruling 121 stands).
+

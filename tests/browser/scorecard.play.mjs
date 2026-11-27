@@ -70,6 +70,20 @@ try {
     await b.press('share');
     await b.waitFor('document.querySelector("[data-share-text]")', 3000, 'the share text to be shown');
     expect((await q('[data-share-text]')) === want, `card ${card}: the shown text to be shareText, got ${JSON.stringify(await q('[data-share-text]'))}`);
+    // and it can be closed (G-18 spec 1): by its button, by Escape, by a tap outside; Share shows it again
+    const shown = () => b.waitFor('document.querySelector("[data-share-text]")', 3000, 'the share text to be shown again');
+    const gone = (how) => b.waitFor('!document.querySelector("[data-share-text]")', 2000, `card ${card}: ${how} to close the share text`);
+    await b.tap('[data-btn=share-close]');
+    await gone('Close');
+    await b.press('share');
+    await shown();
+    await b.eval('window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); true');
+    await gone('Escape');
+    await b.press('share');
+    await shown();
+    await b.tapAt(195, 500);
+    await gone('a tap outside');
+    expect((await q('[data-btn=share]', 'aria-label')) === 'Share', `card ${card}: the button still says Share after closing`);
 
     // where the phone has a share sheet, it is handed the same text
     await b.goto(`${BASE}/?card=${card}&at=scorecard`);
@@ -141,7 +155,7 @@ try {
   await b.eval('localStorage.clear(); true');
 
   expect(b.errors.length === 0, 'no page errors, got: ' + b.errors.join('; '));
-  console.log('scorecard: two filled cards and a varied day match dayRecord; Share copies, shows and hands on shareText; Play again reaches Home');
+  console.log('scorecard: two filled cards and a varied day match dayRecord; Share copies, shows, closes and hands on shareText; Play again reaches Home');
 } finally {
   await b.close();
   await vite.close();

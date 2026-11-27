@@ -61,6 +61,13 @@
     gone = true;
     clearTimeout(timer);
   });
+  /** The shown text goes away on Close, on Escape, or on a tap outside it (G-18 spec 1). */
+  function closeText() {
+    if (said === 'byhand') said = '';
+  }
+  function escKey(e: KeyboardEvent) {
+    if (e.key === 'Escape') closeText();
+  }
   function againKey(e: KeyboardEvent) {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
@@ -117,7 +124,17 @@
   <Button y={648} label={said === 'copied' ? 'Copied' : 'Share'} onclick={share} id="share" />
 </Stage>
 <!-- always in the page, so a screen reader is told when the text arrives -->
-<div role="status">{#if said === 'byhand'}<pre class="byhand" data-share-text>{text}</pre>{/if}</div>
+<svelte:window onkeydown={escKey} />
+<div role="status">
+  {#if said === 'byhand'}
+    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+    <div class="veil" data-share-veil onclick={closeText}></div>
+    <div class="byhand">
+      <pre data-share-text>{text}</pre>
+      <button type="button" class="close" data-btn="share-close" onclick={closeText}>Close</button>
+    </div>
+  {/if}
+</div>
 
 <style>
   .amber {
@@ -141,6 +158,12 @@
     }
   }
   /* the share text, when the phone will not copy it: real text a finger can select */
+  /* everything outside the text: a tap there closes it */
+  .veil {
+    position: fixed;
+    z-index: 1;
+    inset: 0;
+  }
   .byhand {
     position: fixed;
     z-index: 2;
@@ -154,6 +177,9 @@
     border-radius: var(--space-3);
     background: var(--socket);
     color: var(--cream);
+  }
+  .byhand pre {
+    margin: 0;
     font-family: var(--font-body);
     font-weight: var(--w-semi);
     font-size: var(--size-sub);
@@ -161,5 +187,21 @@
     white-space: pre-line;
     user-select: all;
     -webkit-user-select: all;
+  }
+  .close {
+    display: block;
+    margin: var(--space-3) 0 0 auto;
+    padding: var(--space-2) var(--space-6);
+    border: 0;
+    border-radius: var(--space-6);
+    background: var(--cream);
+    color: var(--sign);
+    font-family: var(--font-display);
+    font-size: var(--size-button-s);
+    cursor: pointer;
+  }
+  .close:focus-visible {
+    outline: var(--line-hair) solid var(--white);
+    outline-offset: var(--line-hair);
   }
 </style>
