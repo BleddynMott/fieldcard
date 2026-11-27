@@ -120,7 +120,7 @@
   {#if phase === 'lever'}
     <Lever {gel} onchoose={choose} />
     <Tag label="PAIR" {gel} />
-    <Title lines={['Sure your tap', 'was the twin?']} y={92} />
+    <Title lines={['Beat half', 'the crowd?']} y={92} />
   {:else}
     <Cutouts
       {looks}

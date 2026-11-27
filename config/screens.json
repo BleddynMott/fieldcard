@@ -34,7 +34,7 @@
     "dareSd": 0.2
   },
   "dares": {
-    "_about": "Which steps offer double or bank (V2: Count, Pair, Sort, Hide and Seek; the signed list), and what 'right' means there (ruling 11, mine). half: your score on the step is halfAt or more, which for Count and Sort is beating at least half the field. twin: your blind pick is the twin.",
+    "_about": "Which steps offer double or bank (V2: Count, Pair, Sort, Hide and Seek; the signed list), and what 'right' means there (ruling 11, mine): on every one, your score on the step is halfAt or more. For Count, Pair and Sort that is beating at least half the field (on Pair a wrong tap scores 0, so it is never right).",
     "doubleOn": [
       "count",
       "pair",
@@ -43,7 +43,7 @@
     ],
     "right": {
       "count": "half",
-      "pair": "twin",
+      "pair": "half",
       "sort": "half",
       "hideseek": "half"
     },

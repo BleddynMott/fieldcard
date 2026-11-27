@@ -186,8 +186,8 @@ describe('double or bank on 0 to 100 (ruling 11)', () => {
   it('what right means, step by step', () => {
     expect(rightFor('count', { exact: false, base: 50 })).toBe(true);
     expect(rightFor('count', { exact: true, base: 49 })).toBe(false);
-    expect(rightFor('pair', { twin: true })).toBe(true);
-    expect(rightFor('pair', { twin: false, base: 90 })).toBe(false);
+    expect(rightFor('pair', { twin: true, base: 49 })).toBe(false); // found, but slower than most
+    expect(rightFor('pair', { twin: true, base: 80 })).toBe(true);
     expect(rightFor('sort', { perfect: false, base: 70 })).toBe(true);
     expect(() => rightFor('count', { exact: true })).toThrow();
     expect(rightFor('hideseek', { base: 50 })).toBe(true);
