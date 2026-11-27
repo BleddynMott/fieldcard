@@ -113,6 +113,7 @@ export async function launch({ width = 390, height = 720, scale = 1, mobile = tr
     /** Taps the stage button with this label or id (Button.svelte's data-btn). */
     async press(name) {
       await b.waitFor(`document.querySelector('[data-btn=${JSON.stringify(name)}]')`, 8000, 'button ' + name);
+      await sleep(450); // a person's beat: a fresh screen and the lever take no finger for --dur-step
       await b.tap(`[data-btn=${JSON.stringify(name)}]`);
     },
     /** A finger drag through the given points. */

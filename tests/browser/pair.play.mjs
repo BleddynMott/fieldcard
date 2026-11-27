@@ -94,7 +94,7 @@ try {
     expect((await out('result')) === '', 'nothing stored before the lever is thrown');
     await b.press(c.choice);
     const first = await out('result');
-    await b.press(c.choice === 'bank' ? 'double' : 'bank'); // a second throw, the other way, changes nothing
+    await b.eval(`document.querySelector('[data-btn="${c.choice === 'bank' ? 'double' : 'bank'}"]')?.dispatchEvent(new MouseEvent('click', { bubbles: true })); true`); // a second throw, the other way, changes nothing
     await b.waitFor('document.querySelector("output").dataset.state === "reveal"', 4000, 'the reveal');
     expect((await out('result')) === first, 'the result to be stored once: a second throw of the lever changes nothing');
 

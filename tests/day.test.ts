@@ -4,7 +4,7 @@ import { nextMove, resultsOf, STEPS } from '../src/lib/run';
 import { doubleOrBank } from '../src/lib/rules/dare';
 import { fieldsFor } from '../src/lib/rules/fields';
 import { values } from '../src/lib/rules/field';
-import { countScore, hideSeekPoints, jumpRun, jumpScore, lightAt, repeatScore, sortScore, takeoffAt } from '../src/lib/rules/for-events';
+import { countScore, hideSeekPoints, jumpRun, jumpScore, lightAt, lightOf, repeatScore, sortScore, takeoffAt } from '../src/lib/rules/for-events';
 import { abandonedStep, betterThan, BUCKET, dared, dayPersonality, dayRecord, dayScore, doubles, fieldDay, handsTruth, readForm, rightFor, selectScore, stepResult } from '../src/lib/rules/for-day';
 import { pairField, pairPickCard, pairPickScore } from '../src/lib/rules/for-pair';
 import { openStopPoints, openStopScore, openStopScoresWithin, peekField, peekLine, simPeekLine, simStopPoints } from '../src/lib/rules/for-stop';
@@ -116,6 +116,16 @@ describe('each event on 0 to 100 (R-20)', () => {
     const f = [0.04, 0.070000001, 0.5];
     const all = openStopScoresWithin(f, P);
     f.forEach((x, i) => expect(all[i]).toBeCloseTo(openStopScore(x, f.filter((_, j) => j !== i), P), 6));
+  });
+
+  it('the runway is span take-off units long: a take-off and its place on the runway convert both ways', () => {
+    const run = { runMs: 1000, ease: 0, overrun: 14 };
+    const p = { runMsMonday: 1, runMsStepPerDay: 0, runMsFloor: 1, runMsJitter: 0, ease: 0, overrun: 14, decimals: 1, span: 30 };
+    // half way down the runway the light is at 43 of 100, which is 12.9 of the rule's 30 units
+    expect(lightAt(500, run)).toBeCloseTo(43, 6);
+    expect(takeoffAt(500, run, p)).toBe(12.9);
+    expect(lightOf(12.9, p)).toBeCloseTo(43, 6);
+    expect(lightOf(3, p)).toBeCloseTo(10, 6); // the simulated crowd's mean take-off: a tenth of the runway
   });
 
   it('Long jump: over the edge is 0; nearer the edge beats further back', () => {
@@ -258,6 +268,8 @@ describe('the day adds up (R-20)', () => {
       const b = betterThan(300, c);
       expect(b >= 0 && b <= 100).toBe(true);
       expect(betterThan(300, c)).toBe(b);
+      expect(F.findGuesses).toHaveLength(n);
+      for (const g of F.findGuesses) expect(g >= 0 && g <= 100).toBe(true);
     }
   }, 60_000);
 

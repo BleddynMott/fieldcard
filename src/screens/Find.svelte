@@ -18,9 +18,7 @@
   import Stage from '../components/stage/Stage.svelte';
   import Tag from '../components/stage/Tag.svelte';
   import Title from '../components/stage/Title.svelte';
-  import { values } from '../lib/rules/field';
-  import { fieldsFor } from '../lib/rules/fields';
-  import { handsTruth, stepResult, type StepId, type StepResult } from '../lib/rules/for-day';
+  import { fieldDay, handsTruth, stepResult, type StepId, type StepResult } from '../lib/rules/for-day';
   import { findCaption, rimCards, signed, wholeShare } from '../lib/rules/for-find';
   import { findYourself, thoughtAboveMiddle } from '../lib/rules/read';
   import { dialPoint } from '../lib/stage';
@@ -94,7 +92,7 @@
     if (next && (document.activeElement === document.body || document.activeElement === null)) next.focus();
   });
 
-  const guesses = $derived(play ? values(fieldsFor(card).find.guesses) : []);
+  const guesses = $derived(play ? fieldDay(card).findGuesses : []); // the guesses the field is scored on today
   const share = $derived(wholeShare(thoughtAboveMiddle(guesses)));
   const fact = $derived(share === null ? ['Where you', 'really came.'] : [`${share}% said they`, 'beat most.']);
   // one card several people, standing out from the rim in its tenth, two abreast (ruling 103)

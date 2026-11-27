@@ -5,7 +5,7 @@ import { createServer } from 'vite';
 import { expect, launch } from './cdp.mjs';
 
 const vite = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'silent' });
-const { handsTruth, stepResult, STEPS } = await vite.ssrLoadModule('/src/lib/rules/for-day.ts');
+const { fieldDay, handsTruth, stepResult, STEPS } = await vite.ssrLoadModule('/src/lib/rules/for-day.ts');
 const { findYourself, thoughtAboveMiddle } = await vite.ssrLoadModule('/src/lib/rules/read.ts');
 const { fieldsFor } = await vite.ssrLoadModule('/src/lib/rules/fields.ts');
 const { values } = await vite.ssrLoadModule('/src/lib/rules/field.ts');
@@ -116,7 +116,7 @@ async function playCard(card, guess, { keys = false, motion = false } = {}) {
 
     // the reveal says it
     const text = await b.text();
-    const share = Math.round(thoughtAboveMiddle(values(fieldsFor(card).find.guesses)));
+    const share = Math.round(thoughtAboveMiddle(fieldDay(card).findGuesses)); // the guesses the field is scored on
     expect(text.includes(`You said ${guess}, came ${truth}.`), `"You said ${guess}, came ${truth}.", got: ` + text.slice(0, 300));
     expect(text.includes(`SAID ${guess}`), 'the ghost to be marked SAID ' + guess);
     expect(text.includes("Each card is someone's guess."), 'the cards to be explained');

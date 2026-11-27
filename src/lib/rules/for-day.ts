@@ -147,6 +147,7 @@ export interface FieldDay {
   points: number[];
   paid: Record<StepId, number[]>;
   tallies: Tally[]; // their dares, for the personality line
+  findGuesses: number[]; // what each said on Find yourself today: what its reveal draws
 }
 
 const cache = new Map<number, FieldDay>();
@@ -204,7 +205,8 @@ export function fieldDay(card: number): FieldDay {
   const truthNow = sharesWithin(handsOf.map((h) => [-h]));
   const guesses = values(F.find.guesses);
   const truths = values(F.find.truths);
-  const find = truthNow.map((t, i) => Math.round(findYourself(Math.min(100, Math.max(0, Math.round(t) + guesses[i] - truths[i])), Math.round(t)).hunch));
+  const findGuesses = truthNow.map((t, i) => Math.min(100, Math.max(0, Math.round(t) + guesses[i] - truths[i])));
+  const find = truthNow.map((t, i) => Math.round(findYourself(findGuesses[i], Math.round(t)).hunch));
 
   const paid: Record<StepId, number[]> = { stop, count, repeat, jump, hideseek, pair, sort, read, find };
   const sum = (bucket: 'hands' | 'hunch') => Array.from({ length: n }, (_, i) => STEPS.reduce((t, s) => t + (BUCKET[s] === bucket ? paid[s][i] : 0), 0));
@@ -223,7 +225,7 @@ export function fieldDay(card: number): FieldDay {
     }
     return { acts, chances: offered, right };
   });
-  const out: FieldDay = { hands, hunch, points: hands.map((h, i) => h + hunch[i]), paid, tallies };
+  const out: FieldDay = { hands, hunch, points: hands.map((h, i) => h + hunch[i]), paid, tallies, findGuesses };
   cache.set(card, out);
   return out;
 }

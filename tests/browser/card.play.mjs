@@ -45,7 +45,11 @@ try {
   const sign = (n) => String(n).replace('-', '−');
   const screen = () => b.eval('document.querySelector("[data-screen]").dataset.screen');
   const notice = () => b.eval('document.querySelector(".notice")?.textContent ?? ""');
-  const onScreen = (s, ms = 6000) => b.waitFor(`document.querySelector("[data-screen]").dataset.screen === "${s}"`, ms, `the card to be on ${s}`);
+  // a new screen takes no finger for a beat (App holds it for --dur-step), so wait one, as a person does
+  const onScreen = async (s, ms = 6000) => {
+    await b.waitFor(`document.querySelector("[data-screen]").dataset.screen === "${s}"`, ms, `the card to be on ${s}`);
+    await b.sleep(450);
+  };
   const quiet = async (where) => expect((await notice()) === '', `no notice ${where}, got: ${await notice()}`);
 
   /** Presses Next on a reveal, as a thumb does: again if the button was not yet listening (some

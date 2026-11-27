@@ -27,6 +27,7 @@
   import { nextMove, resultsOf, STEPS, type StepId, type StepResult } from './lib/run';
   import { AttemptStore, deviceStore, MemoryKV } from './lib/store';
   import { streak } from './lib/streak';
+  import { tokenMs } from './lib/tokens';
 
   const preview = import.meta.env.DEV || import.meta.env.VITE_PREVIEW === '1';
   const q = new URLSearchParams(location.search);
@@ -75,7 +76,7 @@
   }
 
   /** The next screen, as lib/run.ts decides it. Reaching the scorecard fixes the day's record. */
-  function next() {
+  function next(byHand = true) {
     if (card === null) return;
     refresh();
     const move = nextMove(steps, !!attempt?.finished);
@@ -87,6 +88,16 @@
       refresh();
     }
     screen = move.screen;
+    if (byHand) hold();
+  }
+
+  // a new screen takes no finger for a beat: a double tap on Next must not press what comes next
+  let held = $state(false);
+  let holdTimer: ReturnType<typeof setTimeout> | undefined;
+  function hold() {
+    held = true;
+    clearTimeout(holdTimer);
+    holdTimer = setTimeout(() => (held = false), tokenMs('--dur-step') || 400);
   }
 
   const start = (s: StepId) => () => save(`${s}:started`, true);
@@ -99,7 +110,7 @@
     screen = 'home';
   }
 
-  if (at && card !== null) next();
+  if (at && card !== null) next(false);
 
   // a new local day: load the new card, but never in the middle of a card. On Home at any time;
   // on the scorecard only when the tab comes back from sleep; during a card, not at all.
@@ -127,33 +138,38 @@
 
 <div class="live" role="status" data-screen={screen}>{#if notice}<button class="notice" onclick={() => (notice = '')}>{notice}</button>{/if}</div>
 
+<div class="screens" class:held>
 {#if card === null || screen === 'home'}
-  <Home {card} {date} {opensOn} {started} {closed} {saving} day={dayOfRun} firstTime={card !== null && !started && !store.playedBefore(card)} onplay={next} />
+  <Home {card} {date} {opensOn} {started} {closed} {saving} day={dayOfRun} firstTime={card !== null && !started && !store.playedBefore(card)} onplay={() => next()} />
 {:else if screen === 'stop'}
-  <Stop {card} {results} onstart={start('stop')} onresult={result('stop')} onnext={next} />
+  <Stop {card} {results} onstart={start('stop')} onresult={result('stop')} onnext={() => next()} />
 {:else if screen === 'count'}
-  <Count {card} {results} onstart={start('count')} onresult={result('count')} onnext={next} />
+  <Count {card} {results} onstart={start('count')} onresult={result('count')} onnext={() => next()} />
 {:else if screen === 'repeat'}
-  <Repeat {card} {results} onstart={start('repeat')} onresult={result('repeat')} onnext={next} />
+  <Repeat {card} {results} onstart={start('repeat')} onresult={result('repeat')} onnext={() => next()} />
 {:else if screen === 'jump'}
-  <Jump {card} {results} onstart={start('jump')} onresult={result('jump')} onnext={next} />
+  <Jump {card} {results} onstart={start('jump')} onresult={result('jump')} onnext={() => next()} />
 {:else if screen === 'hideseek'}
-  <HideSeek {card} {results} onstart={start('hideseek')} onresult={result('hideseek')} onnext={next} />
+  <HideSeek {card} {results} onstart={start('hideseek')} onresult={result('hideseek')} onnext={() => next()} />
 {:else if screen === 'pair'}
-  <Pair {card} {results} onstart={start('pair')} onresult={result('pair')} onnext={next} />
+  <Pair {card} {results} onstart={start('pair')} onresult={result('pair')} onnext={() => next()} />
 {:else if screen === 'sort'}
-  <Sort {card} {results} onstart={start('sort')} onresult={result('sort')} onnext={next} />
+  <Sort {card} {results} onstart={start('sort')} onresult={result('sort')} onnext={() => next()} />
 {:else if screen === 'read'}
-  <Read {card} {results} onstart={start('read')} onresult={result('read')} onnext={next} />
+  <Read {card} {results} onstart={start('read')} onresult={result('read')} onnext={() => next()} />
 {:else if screen === 'find'}
-  <Find {card} {results} onstart={start('find')} onresult={result('find')} onnext={next} />
+  <Find {card} {results} onstart={start('find')} onresult={result('find')} onnext={() => next()} />
 {:else if screen === 'scorecard' && day}
   <ScorecardScreen {card} {day} {results} streakDays={streakLine.current} {preview} onagain={again} />
 {:else}
-  <Home {card} {date} {opensOn} {started} closed={true} {saving} day={dayOfRun} firstTime={false} onplay={next} />
+  <Home {card} {date} {opensOn} {started} closed={true} {saving} day={dayOfRun} firstTime={false} onplay={() => next()} />
 {/if}
+</div>
 
 <style>
+  .screens.held {
+    pointer-events: none;
+  }
   /* over the screen, not above it, so it never pushes the screen's buttons down */
   .live {
     position: fixed;

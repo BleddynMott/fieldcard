@@ -109,7 +109,7 @@
   const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
   const told = $derived.by(() => {
     if (!stored) return '';
-    const first = right ? `Found in ${(ms / 1000).toFixed(1)} s.` : 'Your tap missed.';
+    const first = blind === board.twin ? `Found in ${(ms / 1000).toFixed(1)} s${right ? '' : ', slower than most'}.` : 'Your tap missed.';
     const met = offered ? ` ${kept ? 'Kept' : 'Switched'}: Hunch ${signed(stored.hunch)}.` : '';
     return first + met;
   });
@@ -153,7 +153,7 @@
       <Title lines={[found === null ? 'The twin.' : `${found} in 100 found it.`]} sub={told} size="s" />
       <Heads rows={[[560, 1.7, 13], [610, 2.2, 10], [676, 2.8, 8]]} rim="var(--pair-rim)" seed={191} />
       <Shade y={560} />
-      <Score value={stored.hands} caption={choice === 'double' ? 'DOUBLED · OF 200' : 'OF 100'} />
+      <Score value={stored.hands} lose={stored.hands < 0} caption={stored.hands < 0 ? 'DOUBLE LOST' : choice === 'double' ? 'DOUBLED · OF 200' : 'OF 100'} />
       <NextButton onclick={onnext} />
     {:else}
       <Title lines={['Find the twin.']} sub="One shadow is lit. Tap its twin." />
