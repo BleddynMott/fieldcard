@@ -106,8 +106,8 @@
       "how": "Drag the blobs into order, smallest to largest. Then press Done.",
       "params": {
         "blobs": 5,
-        "gapMonday": 0.14,
-        "gapStepPerDay": -0.018,
+        "gapMonday": 0.08,
+        "gapStepPerDay": -0.008,
         "gapMin": 0.03,
         "wobbleFrom": 0.05,
         "wobbleTo": 0.13,

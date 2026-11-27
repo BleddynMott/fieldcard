@@ -73,6 +73,16 @@ User can now: close the share text; play Repeat in rounds of 3, 6 and 9; sort cl
   - **The graph read** read "rounds of Repeat cleared", 0 to 7. With three rounds that would be four columns, three of them already said on Repeat's bank screen, and Adjust's slide of up to 3 would push the whole crowd off the house. It now reads **lamps in a row, 0 to 9, ten columns** (ruling 162). Words: axis "LAMPS IN A ROW IN REPEAT"; fact line "42% got / 5 lamps or more."; Adjust "You were 2 lamps out.", "BY LAMPS OUT".
   - Tests: `repeat.test.ts` (lengths by hand, the field over 60 cards, "in 10" by hand), `for-read.test.ts` (the pile by hand from the crowd; the pile from 3, 6 and 9 lamps on equals Repeat's own share that cleared each round), `repeat.play.mjs` and `read.play.mjs` in the browser. The pinned fingerprint of cards 1 to 60 moved on purpose (`c6a79c1e` to `c543e09`). `find.test.ts` compared a spot-on guess with minus zero; it now compares with zero (the stored number was always 0).
   - Looked at, 390 by 720: the bank screen after round 1 on today's card ("Round 2 makes it 79. 4 in 10 cleared it."), round 2 with six bulbs on the stage front, Draw, Adjust and Select with ten columns numbered 0 to 9. Ten columns fill the house edge to edge; nothing overlaps.
+- 27 Nov. **Fault 3, Sort's pools are closer.** `config/games.json`, Sort: **`gapMonday` 0.14 to 0.08; `gapStepPerDay` −0.018 to −0.008.** `gapMin` (0.03) and every other number are as they were. The gap is how much bigger in area each pool is than the one before it. He played Friday's card.
+
+  | | Mon | Tue | Wed | Thu | Fri | Sat | Sun |
+  |---|---|---|---|---|---|---|---|
+  | gap, old | 14% | 12.2% | 10.4% | 8.6% | 6.8% | 5.0% | 3.2% |
+  | gap, new | 8% | 7.2% | 6.4% | 5.6% | 4.8% | 4.0% | 3.2% |
+  | simulated crowd, all five in order, in 100: old | 73 | 66 | 56 | 44 | 32 | 20 | 9 |
+  | the same, new | 40 | 36 | 30 | 24 | 18 | 13 | 9 |
+
+  (Crowd rows: `perfectShare` over ten cards of each weekday, averaged.) Sunday is unchanged, so the week now starts where the old Thursday was and ends where it always did. **A caution:** he found Friday's 6.8% too easy when the simulated crowd got it perfect only 32 times in 100, so the simulated crowd is worse at this than he is; its eyesight (`crowd.sort.perceptionSd`) is not mine to change here. With closer pools the crowd is weaker still against a good eye, so Sort will pay a careful player well. Tests: `sort.test.ts` has the seven gaps by hand; the fingerprint is re-pinned (`a2489230`). Looked at: Monday's and Friday's pools at 390 by 720; all five stand in their places and the steps are visibly finer.
 
 ## Rulings
 

@@ -153,3 +153,20 @@ describe('over 60 cards', () => {
     }
   });
 });
+
+describe("the gap between neighbouring pools, by weekday (G-18: closer, on his word)", () => {
+  it('worked by hand from config: 8% on Monday, 0.8 of a point closer each day, 3.2% on Sunday', () => {
+    const want = [0.08, 0.072, 0.064, 0.056, 0.048, 0.04, 0.032]; // Monday to Sunday
+    const seen = new Set<number>();
+    for (let card = 1; card <= 14; card++) {
+      const c = generateSort(card);
+      seen.add(c.step);
+      for (let i = 1; i < c.blobs.length; i++) expect(c.blobs[i].area / c.blobs[i - 1].area - 1).toBeCloseTo(want[c.step], 4);
+    }
+    expect(seen.size).toBe(7);
+  });
+  it('the largest pool is the same size every day; only the steps down from it change', () => {
+    for (let card = 1; card <= 14; card++) expect(generateSort(card).blobs[4].area).toBe(0.55);
+  });
+});
+
