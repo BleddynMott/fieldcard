@@ -1,23 +1,215 @@
 <script lang="ts">
-  // STUB (G-06): Count is not built in the look yet. It keeps the card playable end to end:
-  // one tap stores a middling result and moves on. Its own task replaces this whole file.
+  // Count (picked screens 4 to 7). The signed game's figures cross the boards once; the lit ones
+  // are the ones to count. You slide your lamp along the arc rail to your number and lock it in,
+  // meet the crowd's answer (keep or switch), throw the lever (double or bank), and see the truth.
+  // Every score comes from src/lib/rules/for-count.ts, which calls the rules; this file draws.
+  import ArcRail from '../components/count/ArcRail.svelte';
+  import Figure from '../components/count/Figure.svelte';
+  import Apron from '../components/stage/Apron.svelte';
+  import Beam from '../components/stage/Beam.svelte';
+  import Boards from '../components/stage/Boards.svelte';
   import Button from '../components/stage/Button.svelte';
+  import Curtains from '../components/stage/Curtains.svelte';
+  import FlapNumber from '../components/stage/FlapNumber.svelte';
+  import Heads from '../components/stage/Heads.svelte';
+  import House from '../components/stage/House.svelte';
+  import Lever from '../components/stage/Lever.svelte';
+  import NextButton from '../components/stage/NextButton.svelte';
+  import Rail from '../components/stage/Rail.svelte';
+  import Score from '../components/stage/Score.svelte';
+  import Shade from '../components/stage/Shade.svelte';
   import Stage from '../components/stage/Stage.svelte';
   import Tag from '../components/stage/Tag.svelte';
   import Title from '../components/stage/Title.svelte';
-  import { stepResult, type StepId, type StepResult } from '../lib/rules/for-day';
+  import TopStage from '../components/stage/TopStage.svelte';
+  import TwoButtons from '../components/stage/TwoButtons.svelte';
+  import Wash from '../components/stage/Wash.svelte';
+  import { countParams } from '../lib/config';
+  import { generateCount } from '../lib/events/count';
+  import type { DareChoice } from '../lib/rules/dare';
+  import { countDay, countFinal, countOutcome, crowdOff, hill, meetRail, revealRail, type CountOutcome } from '../lib/rules/for-count';
+  import type { StepId, StepResult } from '../lib/rules/for-day';
+  import type { Meet } from '../lib/rules/read';
+  import { CX } from '../lib/stage';
+  import { tokenMs } from '../lib/tokens';
 
-  let { onstart, onresult, onnext }: { card: number; results: Partial<Record<StepId, StepResult>>; onstart: () => void; onresult: (r: StepResult) => void; onnext: () => void } = $props();
+  let { card, onstart, onresult, onnext }: { card: number; results: Partial<Record<StepId, StepResult>>; onstart: () => void; onresult: (r: StepResult) => void; onnext: () => void } = $props();
 
-  function skip() {
-    onstart();
-    onresult(stepResult('count', 50, { play: { stub: true } }));
-    onnext();
+  const gel = 'var(--count)';
+  const p = countParams();
+  const game = $derived(generateCount(card));
+  const day = $derived(countDay(card));
+
+  // the stage the troupe crosses: the horizon, the stage front, and a lane for each of the game's
+  const hz = 170;
+  const front = 412;
+  const laneY = (lane: number) => 226 + (lane * 160) / Math.max(1, p.lanes - 1);
+  const sizeAt = (y: number) => 0.62 + ((y - hz) / (388 - hz)) * 0.74;
+  // the wings: just behind the curtains' edges, so a figure is in sight for nearly all of its crossing
+  const wingLeft = 22;
+  const wingRight = 368;
+  const troupe = $derived(game.figures.map((f, i) => ({ ...f, i, y: laneY(f.lane), lit: f.kit === game.todayKit })).sort((a, b) => a.lane - b.lane));
+  const endMs = $derived(Math.max(...game.figures.map((f) => f.startMs + f.crossMs)));
+
+  type Phase = 'ready' | 'watch' | 'answer' | 'meet' | 'dare' | 'reveal';
+  let phase = $state<Phase>('ready');
+  let n = $state(0); // your lamp's number
+  let t = $state(0); // ms since the troupe set off: the game's own clock
+  let meet = $state<Meet>('keep');
+  let outcome = $state<CountOutcome | null>(null);
+  let frame = 0;
+  let timers: ReturnType<typeof setTimeout>[] = [];
+
+  const mine = $derived(countFinal(day, n, meet)); // what the rules take your number to be
+
+  function ready() {
+    if (phase !== 'ready') return;
+    onstart(); // before any figure of the puzzle is shown, so a reload cannot buy a second look
+    phase = 'watch';
+    const t0 = performance.now();
+    const tick = () => {
+      t = performance.now() - t0;
+      if (t < endMs) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    timers.push(setTimeout(() => (phase = 'answer'), endMs));
   }
+
+  function lock() {
+    if (phase !== 'answer') return;
+    phase = mine.agreed ? 'dare' : 'meet';
+  }
+
+  function met(m: Meet) {
+    if (phase !== 'meet') return;
+    meet = m;
+    phase = 'dare';
+  }
+
+  function choose(choice: DareChoice) {
+    if (outcome) return;
+    outcome = countOutcome(card, n, meet, choice);
+    onresult(outcome.result);
+    // the lever is seen to land before the lights change
+    timers.push(setTimeout(() => (phase = 'reveal'), tokenMs('--dur-reveal')));
+  }
+
+  $effect(() => () => {
+    cancelAnimationFrame(frame);
+    timers.forEach(clearTimeout);
+  });
+
+  // keep or switch: the rail laid straight, and the crowd's hill under it
+  const meetNumbers = $derived(day.crowd === null ? [] : meetRail(n, day.crowd, day.max));
+  const meetHill = $derived(hill(day.answers, meetNumbers));
+
+  // the reveal
+  const numbers = $derived(outcome ? revealRail(outcome.play, day.max) : []);
+  const crowdHill = $derived(hill(day.answers, numbers));
+  const yourColumn = $derived(outcome ? numbers.indexOf(outcome.play.final) : -1);
+  const truthColumn = $derived(outcome ? numbers.indexOf(outcome.play.truth) : -1);
+  const fact = $derived.by(() => {
+    if (!outcome) return '';
+    const { blind, crowd, final: f, truth } = outcome.play;
+    if (crowd === null) return `You said ${f}.`;
+    const off = crowdOff(crowd, truth);
+    const how = off === 0 ? 'spot on' : `${Math.abs(off)} ${off > 0 ? 'over' : 'under'}`;
+    if (crowd === blind) return off === 0 ? `You and the crowd said ${f}.` : `You and the crowd said ${f}: ${how}.`;
+    return `${f === blind ? `You kept ${f}` : `You switched to ${f}`}. The crowd was ${how}.`;
+  });
+  // what the lever paid, as the rules returned it: banked and right is your score, banked and
+  // wrong is 0, doubled and right is twice it, doubled and wrong is minus it (the loss colour)
+  const lost = $derived(!!outcome && outcome.points < 0);
+  const paid = $derived(!outcome ? '' : outcome.points < 0 ? `−${-outcome.points}` : outcome.play.choice === 'double' && outcome.points > 0 ? `+${outcome.points}` : `${outcome.points}`);
+  const caption = $derived(!outcome ? '' : `${outcome.right ? 'RIGHT' : 'WRONG'} · ${outcome.play.choice === 'bank' ? 'BANKED' : 'DOUBLED'}`);
+  const hunchLine = $derived(!outcome || outcome.hunch === 0 ? '' : `KEEP OR SWITCH · HUNCH ${outcome.hunch > 0 ? '+' : '−'}${Math.abs(outcome.hunch)}`);
 </script>
 
-<Stage label="Count: not built yet">
-  <Tag label="COUNT" gel="var(--count)" />
-  <Title lines={['Not built yet.']} sub="This game is still in the workshop." />
-  <Button y={630} label="Skip it" onclick={skip} id="skip" />
-</Stage>
+{#if phase === 'ready' || phase === 'watch' || phase === 'answer'}
+  <Stage label={phase === 'ready' ? 'Count: count the lit ones' : 'Count: how many?'}>
+    <g data-count data-state={phase} data-value={n} data-max={day.max} data-figures={game.figures.length}>
+      <Boards {gel} {hz} {front} />
+      <Shade top={150} />
+      <path d="M135 -10 L255 -10 L372 {front} L18 {front}Z" fill="url(#fc-beam)" filter="url(#fc-blur14)" opacity=".8" />
+      {#if phase === 'ready'}
+        <Figure x={166} y={laneY(p.lanes - 2)} s={sizeAt(laneY(p.lanes - 2))} lit />
+        <Figure x={226} y={laneY(p.lanes - 2)} s={sizeAt(laneY(p.lanes - 2))} />
+      {:else if phase === 'watch'}
+        {#each troupe as f (f.i)}
+          {#if t >= f.startMs && t <= f.startMs + f.crossMs}
+            <Figure x={wingLeft + ((wingRight - wingLeft) * (t - f.startMs)) / f.crossMs} y={f.y} s={sizeAt(f.y)} lit={f.lit} />
+          {/if}
+        {/each}
+      {/if}
+      <Curtains w={40} y2={front} />
+      <Tag label="COUNT" {gel} />
+      {#if phase === 'ready'}
+        <Title lines={['Count the', 'lit ones.']} sub="They cross once." size="l" />
+      {:else}
+        <Title lines={['How many?']} size="l" />
+      {/if}
+      <Apron y={front} sill />
+      <ArcRail value={n} max={day.max} active={phase !== 'ready'} onchange={(v) => (n = v)} />
+      <FlapNumber cx={195} y={524} value={n} />
+      <Heads rows={[[672, 2, 11], [708, 2.7, 8]]} rim="var(--you)" seed={52} />
+      <Shade y={600} />
+      {#if phase === 'ready'}
+        <Button y={630} label="Ready" onclick={ready} id="ready" />
+      {:else}
+        <Button y={630} label={`Lock in ${n}`} onclick={lock} disabled={phase !== 'answer'} id="lock" />
+      {/if}
+    </g>
+  </Stage>
+{:else if phase === 'meet'}
+  <Stage label="Count: keep or switch">
+    <g data-count data-state={phase} data-value={n} data-crowd={day.crowd}>
+      <Wash {gel} />
+      <Tag label="COUNT" {gel} />
+      <Title lines={[`The crowd says ${day.crowd}.`]} sub={`You said ${n}.`} subTone="you" size="s" />
+      <TopStage />
+      <Rail y={192} numbers={meetNumbers} you={n} crowd={day.crowd} />
+      <House counts={meetHill} seed={181} />
+      <Shade y={540} />
+      <TwoButtons y={606} a={`Keep ${n}`} b={`Switch to ${day.crowd}`} ona={() => met('keep')} onb={() => met('switch')} />
+    </g>
+  </Stage>
+{:else if phase === 'dare'}
+  <Stage label="Count: double or bank">
+    <g data-count data-state={phase} data-value={mine.final} data-crowd={day.crowd}>
+      <Lever {gel} onchoose={choose} seed={182} />
+      <Tag label="COUNT" {gel} />
+      <Title lines={[`Sure about ${mine.final}?`]} sub="Right is closer than half the crowd." />
+    </g>
+  </Stage>
+{:else if outcome}
+  <Stage label="Count: the reveal">
+    <g data-count data-state={phase} data-value={outcome.play.final} data-crowd={day.crowd} data-points={outcome.points} data-right={outcome.right} data-lost={lost} data-hunch={outcome.hunch} data-result={JSON.stringify(outcome.result)}>
+      <Wash {gel} />
+      <Tag label="COUNT" {gel} />
+      <Title lines={[`It was ${outcome.play.truth}.`]} sub={fact} size="l" />
+      <TopStage />
+      <Rail y={192} {numbers} you={outcome.play.final} crowd={day.crowd} truth={outcome.play.truth} />
+      <House counts={crowdHill} you={yourColumn >= 0 ? [yourColumn] : []} seed={181} />
+      {#if truthColumn >= 0}<Beam x={CX[truthColumn]} y1={204} truth />{/if}
+      <Shade y={560} />
+      {#if lost}
+        <text x="28" y="652" class="t-dots dots-score lost" filter="url(#fc-blur6)" opacity=".8" data-score={paid}>{paid}</text>
+        <text x="28" y="652" class="t-dots dots-score lost">{paid}</text>
+        <text x="30" y="682" class="t-dots dots-xs cap" style="fill:var(--amber)">{caption} · SIMULATED CROWD</text>
+      {:else}
+        <Score value={paid} {caption} />
+      {/if}
+      {#if hunchLine}<text x="30" y="702" class="t-dots dots-xs cap hunch" data-hunch-line>{hunchLine}</text>{/if}
+      <NextButton onclick={onnext} />
+    </g>
+  </Stage>
+{/if}
+
+<style>
+  .lost {
+    fill: var(--lose);
+  }
+  .hunch {
+    fill: var(--you-dim);
+  }
+</style>
