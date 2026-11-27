@@ -62,6 +62,7 @@
         "grid": 3,
         "startLength": 3,
         "maxLength": 9,
+        "lengthStep": 3,
         "flashMsMonday": 520,
         "flashMsStepPerDay": -30,
         "gapMs": 160,

@@ -5,9 +5,10 @@ import { areaPath, binXs, frameOf, heightY, linePath, notchCols, toRule } from '
 import { factLine } from '../src/components/read/words';
 import { overlap } from '../src/lib/reads';
 import { values } from '../src/lib/rules/field';
+import { crowdFor } from '../src/lib/crowd';
 import { roundLengths } from '../src/lib/events/repeat';
 import { fieldsFor } from '../src/lib/rules/fields';
-import { fieldDay, readBins, readDrawings, readForm, readPile, readRounds, selectScore } from '../src/lib/rules/for-day';
+import { fieldDay, readBins, readDrawings, readForm, readPile, readLamps, selectScore } from '../src/lib/rules/for-day';
 import {
   binOf,
   clampSlide,
@@ -31,7 +32,7 @@ import { rules } from '../src/lib/rules/params';
 import { adjustScore, adjustShift, drawResult, selectPiles, strokeToBins } from '../src/lib/rules/read';
 
 const cards = Array.from({ length: 60 }, (_, i) => i + 1);
-const BINS = readBins(); // one column a number of rounds cleared: 0 to all of them
+const BINS = readBins(); // one column a number of lamps in a row: 0 to all nine
 
 describe('twelve bins in the house (ruling 90)', () => {
   it('sit centred on the stage, a seat apart, inside the house', () => {
@@ -87,39 +88,41 @@ describe('a share becomes cards (ruling 91)', () => {
 
 describe('the fact line', () => {
   it('is the share that cleared the right half of the columns: 2 or more of 0 to 3', () => {
-    expect(readFact([10, 29, 30, 31])).toEqual({ rounds: 2, share: 61 });
-    expect(readFact([40, 30, 20, 10])).toEqual({ rounds: 2, share: 30 });
-    expect(factLine([10, 29, 30, 31])).toBe('61% cleared 2 rounds or more.');
+    expect(readFact([10, 29, 30, 31])).toEqual({ lamps: 2, share: 61 });
+    expect(readFact([40, 30, 20, 10])).toEqual({ lamps: 2, share: 30 });
+    expect(factLine([10, 29, 30, 31])).toBe('61% got 2 lamps or more.');
   });
-  it('over 60 cards: it is the pile summed by hand, and the pile is Repeat\'s field counted by rounds', () => {
+  it('over 60 cards: it is the pile summed by hand, and the pile is Repeat\'s crowd counted by lamps in a row', () => {
     for (const card of cards) {
       const pile = readPile(card)!;
       expect(pile).toHaveLength(BINS);
       expect(pile.reduce((a, b) => a + b, 0)).toBeCloseTo(100, 6);
       const f = readFact(pile);
-      expect(f.rounds).toBe(BINS / 2);
+      expect(BINS).toBe(10); // 0 to 9 lamps
+      expect(f.lamps).toBe(BINS / 2);
       expect(f.share).toBe(Math.round(pile.slice(BINS / 2).reduce((a, b) => a + b, 0)));
-      // by hand from the field: how many of the day's round lengths each player's longest run reaches
-      const lens = roundLengths();
-      const longest = values(fieldsFor(card).repeat.longest);
-      const rounds = longest.map((l) => lens.filter((x) => x <= l).length);
-      expect(readRounds(card)).toEqual(rounds);
-      const k = 3;
-      expect(pile[k]).toBeCloseTo((rounds.filter((r) => r === k).length / rounds.length) * 100, 6);
+      // by hand from the crowd: the lamps each simulated player pressed right in their best go
+      const lamps = crowdFor(card).players.map((p) => p.results.repeat.reach!);
+      expect(readLamps(card)).toEqual(lamps);
+      for (const k of [3, 5, 6]) expect(pile[k]).toBeCloseTo((lamps.filter((r) => r === k).length / lamps.length) * 100, 6);
       expect(readPile(card)).toEqual(pile);
     }
   });
-  it('agrees with Repeat\'s own "in ten got this far": the share that cleared round 1 is the pile past column 0', () => {
+  it('agrees with Repeat\'s own "in ten cleared it": the share that cleared a round is the pile from that many lamps on', () => {
     for (const card of cards.slice(0, 20)) {
       const pile = readPile(card)!;
       const longest = values(fieldsFor(card).repeat.longest);
-      const cleared1 = longest.filter((l) => l >= roundLengths()[0]).length / longest.length;
-      expect(100 - pile[0]).toBeCloseTo(cleared1 * 100, 6);
+      for (const len of roundLengths()) {
+        const cleared = longest.filter((l) => l >= len).length / longest.length;
+        expect(pile.slice(len).reduce((a, b) => a + b, 0)).toBeCloseTo(cleared * 100, 6);
+      }
     }
   });
-  it('eight columns sit wider, so the house stays full; twelve keep the house\'s own step', () => {
+  it('ten columns (or eight) sit wider, so the house stays full; twelve keep the house\'s own step', () => {
     expect(binXs(8)).toEqual([69, 105, 141, 177, 213, 249, 285, 321]);
     expect(frameOf(binXs(8), 300, 37, 9)).toEqual({ x0: 51, x1: 339, top: 260, depth: 333 });
+    expect(binXs(10)).toEqual([33, 69, 105, 141, 177, 213, 249, 285, 321, 357]);
+    expect(frameOf(binXs(10), 300, 37, 9)).toEqual({ x0: 15, x1: 375, top: 260, depth: 333 });
   });
 });
 

@@ -2,9 +2,8 @@
 // what a double pays on the 0-to-100 scale, and the simulated field's day, so the scorecard can
 // say "better than N in 100 today". The steps and their order are src/lib/run.ts.
 // STAND-IN (G-05 ruling 6) and rulings 8 to 19 in tasks/G-06-home.md. Pure and seeded.
-import { config } from '../config';
+import { config, repeatParams } from '../config';
 import { crowdFor } from '../crowd';
-import { roundLengths } from '../events/repeat';
 import { dgauss } from '../dmath';
 import { stream } from '../rng';
 import { shareBeaten, shareBelow, sharesWithin } from '../stats';
@@ -144,19 +143,20 @@ export function readForm(card: number, p = screens().read): ReadForm {
 export const selectScore = (pickedReal: boolean, p = screens().read): number => (pickedReal ? p.selectRight : 0);
 
 /**
- * The pile the graph read is about (his ruling, 27 Nov: "read:repeat"): how many rounds of Repeat
- * everyone cleared today. One column a number of rounds, 0 to all of them, so the columns are
- * the day's rounds plus one, not the draw rule's default twelve; every signed read function
- * takes the pile's own length. Shares over the columns, summing to 100.
+ * The pile the graph read is about: how far everyone got in Repeat today (his ruling, 27 Nov:
+ * "read:repeat"), counted in lamps pressed right in a row in their best go, 0 to all nine. It was
+ * rounds cleared while a round added one lamp; with rounds of 3, 6 and 9 that is four columns and
+ * Repeat's own bank screen says three of them, so the read counts lamps (G-18 ruling 162). One
+ * column a number of lamps, so ten columns, not the draw rule's default twelve; every signed read
+ * function takes the pile's own length. Shares over the columns, summing to 100.
  */
-export function readRounds(card: number): number[] {
-  const lens = roundLengths();
-  return values(fieldsFor(card).repeat.longest).map((longest) => lens.filter((l) => l <= longest).length);
+export function readLamps(card: number): number[] {
+  return crowdFor(card).players.map((p) => p.results.repeat.reach ?? p.results.repeat.longest);
 }
-export const readBins = (): number => roundLengths().length + 1;
+export const readBins = (): number => repeatParams().maxLength + 1;
 export function readPile(card: number): number[] | null {
   const bins = readBins();
-  return pileOf(readRounds(card), -0.5, bins - 0.5, bins);
+  return pileOf(readLamps(card), -0.5, bins - 0.5, bins);
 }
 
 /**

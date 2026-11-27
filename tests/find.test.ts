@@ -94,7 +94,7 @@ describe('the caption and the signed number', () => {
       const { gap, hunch } = findYourself(guess, truth);
       const r = stepResult('find', hunch, { play: { guess, truth, gap } });
       expect(r.hands).toBe(0);
-      expect(r.hunch).toBe(-Math.abs(guess - truth));
+      expect(r.hunch).toBe(0 - Math.abs(guess - truth)); // 0 - 0 is +0: a guess that is spot on stores 0, not -0
       expect(['TOO PROUD', 'TOO MODEST', 'SPOT ON']).toContain(findCaption(gap));
     }
   });

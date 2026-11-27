@@ -12,7 +12,7 @@ try {
   const R = await vite.ssrLoadModule('/src/lib/rules/read.ts');
   const F = await vite.ssrLoadModule('/src/lib/rules/fields.ts');
   const D = await vite.ssrLoadModule('/src/lib/rules/for-day.ts');
-  // the read is about Repeat's crowd: how many rounds each cleared (his ruling, G-17)
+  // the read is about Repeat's crowd: how many lamps in a row each got (his ruling, G-17; lamps since G-18 ruling 162)
   const realOf = (card) => D.readPile(card);
   const BINS = D.readBins();
 
@@ -36,7 +36,7 @@ try {
     expect(shown === String(points), `the reveal to show the stored ${points}, got ${shown}`);
     const words = await b.text();
     const f = D.readPile(await cardNow()).slice(D.readBins() / 2).reduce((a, x) => a + x, 0);
-    expect(words.includes(`${Math.round(f)}% cleared`) && words.includes(`${D.readBins() / 2} rounds or more.`), 'the fact line to be the pile summed by hand: ' + Math.round(f) + '% cleared 4 rounds or more');
+    expect(words.includes(`${Math.round(f)}% got`) && words.includes(`${D.readBins() / 2} lamps or more.`), 'the fact line to be the pile summed by hand: ' + Math.round(f) + '% got ' + D.readBins() / 2 + ' lamps or more');
     return { points, play };
   };
   const next = async () => {
@@ -70,7 +70,7 @@ try {
     const { points, play } = await stored();
     expect(play.form === 'draw' && Array.isArray(play.stroke) && play.stroke.length >= 8, 'the stroke to be stored, a point a column, got ' + JSON.stringify(play).slice(0, 120));
     const deepest = play.stroke.reduce((a, p) => (p.y > a.y ? p : a));
-    const want = card === 43 ? 3 : 4; // the columns under x = 190 and x = 200 (eight columns, 36 apart, from 69)
+    const want = card === 43 ? 4 : 5; // the columns under x = 190 and x = 200 (ten columns, 36 apart, from 33)
     expect(Math.floor(deepest.x * BINS) === want, `the line's deepest point to be in column ${want}, got ${Math.floor(deepest.x * BINS)}`);
     const mine = R.strokeToBins(play.stroke, BINS);
     const everyone = D.readDrawings(card);

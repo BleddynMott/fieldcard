@@ -97,9 +97,9 @@
   {/if}
   <TopStage />
   <BulbBar y={204} states={xs.map(() => 'off')} {xs} />
-  <!-- the axis: how many rounds of Repeat were cleared, 0 to all of them -->
+  <!-- the axis: how many lamps in a row everyone got in Repeat, 0 to all nine -->
   {#each xs as x, k (k)}<text {x} y={234} class="t-dots dots-s mid" style="fill:var(--num-dim)">{k}</text>{/each}
-  <text x="195" y="176" class="t-dots dots-xs cap mid" style="fill:var(--mute)">ROUNDS OF REPEAT CLEARED</text>
+  <text x="195" y="176" class="t-dots dots-xs cap mid" style="fill:var(--mute)">LAMPS IN A ROW IN REPEAT</text>
   <House counts={cards} {rows} {y0} {dy} {xs} seed={211} rise={!!res} />
 
   {#if res}
@@ -136,7 +136,7 @@
       fill="transparent"
       class="hit pad"
       role="application"
-      aria-label="The seats: drag across them to draw how many rounds everyone cleared"
+      aria-label="The seats: drag across them to draw how many lamps in a row everyone got"
       data-pad="draw"
       onpointerdown={down}
       onpointermove={move}

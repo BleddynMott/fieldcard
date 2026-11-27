@@ -82,9 +82,13 @@ function simulate(card: number): Crowd {
       0,
       cp.guessMax,
     );
-    // a run is 0 (the first missed) or one of the lengths played, 3 to 9 (review 24)
+    // wanted: how many lamps in a row this player can hold. A run is 0 (the first round missed) or
+    // one of the lengths played (review 24): the longest round that fits in it (G-18: 3, 6, 9).
+    // reach: the lamps they pressed right in their best go, which is the run or the part of the
+    // next round they got through.
     const wanted = Math.round(C.repeat.mean + C.repeat.skillEffect * e.repeat - C.repeat.stepPenalty * repeat.step + C.repeat.noise * gauss(rng));
-    const longest = wanted < lengths[0] ? (wanted < lengths[0] / 2 ? 0 : lengths[0]) : Math.min(rp.maxLength, wanted);
+    const longest = wanted < lengths[0] ? (wanted < lengths[0] / 2 ? 0 : lengths[0]) : lengths.filter((l) => l <= wanted).pop()!;
+    const reach = Math.max(longest, Math.min(rp.maxLength, Math.max(0, wanted)));
     // time as the player's is counted: every tap of every round completed, plus the tap that missed
     const taps = lengths.filter((l) => l <= longest).reduce((a, b) => a + b, 0) + (longest < rp.maxLength ? 1 : 0);
     const repeatMs = taps * C.repeat.msPerTap * dexp(C.repeat.timeNoise * gauss(rng));
@@ -98,7 +102,7 @@ function simulate(card: number): Crowd {
     const results: EventResults = {
       stop: stopResult(offs),
       count: countResult(guess, count.target),
-      repeat: { longest, timeMs: Math.round(repeatMs) },
+      repeat: { longest, timeMs: Math.round(repeatMs), reach },
       pair: pairResult(pairMs, wrong),
       sort: sortResult(order, sortMs),
     };

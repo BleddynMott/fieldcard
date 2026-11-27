@@ -11,7 +11,7 @@ export type Tier = 'up' | 'down';
 
 export interface ReadSetup {
   form: ReadForm;
-  /** The real pile: the share of the crowd that cleared 0, 1, 2 ... rounds of Repeat, fewest on the left. */
+  /** The real pile: the share of the crowd that got 0, 1, 2 ... lamps of Repeat in a row, fewest on the left. */
   pile: number[];
   /** Select: the two crowds. The rule's left pile is upstairs (ruling 92). */
   select?: { up: number[]; down: number[]; real: Tier };
@@ -64,11 +64,11 @@ export function shiftCols(cols: number[], by: number): number[] {
   return out;
 }
 
-/** The fact line's number: the share that cleared `rounds` rounds or more, where `rounds` is the
- *  first column of the pile's right half (4 of 0 to 7). */
-export function readFact(pile: number[]): { rounds: number; share: number } {
-  const rounds = Math.ceil(pile.length / 2);
-  return { rounds, share: Math.round(pile.reduce((s, x, i) => s + (i >= rounds ? x : 0), 0)) };
+/** The fact line's number: the share that got `lamps` lamps or more, where `lamps` is the first
+ *  column of the pile's right half (5 of 0 to 9). */
+export function readFact(pile: number[]): { lamps: number; share: number } {
+  const lamps = Math.ceil(pile.length / 2);
+  return { lamps, share: Math.round(pile.reduce((s, x, i) => s + (i >= lamps ? x : 0), 0)) };
 }
 
 // ---- Draw ---------------------------------------------------------------------------------------

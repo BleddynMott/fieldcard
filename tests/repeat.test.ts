@@ -1,6 +1,8 @@
 // G-09: Repeat's bank or go on, as its screen asks for it. Worked examples by hand, and
 // properties over 60 cards.
 import { describe, expect, it } from 'vitest';
+import { repeatParams } from '../src/lib/config';
+import { crowdFor } from '../src/lib/crowd';
 import { roundLengths } from '../src/lib/events/repeat';
 import { repeatScore } from '../src/lib/rules/for-events';
 import { clearedLenOf, inTen, repeatEnd, repeatField, repeatOffer, seatsUp } from '../src/lib/rules/for-repeat';
@@ -39,12 +41,16 @@ describe('the small house', () => {
 });
 
 describe('rounds and lengths', () => {
-  it('worked example: rounds are 3 to 9 lamps', () => {
-    expect(lengths).toEqual([3, 4, 5, 6, 7, 8, 9]);
+  it('worked example: rounds are 3, 6 and 9 lamps (G-18, his word)', () => {
+    expect(lengths).toEqual([3, 6, 9]);
+    expect(roundLengths({ ...repeatParams(), lengthStep: 1 })).toEqual([3, 4, 5, 6, 7, 8, 9]); // as it was
+    expect(roundLengths({ ...repeatParams(), lengthStep: 4 })).toEqual([3, 7]);
+    expect(() => roundLengths({ ...repeatParams(), lengthStep: 0 })).toThrow();
     expect(clearedLenOf(0)).toBe(0);
     expect(clearedLenOf(1)).toBe(3);
-    expect(clearedLenOf(7)).toBe(9);
-    expect(() => clearedLenOf(8)).toThrow();
+    expect(clearedLenOf(2)).toBe(6);
+    expect(clearedLenOf(3)).toBe(9);
+    expect(() => clearedLenOf(4)).toThrow();
     expect(() => clearedLenOf(-1)).toThrow();
   });
 });
@@ -56,19 +62,25 @@ describe('the offer and the end, on card 43', () => {
     const o = repeatOffer(43, 2);
     expect(o.round).toBe(2);
     expect(o.nextRound).toBe(3);
-    expect(o.hold).toBe(repeatScore(4, 'banked', field));
-    expect(o.next).toBe(repeatScore(5, 'banked', field));
-    expect(o.inTen).toBe(inTen(5, field));
+    expect(o.hold).toBe(repeatScore(6, 'banked', field));
+    expect(o.next).toBe(repeatScore(9, 'banked', field));
+    expect(o.inTen).toBe(inTen(9, field));
     expect(o.counts.reduce((a, b) => a + b, 0)).toBe(o.inTen);
+    const first = repeatOffer(43, 1);
+    expect(first.hold).toBe(repeatScore(3, 'banked', field));
+    expect(first.next).toBe(repeatScore(6, 'banked', field));
+    // "N in 10 cleared it", counted by hand from the field
+    const share6 = field.filter((l) => l >= 6).length / field.length;
+    expect(first.inTen).toBe(share6 === 1 ? 10 : Math.min(9, Math.round(share6 * 10)));
     expect(() => repeatOffer(43, 0)).toThrow(); // nothing held before a round is cleared
-    expect(() => repeatOffer(43, 7)).toThrow(); // the last round banks itself
+    expect(() => repeatOffer(43, 3)).toThrow(); // the last round banks itself
   });
 
   it('banking pays what you held, with your card among the crowd', () => {
     const e = repeatEnd(43, 2, 'banked');
-    expect(e.points).toBe(repeatScore(4, 'banked', field));
+    expect(e.points).toBe(repeatScore(6, 'banked', field));
     expect(e.points).toBe(repeatOffer(43, 2).hold);
-    expect(e.clearedLen).toBe(4);
+    expect(e.clearedLen).toBe(6);
     expect(e.round).toBe(2);
     expect(e.you).toHaveLength(1);
     expect(e.lost).toBe(0);
@@ -79,7 +91,7 @@ describe('the offer and the end, on card 43', () => {
     expect(e.points).toBe(0);
     expect(e.lost).toBe(repeatOffer(43, 1).hold);
     expect(e.round).toBe(2); // the round that was missed
-    expect(e.inTen).toBe(inTen(4, field));
+    expect(e.inTen).toBe(inTen(6, field));
     expect(e.you).toEqual([]);
     const first = repeatEnd(43, 0, 'failed');
     expect(first.points).toBe(0);
@@ -89,12 +101,12 @@ describe('the offer and the end, on card 43', () => {
   });
 
   it('the last round is banked for you, and outcomes that cannot happen throw', () => {
-    const e = repeatEnd(43, 7, 'finished');
+    const e = repeatEnd(43, 3, 'finished');
     expect(e.points).toBe(repeatScore(9, 'finished', field));
-    expect(() => repeatEnd(43, 6, 'finished')).toThrow();
-    expect(() => repeatEnd(43, 7, 'banked')).toThrow();
+    expect(() => repeatEnd(43, 2, 'finished')).toThrow();
+    expect(() => repeatEnd(43, 3, 'banked')).toThrow();
     expect(() => repeatEnd(43, 0, 'banked')).toThrow();
-    expect(() => repeatEnd(43, 7, 'failed')).toThrow();
+    expect(() => repeatEnd(43, 3, 'failed')).toThrow();
   });
 });
 
@@ -124,6 +136,33 @@ describe('over 60 cards', () => {
       const all = repeatEnd(card, lengths.length, 'finished');
       expect(all.points).toBeGreaterThanOrEqual(0);
       expect(all.points).toBeLessThanOrEqual(100);
+    }
+  });
+});
+
+describe('the simulated crowd plays rounds of 3, 6 and 9 (G-18)', () => {
+  it('over 60 cards: every longest run is 0 or a length played; reach is the lamps of the best go', () => {
+    for (const card of cards) {
+      const players = crowdFor(card).players.map((p) => p.results.repeat);
+      expect(repeatField(card)).toEqual(players.map((r) => r.longest));
+      for (const r of players) {
+        expect([0, 3, 6, 9]).toContain(r.longest);
+        // they got through the run, and not through the next round
+        expect(r.reach).toBeGreaterThanOrEqual(r.longest);
+        expect(r.reach).toBeLessThanOrEqual(9);
+        const nextLen = lengths.find((l) => l > r.longest);
+        if (nextLen !== undefined) expect(r.reach).toBeLessThan(nextLen);
+        expect(Number.isInteger(r.reach)).toBe(true);
+      }
+    }
+  });
+  it('over 60 cards: fewer clear each longer round, and somebody clears the first', () => {
+    for (const card of cards) {
+      const field = repeatField(card);
+      const shares = lengths.map((l) => field.filter((x) => x >= l).length / field.length);
+      expect(shares[0]).toBeGreaterThan(0.9);
+      expect(shares[1]).toBeLessThan(shares[0]);
+      expect(shares[2]).toBeLessThan(shares[1]);
     }
   });
 });

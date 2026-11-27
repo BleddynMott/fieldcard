@@ -65,10 +65,19 @@ User can now: close the share text; play Repeat in rounds of 3, 6 and 9; sort cl
 ## Log
 
 - 27 Nov. Server stopped on his word. His words recorded; nothing built.
+- 27 Nov. **Fault 1, the share text closes** (`4a051a9`). On a phone that can neither share nor copy (his: the page is served over plain http on the home network, where a browser allows neither), the text was shown with no way to remove it. It now has a Close button; Escape and a tap outside it also close it; Share shows it again. `scorecard.play.mjs` does all three.
+- 27 Nov. **Fault 2, Repeat is rounds of 3, 6 and 9.**
+  - `config/games.json`, Repeat: **added `"lengthStep": 3`**. `startLength` 3 and `maxLength` 9 are as they were. Old rounds: 3, 4, 5, 6, 7, 8, 9 lamps (seven rounds, six bank-or-go-on offers). New: 3, 6, 9 (three rounds, two offers). No other number in the file changed.
+  - The simulated crowd (`src/lib/crowd.ts`): each simulated player still draws how many lamps they can hold from the same signed numbers (`crowd.repeat`); their longest run is now the longest *round played* that fits in it (0, 3, 6 or 9), where before it was any length from 3 to 9. "N in 10 cleared it", the bank screen's two numbers and Repeat's score all read that one field, as before.
+  - How the simulated crowd does, averaged over ten weeks of cards, Monday to Sunday: **clear 3 lamps: 98 to 100 in 100 ("9 in 10") · clear 6: 53 falling to 35 in 100 ("5 in 10" early in the week, "4 in 10" late) · clear 9: 4 falling to 1 in 100 ("Fewer than 1 in 10")**. Banking after 3 pays 24 to 33; after 6 pays 72 to 82; all 9 pays 98 to 100.
+  - **The graph read** read "rounds of Repeat cleared", 0 to 7. With three rounds that would be four columns, three of them already said on Repeat's bank screen, and Adjust's slide of up to 3 would push the whole crowd off the house. It now reads **lamps in a row, 0 to 9, ten columns** (ruling 162). Words: axis "LAMPS IN A ROW IN REPEAT"; fact line "42% got / 5 lamps or more."; Adjust "You were 2 lamps out.", "BY LAMPS OUT".
+  - Tests: `repeat.test.ts` (lengths by hand, the field over 60 cards, "in 10" by hand), `for-read.test.ts` (the pile by hand from the crowd; the pile from 3, 6 and 9 lamps on equals Repeat's own share that cleared each round), `repeat.play.mjs` and `read.play.mjs` in the browser. The pinned fingerprint of cards 1 to 60 moved on purpose (`c6a79c1e` to `c543e09`). `find.test.ts` compared a spot-on guess with minus zero; it now compares with zero (the stored number was always 0).
+  - Looked at, 390 by 720: the bank screen after round 1 on today's card ("Round 2 makes it 79. 4 in 10 cleared it."), round 2 with six bulbs on the stage front, Draw, Adjust and Select with ten columns numbered 0 to 9. Ten columns fill the house edge to edge; nothing overlaps.
 
 ## Rulings
 
 Mine, under K03. Numbering runs on from G-17 (120 to 151).
 
 160. **The one lever is on Count.** His word: a game with a chosen answer, not Hide and Seek. Count's answer is one number you set and lock, and the truth is one number, so "how sure are you?" has something exact to be sure of. Pair was the other candidate (one tap, right or wrong), but its score is also your speed, so a right tap can still lose a double. Known clash, not new: the signed R-23 takes Count's lever away on "look at five" days, and the look has no screen yet (G-17 ruling 121 stands).
+162. **The graph read counts lamps in a row, not rounds cleared.** His ruling stands that the read is about how far everyone got in Repeat; with rounds of 3, 6 and 9 "rounds cleared" has four answers and Repeat has just told the player three of them. Each simulated player's best go is now also kept as lamps pressed right in a row (`reach`, 0 to 9: their run, or how far into the next round they got), from the same draw as their run, so the two always agree. To overrule: say "read on rounds" and the read is four columns.
 
