@@ -4,7 +4,7 @@ import { nextMove, resultsOf, STEPS } from '../src/lib/run';
 import { doubleOrBank } from '../src/lib/rules/dare';
 import { fieldsFor } from '../src/lib/rules/fields';
 import { countScore, hideSeekPoints, jumpRun, jumpScore, lightAt, lightOf, repeatScore, sortScore, takeoffAt } from '../src/lib/rules/for-events';
-import { abandonedStep, betterThan, BUCKET, dared, dayPersonality, dayRecord, dayScore, doubles, fieldDay, handsTruth, leverCaption, readForm, rightFor, selectScore, stepResult } from '../src/lib/rules/for-day';
+import { abandonedStep, betterThan, BUCKET, dared, dayPersonality, dayRecord, dayScore, doubles, fieldDay, handsTruth, leverCaption, PLAIN_CAPTION, readForm, rightFor, selectScore, stepResult } from '../src/lib/rules/for-day';
 import { pairField, pairPickCard, pairPickScore } from '../src/lib/rules/for-pair';
 import { openStopPoints, openStopScore, openStopScoresWithin, peekField, peekLine, simPeekLine, simStopPoints, stopFields } from '../src/lib/rules/for-stop';
 import { AttemptStore, MemoryKV } from '../src/lib/store';
@@ -203,7 +203,9 @@ describe('double or bank on 0 to 100 (ruling 11)', () => {
     expect(rightFor('hideseek', { base: 49 })).toBe(false);
     expect(() => rightFor('stop', {})).toThrow();
     expect(() => rightFor('hideseek', {})).toThrow();
-    expect(STEPS.filter((s) => doubles(s))).toEqual(['count', 'hideseek', 'pair', 'sort']);
+    // one lever a day, on Count (G-18 ruling 160); the rule and 'right' are kept for the other three
+    expect(STEPS.filter((s) => doubles(s))).toEqual(['count']);
+    expect(STEPS.filter((s) => doubles(s, { doubleOn: ['count', 'hideseek', 'pair', 'sort'], minChances: 2, right: {}, halfAt: 50 }))).toEqual(['count', 'hideseek', 'pair', 'sort']);
   });
 });
 
@@ -302,10 +304,32 @@ describe('the day adds up (R-20)', () => {
     expect(dayRecord(12, results)).toEqual(rec);
   });
 
-  it('the personality word needs three chances, and comes from the day\'s dares', () => {
-    expect(dayPersonality(5, { taken: 1, offered: 2, cameOff: 1 })).toBeNull();
-    expect(dayPersonality(5, { taken: 5, offered: 5, cameOff: 3 })!.word).toBe('Bold');
-    expect(dayPersonality(5, { taken: 0, offered: 5, cameOff: 0 })!.word).toBe('Careful');
+  it('the personality word needs two chances (G-18 ruling 161), and comes from the day\'s dares', () => {
+    // one chance: Repeat missed in its first round, so only the lever was offered
+    expect(dayPersonality(5, { taken: 1, offered: 1, cameOff: 1 })).toBeNull();
+    expect(dayPersonality(5, { taken: 0, offered: 0, cameOff: 0 })).toBeNull();
+    // two: the lever, and one bank-or-go-on (banked after round 1)
+    expect(dayPersonality(5, { taken: 0, offered: 2, cameOff: 0 })!.word).toBe('Careful');
+    expect(dayPersonality(5, { taken: 2, offered: 2, cameOff: 1 })!.word).toBe('Bold');
+    // three: the most a day offers (the lever, and going on after rounds 1 and 2)
+    expect(dayPersonality(5, { taken: 3, offered: 3, cameOff: 3 })!.word).toBe('Bold');
+    expect(dayPersonality(5, { taken: 0, offered: 3, cameOff: 0 })!.word).toBe('Careful');
+    const p = dayPersonality(5, { taken: 1, offered: 3, cameOff: 1 })!;
+    expect(p.you).toEqual({ acts: 1, chances: 3, right: 1 });
+    expect(p.most.acts).toBeGreaterThanOrEqual(0);
+    expect(p.most.acts).toBeLessThanOrEqual(3);
+  });
+  it('the simulated field is offered what a day offers: one lever and Repeat\'s two go-ons', () => {
+    for (const card of [2, 5, 43]) {
+      const t = fieldDay(card).tallies;
+      expect(t.every((x) => x.chances === 3 && x.acts >= 0 && x.acts <= 3 && x.right <= x.acts)).toBe(true);
+    }
+  });
+  it('a step with no lever pays its 0-to-100 score as it is, and tallies no dare', () => {
+    const d = dayScore({ sort: stepResult('sort', 37), pair: stepResult('pair', 81, { extraHunch: 2 }), hideseek: stepResult('hideseek', 44) });
+    expect(d.paid).toEqual({ sort: 37, pair: 83, hideseek: 44 });
+    expect(d.dares).toEqual({ taken: 0, offered: 0, cameOff: 0 });
+    expect(PLAIN_CAPTION).toBe('OF 100');
   });
 });
 

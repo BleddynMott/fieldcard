@@ -238,3 +238,21 @@ describe('a play, scored by the rules', () => {
     expect(() => hideSeekOutcome(43, 0, { x: 1.2, y: 0.5 }, 'bank')).toThrow();
   });
 });
+
+describe('with no lever offered (G-18: one lever a day)', () => {
+  it('over 20 cards: the step pays its base, records no dare and no choice, and the halves are the same', () => {
+    for (let card = 1; card <= 20; card++) {
+      const spot = generatePlayground(card)[card % 12];
+      const look = { x: 0.3, y: 0.6 };
+      const plain = hideSeekOutcome(card, spot.id, look, null);
+      const banked = hideSeekOutcome(card, spot.id, look, 'bank');
+      expect(plain.base).toBe(banked.base);
+      expect(plain.hide).toBe(banked.hide);
+      expect(plain.seek).toBe(banked.seek);
+      expect(plain.points).toBe(plain.base); // not 0 when under 50, as a bank would be
+      expect(plain.result).toEqual(stepResult('hideseek', plain.base, { play: { spot: spot.id, seek: look, hide: plain.hide, seekScore: plain.seek } }));
+      expect(plain.result.dares).toBeUndefined();
+    }
+  });
+});
+

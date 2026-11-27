@@ -6,14 +6,16 @@
 // dayScore, betterThan and dayPersonality worked out here in Node from the nine results kept
 // (the rules are TypeScript, loaded through Vite; no browser involved).
 //   Card 43 (the graph read is Draw): peek; Count kept and doubled; Repeat gone on once, then
-//   banked; Hide and Seek and Pair doubled; Pair kept; Sort banked.
+//   banked; Pair kept.
 //   Card 44 (the graph read is Select): blind; Count switched and banked; Repeat banked at once;
-//   Long jump never tapped; Hide and Seek and Pair banked; Pair switched; Sort doubled.
+//   Long jump never tapped; Pair switched.
+// One lever a day, on Count (G-18): Hide and Seek, Pair and Sort go from the answer straight to
+// the reveal, and the test fails if any of them shows a lever.
 // Each step is driven the way its own play test drives it; the places on the drawing (the arc
 // rail, the pools, the dial, the lever) are those tests' own numbers. Waits are on states. Count
 // and Repeat run on the game's own clock, so the whole test takes a minute or two.
 import { expect, launch } from './cdp.mjs';
-import { rulesServer } from './same.mjs';
+import { noLever, rulesServer } from './same.mjs';
 
 const BASE = process.env.BASE;
 const vite = await rulesServer('card');
@@ -201,12 +203,12 @@ try {
     const want = onPlayground(look);
     expect(Math.abs(put.x - want.x) < 0.02 && Math.abs(put.y - want.y) < 0.02, `the follow spot to go to ${JSON.stringify(want)}, got ${JSON.stringify(put)}`);
     await b.press('look-here');
-    await b.waitFor('document.querySelector("[data-state=dare]")', 4000, "Hide and Seek's lever");
-    await lever(c.hideseek, false);
-    await b.waitFor('document.querySelector("[data-state=reveal]")', 5000, "Hide and Seek's reveal");
+    await b.waitFor('document.querySelector("[data-state]").dataset.state !== "seek"', 4000, 'Seek to be left');
+    expect((await b.eval('document.querySelector("[data-state]").dataset.state')) === 'reveal', "Hide and Seek's reveal straight after Seek, with no lever");
+    await noLever(b, 'Hide and Seek');
     const result = JSON.parse(await b.eval('document.querySelector("[data-state=reveal]").dataset.result'));
-    expect(result.play.spot === spot && result.play.choice === c.hideseek, `Hide and Seek's record to be what was played, got ${JSON.stringify(result.play)}`);
-    return { result, did: `hid in the ${c.hide} piece (${result.play.hide} in 100 missed it), found ${result.play.seekScore} in 100, ${c.hideseek}` };
+    expect(result.play.spot === spot && !('choice' in result.play) && result.dares === undefined, `Hide and Seek's record to be what was played, with no dare, got ${JSON.stringify(result.play)}`);
+    return { result, did: `hid in the ${c.hide} piece (${result.play.hide} in 100 missed it), found ${result.play.seekScore} in 100` };
   }
 
   async function pair(card, c) {
@@ -225,13 +227,13 @@ try {
       expect((await out('offered')) === String(offered), `keep or switch to be ${offered ? 'offered' : 'skipped'} on card ${card}`);
       await b.press(offered ? (c.meet === 'keep' ? 'a' : 'b') : 'on');
     }
-    await b.waitFor('document.querySelector("output[data-key]").dataset.state === "lever"', 4000, "Pair's lever");
-    await lever(c.pair, false);
-    await b.waitFor('document.querySelector("output[data-key]").dataset.state === "reveal"', 5000, "Pair's reveal");
+    await b.waitFor('!["play", "four"].includes(document.querySelector("output[data-key]").dataset.state)', 4000, 'Pair to leave keep or switch');
+    expect((await out('state')) === 'reveal', "Pair's reveal straight after keep or switch, with no lever");
+    await noLever(b, 'Pair');
     const result = JSON.parse(await out('result'));
     const p = result.play;
-    expect(p.blind === board.twin && p.choice === c.pair && p.offered === offered && p.kept === (!offered || c.meet === 'keep'), `Pair's record to be what was played, got ${JSON.stringify(p)}`);
-    return { result, did: `tapped the twin in ${p.ms} ms, ${offered ? (p.kept ? 'kept it against the four' : "switched to the four's") : 'the four agreed'}, ${c.pair}`, kept: offered && p.kept, switched: offered && !p.kept };
+    expect(p.blind === board.twin && !('choice' in p) && result.dares === undefined && p.offered === offered && p.kept === (!offered || c.meet === 'keep'), `Pair's record to be what was played, got ${JSON.stringify(p)}`);
+    return { result, did: `tapped the twin in ${p.ms} ms, ${offered ? (p.kept ? 'kept it against the four' : "switched to the four's") : 'the four agreed'}`, kept: offered && p.kept, switched: offered && !p.kept };
   }
 
   async function sort(card, c) {
@@ -257,12 +259,12 @@ try {
     }
     expect(same(await orderNow(), c.order), `the curtain to show ${c.order}, got ${await orderNow()}`);
     await b.press('done');
-    await b.waitFor('document.querySelector("[data-sort=dare]")', 4000, "Sort's lever");
-    await lever(c.sort, true);
-    await b.waitFor('document.querySelector("[data-sort=reveal]")', 5000, "Sort's reveal");
+    await b.waitFor('document.querySelector("[data-sort=reveal]")', 5000, "Sort's reveal straight after Done");
+    expect((await b.eval('document.querySelectorAll("[data-sort=dare]").length')) === 0, 'no lever on Sort');
+    await noLever(b, 'Sort');
     const result = JSON.parse(await b.eval('document.querySelector("[data-sort=reveal]").dataset.result'));
-    expect(same(result.play.order, c.order) && result.play.choice === c.sort, `Sort's record to be what was played, got ${JSON.stringify(result.play)}`);
-    return { result, did: `left ${result.play.pairsOut} pair${result.play.pairsOut === 1 ? '' : 's'} out of order, ${c.sort}` };
+    expect(same(result.play.order, c.order) && !('choice' in result.play) && result.dares === undefined, `Sort's record to be what was played, with no dare, got ${JSON.stringify(result.play)}`);
+    return { result, did: `left ${result.play.pairsOut} pair${result.play.pairsOut === 1 ? '' : 's'} out of order` };
   }
 
   async function read(card, c) {
@@ -380,13 +382,16 @@ try {
   const key = Array.from({ length: 400 }, (_, i) => `card-play-key-${i}`).find((k) => disagree(A, k) && disagree(B, k)) ?? 'card-play-key-0';
   expect(D.readForm(A) !== D.readForm(B), `cards ${A} and ${B} to take different forms of the graph read`);
 
-  const a = await playCard(A, { key, peek: true, stopAfter: [450, 700, 350], countOff: 0, meet: 'keep', count: 'double', goOn: 1, jumpAt: 25, hide: 'best', hideseek: 'double', pair: 'double', order: [0, 1, 2, 3, 4], sort: 'bank', form: 'draw', guess: 70 });
-  expect(a.score.dares.taken >= 2 && a.keeps >= 1, `card ${A} to take a go-on and a double and to keep once, got ${JSON.stringify(a.score.dares)}, ${a.keeps} kept`);
+  const a = await playCard(A, { key, peek: true, stopAfter: [450, 700, 350], countOff: 0, meet: 'keep', count: 'double', goOn: 1, jumpAt: 25, hide: 'best', order: [0, 1, 2, 3, 4], form: 'draw', guess: 70 });
+  // the lever on Count, and Repeat's two offers (after rounds 1 and 2): three chances, two taken
+  expect(same(a.score.dares, { taken: 2, offered: 3, cameOff: a.score.dares.cameOff }) && a.keeps >= 1, `card ${A} to take a go-on and the one double of three chances, and to keep once, got ${JSON.stringify(a.score.dares)}, ${a.keeps} kept`);
   expect(a.who !== null, `card ${A}: a day with dares to have a personality word`);
 
-  const c = await playCard(B, { key, peek: false, stopAfter: [600, 300, 800], countOff: 3, meet: 'switch', count: 'bank', goOn: 0, jumpAt: null, hide: 'worst', hideseek: 'bank', pair: 'bank', order: [0, 1, 3, 2, 4], sort: 'double', form: 'select', select: 'up', guess: 30 });
+  const c = await playCard(B, { key, peek: false, stopAfter: [600, 300, 800], countOff: 3, meet: 'switch', count: 'bank', goOn: 0, jumpAt: null, hide: 'worst', order: [0, 1, 3, 2, 4], form: 'select', select: 'up', guess: 30 });
   expect(c.switches >= 1, `card ${B} to switch at least once, got ${c.switches}`);
-  expect(c.score.dares.taken === 1 && c.score.dares.offered === a.score.dares.offered - 1, `card ${B} to take the one double on Sort, with one go-on fewer offered, got ${JSON.stringify(c.score.dares)}`);
+  // banked on the lever and banked Repeat after round 1: two chances, none taken, and still a word
+  expect(same(c.score.dares, { taken: 0, offered: 2, cameOff: 0 }), `card ${B} to take neither of its two chances, got ${JSON.stringify(c.score.dares)}`);
+  expect(c.who?.word === 'Careful', `card ${B}: a day of two chances, none taken, to be Careful, got ${c.who?.word}`);
 
   expect(b.errors.length === 0, 'no page errors, got: ' + b.errors.join('; '));
   const say = (r) => `card ${r.card}: ${r.score.points} points (Hands ${r.score.hands}, Hunch ${r.score.hunch}), better than ${r.better}, dares ${r.score.dares.taken} of ${r.score.dares.offered} with ${r.score.dares.cameOff} come off, ${r.who ? r.who.word : 'no word'}; paid ${D.STEPS.map((s) => `${s} ${sign(r.score.paid[s])}`).join(', ')}`;

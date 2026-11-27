@@ -1,8 +1,8 @@
 <script lang="ts">
   // Hide and Seek (G-11; picked screens 14, 15a, 15b): today's playground as painted scenery on
   // a dark stage. Hide: tap a piece, and your light leaks out from behind it. Seek: drag the
-  // follow spot to where you think most people hid. Then double or bank, then the sealed reveal
-  // of both: nothing of the crowd is read or drawn before the lever is thrown.
+  // follow spot to where you think most people hid. Then, on a day it is offered, double or bank;
+  // then the sealed reveal of both: nothing of the crowd is read or drawn before both are locked.
   // Every score comes from src/lib/rules/ (for-hideseek.ts hideSeekOutcome); the screen only
   // says which piece and where the spot was put.
   import Apron from '../components/stage/Apron.svelte';
@@ -23,7 +23,7 @@
   import { FLATS } from '../components/hideseek/flats';
   import { FRONT, HZ, onPlayground, standing, toFloor } from '../components/hideseek/floor';
   import type { DareChoice } from '../lib/rules/dare';
-  import type { StepId, StepResult } from '../lib/rules/for-day';
+  import { doubles, type StepId, type StepResult } from '../lib/rules/for-day';
   import { hideSeekOutcome, hideSeekReveal, type HideSeekOutcome, type HideSeekReveal } from '../lib/rules/for-hideseek';
   import { generatePlayground, spotsFound, type Point } from '../lib/rules/hideseek';
   import { rules } from '../lib/rules/params';
@@ -143,15 +143,19 @@
   }
   function lockSeek() {
     if (!moved || phase !== 'seek') return;
-    phase = 'dare';
+    // one lever a day (G-18): where Hide and Seek does not offer it, the reveal follows at once
+    if (doubles('hideseek')) phase = 'dare';
+    else choose(null);
   }
 
-  function choose(choice: DareChoice) {
+  /** choice null: no lever was offered, and the step pays its score as it is. */
+  function choose(choice: DareChoice | null) {
     if (outcome || hidden === null) return;
     outcome = hideSeekOutcome(card, hidden, seek, choice);
     reveal = hideSeekReveal(card);
     thrown = choice;
     onresult(outcome.result);
+    if (!choice) return void (phase = 'reveal');
     // let the lever land before the curtain of the reveal
     timer = setTimeout(() => (phase = 'reveal'), tokenMs('--dur-step'));
   }
@@ -252,7 +256,7 @@
         <Title lines={['Seek.']} sub="Where did most people hide?" />
         <Shade y={590} />
         <Button y={632} label="Look here" onclick={lockSeek} disabled={!moved} id="look-here" />
-      {:else if outcome && thrown}
+      {:else if outcome}
         <Tag label="HIDE AND SEEK" {gel} />
         <Title lines={fact} />
         <Shade y={560} />

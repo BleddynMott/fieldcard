@@ -2,7 +2,8 @@
   // Pair as one pick (G-12; picked screens 10 and 11, and the lever of screen 6). A shadow screen
   // of twelve cut-outs: one is lit, and you tap its twin. That tap, locked in, is your blind
   // answer and its time is the score. Then four of the crowd show what they tapped and you keep
-  // yours or switch; then double or bank; then the twin is ringed on the same screen.
+  // yours or switch; then, on a day Pair offers it, double or bank; then the twin is ringed on
+  // the same screen.
   // Every number here comes from src/lib/rules/: this file only asks and shows.
   import Cutouts from '../components/pair/Scrim.svelte';
   import { playerKey } from '../components/pair/key';
@@ -20,7 +21,7 @@
   import Title from '../components/stage/Title.svelte';
   import TwoButtons from '../components/stage/TwoButtons.svelte';
   import type { DareChoice } from '../lib/rules/dare';
-  import { dared, rightFor, stepResult, type StepId, type StepResult } from '../lib/rules/for-day';
+  import { dared, doubles, rightFor, stepResult, type StepId, type StepResult } from '../lib/rules/for-day';
   import { fourTally, pairDares, pairField, pairFound, pairLook, pairMeet, pairPickCard, pairPickScore, type PairMeet } from '../lib/rules/for-pair';
   import { meetHunch, pickDistance } from '../lib/rules/read';
   import { CX10 } from '../lib/stage';
@@ -73,29 +74,38 @@
     ms = Math.max(0, Math.round(performance.now() - shown));
     blind = pick;
     meet = pairMeet(card, who);
-    phase = meet.four.length > 0 ? 'four' : 'lever';
+    if (meet.four.length > 0) phase = 'four';
+    else toLever();
+  }
+
+  /** One lever a day (G-18): where Pair does not offer it, the reveal follows at once. */
+  function toLever() {
+    if (doubles('pair')) phase = 'lever';
+    else choose(null);
   }
 
   function settle(keep: boolean) {
     if (phase !== 'four') return;
     kept = keep;
     if (!keep) pick = crowd;
-    phase = 'lever';
+    toLever();
   }
 
-  function choose(c: DareChoice) {
+  /** c null: no lever was offered, and Pair pays its score as it is. */
+  function choose(c: DareChoice | null) {
     if (stored || !meet) return;
     choice = c;
     const twin = blind === board.twin;
     base = pairPickScore(twin, ms, pairField(card).ms);
     right = rightFor('pair', { twin, base });
     const hunch = crowd < 0 ? 0 : meetHunch(blind, crowd, kept ? 'keep' : 'switch', board.twin, pickDistance);
-    stored = stepResult('pair', dared(base, right, c), {
+    stored = stepResult('pair', c ? dared(base, right, c) : base, {
       extraHunch: hunch,
-      dares: pairDares(c, right),
-      play: { blind, ms, four: meet.four, crowd: meet.crowd ?? null, offered, kept, choice: c },
+      ...(c ? { dares: pairDares(c, right) } : {}),
+      play: { blind, ms, four: meet.four, crowd: meet.crowd ?? null, offered, kept, ...(c ? { choice: c } : {}) },
     });
     onresult(stored);
+    if (!c) return void (phase = 'reveal');
     timer = setTimeout(() => (phase = 'reveal'), tokenMs('--dur-step'));
   }
 
@@ -147,7 +157,7 @@
       <Title lines={[found === null ? 'The twin.' : `${found} in 100 found it.`]} sub={told} />
       <Heads rows={[[560, 1.7, 13], [610, 2.2, 10], [676, 2.8, 8]]} rim="var(--pair-rim)" seed={191} />
       <Shade y={560} />
-      {#if choice}<Paid paid={stored.hands} {base} {right} {choice} hunch={stored.hunch} />{/if}
+      <Paid paid={stored.hands} {base} {right} {choice} hunch={stored.hunch} />
       <NextButton onclick={onnext} />
     {:else}
       <Title lines={['Find the twin.']} sub="One shadow is lit. Tap its twin." />

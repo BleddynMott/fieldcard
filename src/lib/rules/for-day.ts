@@ -4,6 +4,7 @@
 // STAND-IN (G-05 ruling 6) and rulings 8 to 19 in tasks/G-06-home.md. Pure and seeded.
 import { config, repeatParams } from '../config';
 import { crowdFor } from '../crowd';
+import { roundLengths } from '../events/repeat';
 import { dgauss } from '../dmath';
 import { stream } from '../rng';
 import { shareBeaten, shareBelow, sharesWithin } from '../stats';
@@ -76,7 +77,7 @@ export function stepResult(step: StepId, points: number, o: { extraHunch?: numbe
  *  whose scores run -100 to 0: there 0 is the best, so leaving it pays -100 (ruling 12). */
 export const abandonedStep = (step: StepId): StepResult => ({ hands: 0, hunch: step === 'find' ? -100 : 0, abandoned: true });
 
-/** Does this step offer double or bank (V2)? */
+/** Does this step offer double or bank (V2)? One step a day since G-18: config/screens.json. */
 export const doubles = (step: StepId, p = screens().dares): boolean => p.doubleOn.includes(step);
 
 /** What "right" means on this step (ruling 11): pass the base always, and the step's own fact. */
@@ -98,6 +99,10 @@ export function rightFor(step: StepId, facts: { exact?: boolean; twin?: boolean;
 export function dared(base: number, right: boolean, choice: DareChoice): number {
   return doubleOrBank(right, whole(base, 'dared'), choice);
 }
+
+/** What a step that offers no lever says under its number: its 0-to-100 score as it is, as
+ *  Repeat and Long jump say it (G-18 spec 4). */
+export const PLAIN_CAPTION = 'OF 100';
 
 /** What the reveal says under the number after the lever, the same words on every step
  *  (G-17 ruling 124): the base is always told, so the player can see what was doubled or lost. */
@@ -252,7 +257,9 @@ export function fieldDay(card: number): FieldDay {
   const sum = (bucket: 'hands' | 'hunch') => Array.from({ length: n }, (_, i) => STEPS.reduce((t, s) => t + (BUCKET[s] === bucket ? paid[s][i] : 0), 0));
   const hands = sum('hands');
   const hunch = sum('hunch');
-  const offered = screens().dares.doubleOn.length + 1; // each double, and one go-on in Repeat
+  // every dare the card can offer: each double, and each bank-or-go-on in Repeat (after every
+  // round but the last)
+  const offered = screens().dares.doubleOn.length + (roundLengths().length - 1);
   const tallies: Tally[] = Array.from({ length: n }, () => {
     const rate = Math.min(1, Math.max(0, S.dareMean + S.dareSd * dgauss(rng)));
     let acts = 0;
@@ -285,9 +292,12 @@ export function handsTruth(card: number, results: Partial<Record<StepId, StepRes
   return Math.round(shareBeaten([-mine], theirs.map((x) => [-x])));
 }
 
-/** The personality word and its line (Z4, R-12), from your dares today against the field's. */
+/** The personality word and its line (Z4, R-12), from your dares today against the field's. The
+ *  signed rule with one number of the screens' own: the fewest chances that give a word
+ *  (config/screens.json dares.minChances, G-18 ruling 161), since a day now offers three at most. */
 export function dayPersonality(card: number, dares: Dares): Personality | null {
-  return personality('dare', { acts: dares.taken, chances: dares.offered, right: dares.cameOff }, fieldDay(card).tallies, rules().personality);
+  const p = { ...rules().personality, minChances: screens().dares.minChances };
+  return personality('dare', { acts: dares.taken, chances: dares.offered, right: dares.cameOff }, fieldDay(card).tallies, p);
 }
 
 /** What the scorecard is fixed to when the card is finished: computed once, stored, never redone. */

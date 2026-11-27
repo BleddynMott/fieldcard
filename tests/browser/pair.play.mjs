@@ -1,10 +1,10 @@
 // G-12: Pair played through by tap from Ready to Next, on several cards: the twin tapped on one
-// and a wrong shape on others, keep on one and switch on another where the four disagree, bank
-// on some and double on others. The twin, the four and the score are worked out here in Node
+// and a wrong shape on others, keep on one and switch on another where the four disagree. Pair
+// offers no lever (G-18: one lever a day, on Count), so the reveal follows keep or switch. The twin, the four and the score are worked out here in Node
 // from the rules (loaded through Vite, no browser), and the stored result must equal them: the
 // screen asks and shows, it does not score.
 import { expect, launch } from './cdp.mjs';
-import { focusIsWhite, leverAsks, paidSays, readyInPlace, revealAfterStep, rulesServer, watchTimers } from './same.mjs';
+import { focusIsWhite, noLever, paidSays, readyInPlace, rulesServer } from './same.mjs';
 
 const KEY = 'play-test-key';
 const vite = await rulesServer('pair');
@@ -28,10 +28,10 @@ try {
     return null;
   };
   const cases = [
-    { name: 'the twin, the four agree, bank', twin: true, offered: false, meet: null, choice: 'bank', waitMs: 2600 },
-    { name: 'a wrong shape, switch, double', twin: false, offered: true, meet: 'switch', choice: 'double', waitMs: 0 },
-    { name: 'a wrong shape, keep, bank', twin: false, offered: true, meet: 'keep', choice: 'bank', waitMs: 0 },
-    { name: 'the twin, the four disagree, keep, double', twin: true, offered: true, meet: 'keep', choice: 'double', waitMs: 600 },
+    { name: 'the twin, the four agree', twin: true, offered: false, meet: null, waitMs: 2600 },
+    { name: 'a wrong shape, switch', twin: false, offered: true, meet: 'switch', waitMs: 0 },
+    { name: 'a wrong shape, keep', twin: false, offered: true, meet: 'keep', waitMs: 0 },
+    { name: 'the twin, the four disagree, keep', twin: true, offered: true, meet: 'keep', waitMs: 600 },
   ];
   const used = [];
   for (const c of cases) {
@@ -87,41 +87,35 @@ try {
     const said = await b.text();
     const t = P.fourTally(meet.four, tap);
     expect(t.others === 0 ? /All four chose \| yours\./.test(said) : t.others === 4 ? /All four chose \| another one\./.test(said) : said.includes(`${t.others} of 4 chose | another one.`), 'the title to be a fact from the four, got: ' + said.slice(0, 160));
+    expect((await out('result')) === '', 'nothing stored before keep or switch is settled');
     if (c.offered) await b.press(c.meet === 'switch' ? 'b' : 'a');
     else {
       expect((await b.eval('!!document.querySelector("[data-btn=a]")')) === false, 'no keep or switch when the four agree with you');
       await b.press('on');
     }
-    await b.waitFor('document.querySelector("output").dataset.state === "lever"', 4000, 'the lever');
-    await leverAsks(b, 'Pair');
-    await watchTimers(b);
-    expect((await out('result')) === '', 'nothing stored before the lever is thrown');
-    await b.press(c.choice);
-    const first = await out('result');
-    await b.eval(`document.querySelector('[data-btn="${c.choice === 'bank' ? 'double' : 'bank'}"]')?.dispatchEvent(new MouseEvent('click', { bubbles: true })); true`); // a second throw, the other way, changes nothing
-    await b.waitFor('document.querySelector("output").dataset.state === "reveal"', 4000, 'the reveal');
-    await revealAfterStep(b, 'Pair');
-    expect((await out('result')) === first, 'the result to be stored once: a second throw of the lever changes nothing');
+    // no lever: the reveal is the very next state
+    await b.waitFor('document.querySelector("output").dataset.state !== "four"', 4000, 'the four to be left');
+    expect((await out('state')) === 'reveal', 'the reveal straight after keep or switch, got ' + (await out('state')));
+    await noLever(b, 'Pair');
 
     // the stored result against the rules, from the play record alone
     const stored = JSON.parse(await out('result'));
     const play = stored.play;
-    expect(play.blind === tap && play.choice === c.choice && play.offered === c.offered && play.kept === (c.meet !== 'switch'), 'the play record to be what was played: ' + JSON.stringify(play));
+    expect(play.blind === tap && !('choice' in play) && stored.dares === undefined && play.offered === c.offered && play.kept === (c.meet !== 'switch'), 'the play record to be what was played, with no choice and no dare: ' + JSON.stringify(play));
     expect(JSON.stringify(play.four) === JSON.stringify(meet.four) && play.crowd === meet.crowd, 'the four and the crowd in the record to be the rules\' for this key');
     expect(Number.isInteger(play.ms) && play.ms >= c.waitMs && play.ms < c.waitMs + 4000, 'the time to run from the shapes showing to Lock in, got ' + play.ms);
     const twin = play.blind === board.twin;
     const base = P.pairPickScore(twin, play.ms, P.pairField(c.card).ms);
-    const right = D.rightFor('pair', { twin, base });
-    const points = D.dared(base, right, play.choice);
+    const points = base; // with no lever the step pays its score as it is
     const hunch = R.meetHunch(play.blind, play.crowd, play.kept ? 'keep' : 'switch', board.twin, R.pickDistance);
-    const want = D.stepResult('pair', points, { extraHunch: hunch, dares: P.pairDares(play.choice, right), play });
+    const want = D.stepResult('pair', points, { extraHunch: hunch, play });
     expect(JSON.stringify(stored) === JSON.stringify(want), `the stored result to be the rules' ${JSON.stringify({ ...want, play: undefined })}, got ${JSON.stringify({ ...stored, play: undefined })}`);
-    expect(c.twin ? stored.hands === (c.choice === 'double' ? 2 * base : base) && base > 0 : stored.hands === 0, 'Hands to be the blind tap\'s score');
+    expect(c.twin ? stored.hands === base && base > 0 : stored.hands === 0, 'Hands to be the blind tap\'s score');
 
     // the reveal shows that result, on the same screen
-    // the big number is the stored Hands; the caption is the rules' leverCaption, recomputed here;
+    // the big number is the stored Hands, captioned OF 100 as every step with no lever is;
     // keep or switch's Hunch, when it is not 0, is the one line under it (ruling 124)
-    await paidSays(b, 'Pair', { paid: stored.hands, caption: D.leverCaption(base, right, play.choice), choice: play.choice, right, hunch });
+    await paidSays(b, 'Pair', { paid: stored.hands, caption: D.PLAIN_CAPTION, choice: null, right: true, hunch });
     expect(stored.hunch === hunch, 'the stored Hunch to be keep or switch\'s');
     expect((await b.eval('document.querySelector("[data-truth]").dataset.truth')) === String(board.twin), 'the white ring to be on the twin');
     expect((await b.eval('document.querySelector("[data-mine]").dataset.mine')) === String(c.meet === 'switch' ? meet.crowd : tap), 'your yellow light to be on your final pick');

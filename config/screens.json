@@ -29,13 +29,11 @@
     "dareSd": 0.2
   },
   "dares": {
-    "_about": "Which steps offer double or bank (V2: Count, Pair, Sort, Hide and Seek; the signed list), and what 'right' means there (ruling 11, mine): on every one, your score on the step is halfAt or more. For Count, Pair and Sort that is beating at least half the field (on Pair a wrong tap scores 0, so it is never right).",
+    "_about": "Which steps offer double or bank, and what 'right' means there (ruling 11, mine): your score on the step is halfAt or more. G-18 (his word, 27 Nov): one lever a day, on a game with a chosen answer, so the list is Count only (ruling 160); it was Count, Pair, Sort and Hide and Seek (V2, the signed list). The rule and 'right' are kept for all four, so a step goes back on the list by adding its name. minChances: the fewest dares offered (the lever, and each bank-or-go-on in Repeat) before the scorecard gives a personality word; the signed rules.personality.minChances is 3, which a day of one lever and two rounds to go on to almost never reaches (ruling 161).",
     "doubleOn": [
-      "count",
-      "pair",
-      "sort",
-      "hideseek"
+      "count"
     ],
+    "minChances": 2,
     "right": {
       "count": "half",
       "pair": "half",

@@ -78,7 +78,7 @@ export interface HideSeekPlay {
   seek: Point; // where you put the follow spot, in the playground's 0..1 square
   hide: number; // in 100 whose look missed you, rounded
   seekScore: number; // in 100 you found, rounded
-  choice: DareChoice;
+  choice?: DareChoice; // absent when no lever was offered (G-18: one lever a day)
 }
 
 export interface HideSeekOutcome {
@@ -86,12 +86,13 @@ export interface HideSeekOutcome {
   seek: number; // rounded, as shown
   base: number; // the event's points before the dare, 0 to 100
   right: boolean; // base 50 or more (G-06 ruling 11, revised)
-  points: number; // what the step pays after the dare, -100 to 200
+  points: number; // what the step pays: after the dare, -100 to 200; with no lever, the base
   result: StepResult;
 }
 
-/** A whole play, scored: your piece, your look and your throw of the lever. */
-export function hideSeekOutcome(card: number, spotId: number, seek: Point, choice: DareChoice): HideSeekOutcome {
+/** A whole play, scored: your piece, your look and your throw of the lever. choice null: no
+ *  lever was offered, so the step pays its base and records no dare. */
+export function hideSeekOutcome(card: number, spotId: number, seek: Point, choice: DareChoice | null): HideSeekOutcome {
   const F = fieldsFor(card).hideSeek;
   const spot = F.playground.find((s) => s.id === spotId);
   if (!spot) throw new Error(`hideSeekOutcome: card ${card} has no spot ${spotId}`);
@@ -100,15 +101,15 @@ export function hideSeekOutcome(card: number, spotId: number, seek: Point, choic
   const found = seekScore(seek, values(F.hides));
   const base = hideSeekPoints(hide, found);
   const right = rightFor('hideseek', { base });
-  const points = dared(base, right, choice);
+  const points = choice ? dared(base, right, choice) : base;
   const taken = choice === 'double' ? 1 : 0;
-  const play: HideSeekPlay = { spot: spotId, seek: { x: seek.x, y: seek.y }, hide: Math.round(hide), seekScore: Math.round(found), choice };
+  const play: HideSeekPlay = { spot: spotId, seek: { x: seek.x, y: seek.y }, hide: Math.round(hide), seekScore: Math.round(found), ...(choice ? { choice } : {}) };
   return {
     hide: play.hide,
     seek: play.seekScore,
     base,
     right,
     points,
-    result: stepResult('hideseek', points, { dares: { taken, offered: 1, cameOff: taken && right ? 1 : 0 }, play }),
+    result: stepResult('hideseek', points, { ...(choice ? { dares: { taken, offered: 1, cameOff: taken && right ? 1 : 0 } } : {}), play }),
   };
 }

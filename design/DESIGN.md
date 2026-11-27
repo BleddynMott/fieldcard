@@ -20,7 +20,7 @@
 | The peek (on Stop) | yesterday's cards up, dimmed, and the word YESTERDAY | `--stop`, `--crowd` |
 | Count | your lamp on a rail of bulbs, and the flap number | `--count` blue |
 | Keep or switch (Count, Pair) | the crowd's ring on the rail or the screen; two buttons, keep is yellow | the game's |
-| Double or bank (Count, Pair, Sort, Hide and Seek) | one lever: one lamp to bank, two to double | the game's |
+| Double or bank (Count only: one lever a day, G-18) | one lever: one lamp to bank, two to double | the game's |
 | Repeat · bank or go on | a wall of nine lamps; one big flap number over the crowd | `--repeat` green |
 | Long jump | a light running down the stage to its lit edge | `--jump` red |
 | Hide · Seek | painted scenery on a dark stage; your light behind a piece; the follow spot | `--hide` indigo |

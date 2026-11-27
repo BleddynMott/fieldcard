@@ -1,9 +1,10 @@
-// G-11: Hide and Seek, played by finger from Hide to Next on four cards: a bank that pays, a
-// bank that pays nothing, a double that loses and a double that comes off. The stored result is then worked out again here
+// G-11: Hide and Seek, played by finger from Hide to Next on two cards: the best play and the
+// worst. It offers no lever (G-18: one lever a day, on Count), so the reveal follows Seek and the
+// step pays its 0-to-100 score as it is. The stored result is then worked out again here
 // in Node, from the rules' own functions and the stored `play` record, and must be the same: the
 // screen did not compute the score. The rules are loaded through Vite (they are TypeScript).
 import { expect, launch } from './cdp.mjs';
-import { focusIsWhite, leverAsks, paidSays, revealAfterStep, rulesServer, watchTimers } from './same.mjs';
+import { focusIsWhite, noLever, paidSays, rulesServer } from './same.mjs';
 
 const vite = await rulesServer('hideseek');
 const load = (p) => vite.ssrLoadModule(p);
@@ -11,7 +12,8 @@ const { fieldsFor } = await load('/src/lib/rules/fields.ts');
 const { values } = await load('/src/lib/rules/field.ts');
 const { hideScore, seekScore, spotsFound } = await load('/src/lib/rules/hideseek.ts');
 const { hideSeekPoints } = await load('/src/lib/rules/for-events.ts');
-const { dared, leverCaption, rightFor, stepResult } = await load('/src/lib/rules/for-day.ts');
+const { doubles, PLAIN_CAPTION, stepResult } = await load('/src/lib/rules/for-day.ts');
+expect(!doubles('hideseek'), 'Hide and Seek to offer no lever by the rules');
 const { toStage, onPlayground } = await load('/src/components/hideseek/floor.ts');
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -21,8 +23,8 @@ const words = (texts, name) => texts.filter((t, i) => t !== texts[i - 1]).join('
 const sealed = 'document.querySelectorAll("[data-crowd-card],[data-you-card],[data-result]").length === 0';
 const svgText = '[...document.querySelectorAll("svg.stage text")].map((t) => t.textContent)';
 
-/** The plays: which piece and where to look are chosen here from the rules, so one double loses
- *  and one comes off. */
+/** The plays: which piece and where to look are chosen here from the rules, the best of each
+ *  and the worst. */
 function plan(card, kind) {
   const F = fieldsFor(card).hideSeek;
   const seeks = values(F.seeks);
@@ -34,7 +36,7 @@ function plan(card, kind) {
   throw new Error('plan: ' + kind);
 }
 
-async function play(b, card, kind, choice) {
+async function play(b, card, kind) {
   const F = fieldsFor(card).hideSeek;
   const { spot, look } = plan(card, kind);
   await b.goto(`${process.env.BASE}/?card=${card}&at=hideseek`);
@@ -43,7 +45,7 @@ async function play(b, card, kind, choice) {
   expect(await b.eval(sealed), 'nothing of the crowd on Hide');
   expect(words(await b.eval(svgText), 'HIDE') <= 20, 'Hide to keep to 20 words');
 
-  if (kind === 'best' && choice === 'bank') await focusIsWhite(b, 'Hide', `[data-btn=spot-${spot}]`, 'circle');
+  if (kind === 'best') await focusIsWhite(b, 'Hide', `[data-btn=spot-${spot}]`, 'circle');
   // "Hide here" does nothing until a piece is picked
   await b.press('hide-here');
   expect(await b.eval('!!document.querySelector("[data-state=hide]")'), 'Hide to wait for a piece');
@@ -73,16 +75,12 @@ async function play(b, card, kind, choice) {
   expect(Math.abs(put.x - want.x) < 0.02 && Math.abs(put.y - want.y) < 0.02, `the spot to follow the finger to ${JSON.stringify(want)}, got ${JSON.stringify(put)}`);
   // the pieces that show their paint are the ones the rule finds from there
   expect(put.found === spotsFound({ x: put.x, y: put.y }, F.playground).join(' '), 'the lit pieces to be the rule\'s spotsFound');
+  expect(await b.eval(sealed), 'nothing of the crowd until Seek is locked');
   await b.press('look-here');
-  await b.waitFor('document.querySelector("[data-state=dare]")', 3000, 'double or bank after Seek is locked');
-  expect(await b.eval(sealed), 'nothing of the crowd on double or bank');
-  expect(words(await b.eval(svgText), 'HIDE AND SEEK') <= 20, 'double or bank to keep to 20 words');
-  await leverAsks(b, 'Hide and Seek');
-  await watchTimers(b);
-
-  await b.press(choice);
-  await b.waitFor('document.querySelector("[data-state=reveal]")', 4000, 'the reveal after the lever');
-  await revealAfterStep(b, 'Hide and Seek');
+  // no lever: the reveal is the very next state
+  await b.waitFor('document.querySelector("[data-state]").dataset.state !== "seek"', 3000, 'Seek to be left');
+  expect((await b.eval('document.querySelector("[data-state]").dataset.state')) === 'reveal', 'the reveal straight after Seek is locked');
+  await noLever(b, 'Hide and Seek');
   const shown = await b.eval('(() => { const g = document.querySelector("[data-state=reveal]"); return { result: JSON.parse(g.dataset.result), points: Number(g.dataset.points), crowd: document.querySelectorAll("[data-crowd-card]").length, you: document.querySelectorAll("[data-you-card]").length, hide: document.querySelector("[data-hide]").dataset.hide, seek: document.querySelector("[data-seek]").dataset.seek }; })()');
   const text = await b.text();
   expect(words(await b.eval(svgText), 'HIDE AND SEEK') <= 25, 'the reveal to keep to 25 words');
@@ -91,21 +89,19 @@ async function play(b, card, kind, choice) {
 
   // the same play, worked out here from the stored record and the rules alone
   const rec = shown.result.play;
-  expect(rec.spot === spot && rec.choice === choice, 'the record to hold the piece and the choice played');
+  expect(rec.spot === spot && !('choice' in rec) && shown.result.dares === undefined, 'the record to hold the piece, and no choice or dare: none was offered');
   expect(rec.seek.x === put.x && rec.seek.y === put.y, 'the record to hold where the spot was put');
   const mine = F.playground.find((s) => s.id === rec.spot);
   const hide = hideScore(mine, values(F.seeks));
   const seek = seekScore(rec.seek, values(F.hides));
   const base = hideSeekPoints(hide, seek);
-  const right = rightFor('hideseek', { base });
-  const points = dared(base, right, rec.choice);
-  const taken = rec.choice === 'double' ? 1 : 0;
-  const expected = stepResult('hideseek', points, { dares: { taken, offered: 1, cameOff: taken && right ? 1 : 0 }, play: { spot: rec.spot, seek: rec.seek, hide: Math.round(hide), seekScore: Math.round(seek), choice: rec.choice } });
+  const points = base; // with no lever the step pays its score as it is, under 50 or not
+  const expected = stepResult('hideseek', points, { play: { spot: rec.spot, seek: rec.seek, hide: Math.round(hide), seekScore: Math.round(seek) } });
   expect(same(shown.result, expected), `the stored result to be the rules' own: stored ${JSON.stringify(shown.result)}, rules ${JSON.stringify(expected)}`);
   expect(shown.points === points, 'the points on the page to be the points stored');
   // the big left number is what the step paid into Hunch, through the shared Score; the two
-  // halves are the smaller numbers over it; the caption is the rules' leverCaption (ruling 124)
-  await paidSays(b, 'Hide and Seek', { paid: shown.result.hunch, caption: leverCaption(base, right, rec.choice), choice: rec.choice, right });
+  // halves are the smaller numbers over it; the caption is OF 100, as on every step with no lever
+  await paidSays(b, 'Hide and Seek', { paid: shown.result.hunch, caption: PLAIN_CAPTION, choice: null, right: true });
   const sizes = await b.eval('["[data-hide]", "[data-seek]", "[data-score]"].map((s) => parseFloat(getComputedStyle(document.querySelector(s)).fontSize))');
   expect(sizes[0] < sizes[2] && sizes[1] < sizes[2], `the two halves to be smaller than what the step paid, got ${sizes}`);
   expect(Number(shown.hide) === Math.round(hide) && Number(shown.seek) === Math.round(seek), 'the two halves shown to be the rules\' halves');
@@ -114,20 +110,19 @@ async function play(b, card, kind, choice) {
   await b.press('next');
   await b.waitFor('document.querySelector("[data-screen]").dataset.screen === "pair"', 4000, 'Next to reach the next step');
   expect(b.errors.length === 0, 'no page errors, got: ' + b.errors.join('; '));
-  return { base, right, points, choice };
+  return { base, points };
 }
 
 const b = await launch();
 try {
-  const banked = await play(b, 43, 'best', 'bank');
-  expect(banked.right && banked.points === banked.base, 'the best play, banked, to pay its base');
-  const nothing = await play(b, 46, 'worst', 'bank');
-  expect(!nothing.right && nothing.points === 0 && nothing.base > 0, 'the worst play, banked, to pay 0');
-  const lostIt = await play(b, 44, 'worst', 'double');
-  expect(!lostIt.right && lostIt.points === -lostIt.base, 'the worst play, doubled, to lose its base');
-  const cameOff = await play(b, 45, 'best', 'double');
-  expect(cameOff.right && cameOff.points === 2 * cameOff.base, 'the best play, doubled, to pay twice its base');
-  console.log(`hideseek: four cards by finger; banked ${banked.points}, a bank under 50 paid ${nothing.points}, a lost double ${lostIt.points}, a double that came off ${cameOff.points}; each stored result equals the rules worked out in Node`);
+  const best = await play(b, 43, 'best');
+  expect(best.base >= 50 && best.points === best.base, 'the best play to pay its score');
+  // the worst play is under 50: it pays that score, where a bank paid 0 and a double lost it
+  const worst = await play(b, 46, 'worst');
+  expect(worst.base > 0 && worst.base < 50 && worst.points === worst.base, 'the worst play to pay its score, got ' + worst.points);
+  const other = await play(b, 45, 'best');
+  expect(other.points === other.base, 'card 45 to pay its score');
+  console.log(`hideseek: three cards by finger, no lever; the best play paid ${best.points}, the worst ${worst.points}, card 45 ${other.points}; each stored result equals the rules worked out in Node`);
 } finally {
   await b.close();
   await vite.close();

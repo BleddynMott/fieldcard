@@ -1,8 +1,8 @@
 <script lang="ts">
   // Sort (picked screen 12): five pools of light on a closed grey curtain. Ready brings the pools
   // up and starts the clock (G-17 ruling 122). Drag them into order,
-  // smallest to largest, and press Done; then double or bank on the shared lever (picked screen
-  // 6); then the reveal on the same curtain. Every number comes from src/lib/rules/ (G-13).
+  // smallest to largest, and press Done; then, on a day Sort offers it, double or bank on the
+  // shared lever (picked screen 6); then the reveal on the same curtain. Every number comes from src/lib/rules/ (G-13).
   import { tick } from 'svelte';
   import Ask from '../components/lever/Ask.svelte';
   import Paid from '../components/lever/Paid.svelte';
@@ -20,7 +20,7 @@
   import Title from '../components/stage/Title.svelte';
   import { blobPath, blobRadius, generateSort, sortResult, type SortResult } from '../lib/events/sort';
   import type { DareChoice } from '../lib/rules/dare';
-  import { dared, rightFor, stepResult, type StepId, type StepResult } from '../lib/rules/for-day';
+  import { dared, doubles, rightFor, stepResult, type StepId, type StepResult } from '../lib/rules/for-day';
   import { sortScore } from '../lib/rules/for-events';
   import { cardsUp, outOfPlace, perfectShare, sortDares, sortField, truePlaces } from '../lib/rules/for-sort';
   import { tokenMs } from '../lib/tokens';
@@ -113,19 +113,23 @@
     focused = null;
     mine = sortResult(order.slice(), performance.now() - started);
     base = sortScore(mine, sortField(card));
-    phase = 'dare';
+    // one lever a day (G-18): where Sort does not offer it, Done goes straight to the reveal
+    if (doubles('sort')) phase = 'dare';
+    else choose(null);
   }
 
-  function choose(ch: DareChoice) {
+  /** ch null: no lever was offered, and Sort pays its score as it is. */
+  function choose(ch: DareChoice | null) {
     if (!mine || stored) return;
     right = rightFor('sort', { perfect: mine.pairsOut === 0, base });
-    const paid = dared(base, right, ch);
+    const paid = ch ? dared(base, right, ch) : base;
     choice = ch;
     stored = stepResult('sort', paid, {
-      dares: sortDares(ch, right),
-      play: { order: mine.order, timeMs: mine.timeMs, pairsOut: mine.pairsOut, choice: ch },
+      ...(ch ? { dares: sortDares(ch, right) } : {}),
+      play: { order: mine.order, timeMs: mine.timeMs, pairsOut: mine.pairsOut, ...(ch ? { choice: ch } : {}) },
     });
     onresult(stored);
+    if (!ch) return void (phase = 'reveal');
     // the lever is seen to land before the curtain comes back
     timer = setTimeout(() => (phase = 'reveal'), tokenMs('--dur-step'));
   }
@@ -148,7 +152,7 @@
       <Ask tag="SORT" gel={GEL} onchoose={choose} />
     </g>
   </Stage>
-{:else if phase === 'reveal' && mine && stored && choice}
+{:else if phase === 'reveal' && mine && stored}
   <Stage label="Sort: how it came out">
     <g data-sort="reveal" data-result={JSON.stringify(stored)} data-perfect={perfect} data-base={base} data-right={right}>
       <Drape gel={GEL} hem={HEM} />

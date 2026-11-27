@@ -52,6 +52,13 @@ export async function revealInPlace(b, who) {
   return s;
 }
 
+/** G-18 spec 4: one lever a day. A step that does not offer it shows no lever and no lever's
+ *  words, on whatever state it is called on. */
+export async function noLever(b, who) {
+  const got = await b.eval(`({ levers: document.querySelectorAll('[data-btn=bank], [data-btn=double]').length, text: document.querySelector('svg.stage').textContent })`);
+  expect(got.levers === 0 && !got.text.includes('Sure of 50?') && !/BANKED|DOUBLED|UNDER 50|DOUBLE LOST/.test(got.text), `${who}: no lever and none of its words (one lever a day, on Count)`);
+}
+
 /** Ruling 125: the lever asks the same thing on every step that has one, at the same size. */
 export async function leverAsks(b, who) {
   const t = await b.eval(`({ titles: [...document.querySelectorAll('svg.stage text.t-title')].filter((t) => /title-/.test(t.getAttribute('class'))).map((t) => [t.textContent, /title-(\\w)/.exec(t.getAttribute('class'))[1], Number(t.getAttribute('x')), Number(t.getAttribute('y'))]), subs: [...document.querySelectorAll('svg.stage text.t-body.sub')].map((t) => t.textContent) })`);

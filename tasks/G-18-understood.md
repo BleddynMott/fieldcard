@@ -2,8 +2,8 @@
 
 ## Restart point (update after every step)
 
-- **Done:** his words recorded; the spec and named checks below (27 Nov).
-- **Next:** part A, fault 1 (the share text closes), then 2 (Repeat 3, 6, 9), 3 (Sort's gap), 4 (the lever on Count only); then the review; then part B's page.
+- **Done:** his words recorded; the spec and named checks; part A's four faults, each committed, all three checks passing (27 Nov).
+- **Next:** the fresh-context review of part A (take or leave each finding in the Log); part B's page `design/directions/understood-g18.html`, rendered and read; the note on clicks; then stop for his pick.
 - **Rulings:** from 160, at the bottom.
 
 Size: project, and why: it changes how every screen explains itself, what a result says, which steps carry the lever, and two games' difficulty numbers in `config/games.json`. The interview is his words below and his answers to my questions.
@@ -83,6 +83,15 @@ User can now: close the share text; play Repeat in rounds of 3, 6 and 9; sort cl
   | the same, new | 40 | 36 | 30 | 24 | 18 | 13 | 9 |
 
   (Crowd rows: `perfectShare` over ten cards of each weekday, averaged.) Sunday is unchanged, so the week now starts where the old Thursday was and ends where it always did. **A caution:** he found Friday's 6.8% too easy when the simulated crowd got it perfect only 32 times in 100, so the simulated crowd is worse at this than he is; its eyesight (`crowd.sort.perceptionSd`) is not mine to change here. With closer pools the crowd is weaker still against a good eye, so Sort will pay a careful player well. Tests: `sort.test.ts` has the seven gaps by hand; the fingerprint is re-pinned (`a2489230`). Looked at: Monday's and Friday's pools at 390 by 720; all five stand in their places and the steps are visibly finer.
+- 27 Nov. **Fault 4, one lever a day, on Count.** His second word moved it off Hide and Seek to "a game that has like a chosen answer"; I chose Count (ruling 160).
+  - `config/screens.json` (mine, not the signed file): `dares.doubleOn` was `["count", "pair", "sort", "hideseek"]`, now `["count"]`; `dares.minChances: 2` added. `config/games.json` is untouched by this fault. The signed rule (`doubleOrBank`), `dared`, `rightFor`, `leverCaption`, the Lever piece and the two lever pieces (`Ask`, `Paid`) are all kept; a step goes back on the lever by adding its name to that one list.
+  - Pair, Sort and Hide and Seek ask `doubles(step)`: where it is false they go from the answer straight to the reveal, pay their 0 to 100 score as it is, store no dare and no choice, and caption the number "OF 100 · SIMULATED CROWD" as Repeat and Long jump do. **What this changes in points:** a bank used to pay 0 for a score under 50; with no lever a 42 pays 42. So these three steps pay a little more on a poor go, and never go below 0 or above 100.
+  - **The personality word** (ruling 161). A day now offers at most three dares: the lever, and bank-or-go-on after Repeat's rounds 1 and 2 (it was up to ten). The simulated field is offered the same three. The word shows from two chances; one chance (Repeat missed in round 1, so only the lever) gives no word, and the scorecard already draws that. The line still reads "You took 1 dare of 3. Most take 1."
+  - Tests: `day.test.ts` (the list; a step with no lever; the word at one, two and three chances; the field's three chances), `hideseek.test.ts` (no lever pays the base, the halves unchanged), and the play tests for Pair, Sort, Hide and Seek and the whole card, each of which now fails if a lever or any of its words appears on those steps (`noLever` in `same.mjs`). Count's play test still throws the lever five ways.
+  - Looked at, 390 by 720, today's card: Sort's reveal ("4" over "OF 100 · SIMULATED CROWD"), Hide and Seek's (the two halves, "46", "OF 100"), Pair's ("0", "OF 100", the Hunch line under it), and the share text with its Close button over the scorecard.
+  - `design/DESIGN.md`: the lever's row now says Count only.
+  - Not updated: `tests/browser/settle.table.mjs` (G-17's table script; it is not one of the play checks and still expects four levers).
+- 27 Nov. **Checks after part A:** `bash scripts/ci-checks.sh`: `ci-checks: all passed` (355 unit tests; it ran through without `CI=1`, so the hooks path is right) · `bash scripts/design-check.sh`: `design-check: pass` · `bash scripts/play-checks.sh`: `play-checks: 13 passed`.
 
 ## Rulings
 
@@ -90,4 +99,5 @@ Mine, under K03. Numbering runs on from G-17 (120 to 151).
 
 160. **The one lever is on Count.** His word: a game with a chosen answer, not Hide and Seek. Count's answer is one number you set and lock, and the truth is one number, so "how sure are you?" has something exact to be sure of. Pair was the other candidate (one tap, right or wrong), but its score is also your speed, so a right tap can still lose a double. Known clash, not new: the signed R-23 takes Count's lever away on "look at five" days, and the look has no screen yet (G-17 ruling 121 stands).
 162. **The graph read counts lamps in a row, not rounds cleared.** His ruling stands that the read is about how far everyone got in Repeat; with rounds of 3, 6 and 9 "rounds cleared" has four answers and Repeat has just told the player three of them. Each simulated player's best go is now also kept as lamps pressed right in a row (`reach`, 0 to 9: their run, or how far into the next round they got), from the same draw as their run, so the two always agree. To overrule: say "read on rounds" and the read is four columns.
+161. **The personality word shows from two chances, not three.** The signed number (`rules.personality.minChances`, 3) is not changed; the card passes its own (`config/screens.json` `dares.minChances`, 2) into the signed function. With one lever and three rounds of Repeat a day offers three chances only if you go on after round 1 and clear six lamps, so at 3 the word would almost never show, and his word was that it must still work. Two chances is a thin sample; the line under the word says the numbers, so it does not claim more than it knows.
 
