@@ -1,4 +1,5 @@
-/* Global layout. Every value is a token from design/tokens.css (imported in main.ts). */
+/* Global layout. Every value is a token from design/tokens.css (imported in main.ts).
+   The studio look's shared styles are in stage.css. */
 *,
 *::before,
 *::after {
@@ -9,21 +10,20 @@
 
 html,
 body {
-  background: var(--paper);
-  color: var(--ink);
+  background: var(--house);
+  color: var(--cream);
   font-family: var(--font-body);
-  font-size: var(--size-m);
+  font-size: var(--size-sub);
   line-height: var(--lh-body);
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
 }
 
 #app {
-  max-width: var(--page-max);
   min-height: 100dvh;
-  margin: 0 auto;
   position: relative;
-  overflow-x: hidden;
+  overflow: hidden;
 }
 
 button {
@@ -35,204 +35,7 @@ button {
   touch-action: manipulation;
 }
 
-.pill {
-  display: block;
-  width: 100%;
-  text-align: center;
-  padding: var(--space-4);
-  border-radius: var(--r-pill);
-  border: var(--line) solid var(--ink);
-  font-family: var(--font-display);
-  font-size: var(--size-xl);
-  background: var(--lawn);
-  color: var(--chalk);
-  box-shadow: var(--shadow-m);
-  transition: transform var(--dur-tap);
-}
-
-.pill:active {
-  transform: translateY(var(--space-1));
-}
-
-.mark-svg {
-  width: var(--mark);
-  height: var(--mark);
-  fill: none;
-  stroke: currentColor;
-  stroke-width: var(--mark-stroke);
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-/* ---- shared screen parts (G-02) ---- */
-.screen {
-  min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
-}
-.foot {
-  margin-top: auto;
-  padding: var(--space-6) var(--space-5) calc(var(--space-8) + env(safe-area-inset-bottom));
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-.bar {
-  height: var(--bar-h);
-  background: repeating-linear-gradient(var(--angle-stripes), var(--lawn) 0 var(--lawn-stripe), var(--lawn-2) var(--lawn-stripe) calc(2 * var(--lawn-stripe)));
-  border-bottom: var(--line) solid var(--ink);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 var(--space-4);
-}
-.bar .t {
-  font-family: var(--font-display);
-  color: var(--chalk);
-  font-size: var(--size-l);
-  letter-spacing: var(--tracking-sign);
-  text-shadow: 0 var(--line-thin) 0 var(--ink);
-}
-.bar .steps {
-  display: flex;
-  gap: var(--space-1);
-}
-.bar .steps i {
-  width: var(--step-w);
-  height: var(--space-2);
-  border-radius: var(--r-s);
-  background: var(--white-70);
-  border: var(--line-thin) solid var(--ink);
-}
-.bar .steps i.on {
-  background: var(--you);
-}
-.bar .steps i.done {
-  background: var(--chalk);
-}
-.idea {
-  margin: var(--space-4) var(--space-5) 0;
-  font-weight: var(--w-bold);
-  font-size: var(--size-s);
-  letter-spacing: var(--tracking-label);
-  color: var(--dim);
-  text-transform: uppercase;
-}
-.ask {
-  font-family: var(--font-display);
-  font-weight: var(--w-regular);
-  font-size: var(--size-title);
-  line-height: var(--lh-tight);
-  margin: var(--space-1) var(--space-5) 0;
-}
-.sub {
-  margin: var(--space-2) var(--space-5) 0;
-  color: var(--ink-soft);
-  font-size: var(--size-m);
-  line-height: var(--lh-body);
-}
-.panel {
-  margin: var(--space-4) var(--space-5) 0;
-  background: var(--chalk);
-  border: var(--line) solid var(--ink);
-  border-radius: var(--r-card);
-  padding: var(--space-4);
-  box-shadow: var(--shadow-m);
-}
-.fact {
-  margin: var(--space-4) var(--space-5) 0;
-  padding: var(--space-3) var(--space-4);
-  border: var(--line) solid var(--ink);
-  border-radius: var(--r-l);
-  background: var(--chalk);
-  font-size: var(--size-m);
-  line-height: var(--lh-body);
-}
-.fact b {
-  font-family: var(--font-display);
-  font-weight: var(--w-regular);
-  font-size: var(--size-l);
-  display: block;
-  line-height: var(--lh-tight);
-  margin-bottom: var(--space-1);
-}
-.result {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border: var(--line) solid var(--ink);
-  border-radius: var(--r-l);
-  background: var(--right);
-  color: var(--ink);
-  font-weight: var(--w-bold);
-  font-size: var(--size-m);
-  box-shadow: var(--shadow-s);
-}
-.result.bad {
-  background: var(--wrong);
-  color: var(--white);
-}
-.result .pts {
-  margin-left: auto;
-  font-family: var(--font-display);
-  font-size: var(--size-xl);
-}
-.simlabel {
-  align-self: flex-start;
-  margin: var(--space-3) var(--space-5) 0;
-  font-weight: var(--w-bold);
-  font-size: var(--size-xs);
-  letter-spacing: var(--tracking-label);
-  color: var(--dim);
-  border: var(--line-thin) dashed var(--ghost);
-  border-radius: var(--r-pill);
-  padding: 0 var(--space-2);
-  text-transform: uppercase;
-}
-.pill:disabled {
-  background: var(--chalk);
-  color: var(--dim);
-  cursor: default;
-}
-.pill.quiet {
-  background: var(--chalk);
-  color: var(--ink);
-}
-.raw {
-  font-family: var(--font-display);
-  font-size: var(--size-xl);
-  line-height: var(--lh-tight);
-  text-align: center;
-}
-
-/* reveals: figures and beads drop in, piles grow (spec, Last 60 seconds: "the crowd pours through",
-   "everyone drops in"); off for people who ask for less motion (review 20, 49) */
-.drop {
-  animation: drop var(--dur-reveal) var(--ease-drop) both;
-  animation-delay: calc(var(--k, 0) * var(--stagger));
-}
-.grow {
-  transform-origin: bottom;
-  animation: grow var(--dur-reveal) var(--ease-drop) both;
-  animation-delay: calc(var(--k, 0) * var(--stagger));
-}
-@keyframes drop {
-  from {
-    transform: translateY(calc(-1 * var(--space-8)));
-    opacity: 0;
-  }
-}
-@keyframes grow {
-  from {
-    transform: scaleY(0);
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .drop,
-  .grow {
-    animation: none;
-  }
   *,
   *::before,
   *::after {

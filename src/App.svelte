@@ -1,56 +1,67 @@
 <script lang="ts">
-  // The card, start to finish: home, the five events, the three reads, the Scorecard. Each step's
-  // result is stored the moment it is made (one attempt, R6). An event is marked started at Ready;
-  // left before its end, it counts as played with its worst result (R11). A reload resumes at the
-  // first step not yet played; a finished card opens on its Scorecard, fixed at finish. If the local
-  // date changes while the page is open or asleep, the page reloads onto the new card (review 7).
-  import Home from './screens/Home.svelte';
-  import Stop from './screens/Stop.svelte';
+  // The card, start to finish: Home, the nine steps in order (lib/run.ts), the scorecard. Each
+  // step's result is stored the moment it is made (one attempt, G-02 R6). A step is marked
+  // started when its play begins; left before its end, it counts as played and pays nothing
+  // (R11). A reload resumes at the first step not yet played; a finished card opens on its
+  // scorecard, fixed at finish. If the local date changes while the page is open or asleep, the
+  // page reloads onto the new card.
+  //
+  // Preview and dev builds only, for the play tests and for looking at one screen:
+  //   ?card=43          play that card, kept in memory only (nothing is stored on the device)
+  //   ?at=count         start on that step, with every step before it filled with a middling result
+  //   ?at=scorecard     the same, with every step filled
   import Count from './screens/Count.svelte';
-  import Repeat from './screens/Repeat.svelte';
+  import Find from './screens/Find.svelte';
+  import HideSeek from './screens/HideSeek.svelte';
+  import Home from './screens/Home.svelte';
+  import Jump from './screens/Jump.svelte';
   import Pair from './screens/Pair.svelte';
-  import Sort from './screens/Sort.svelte';
-  import SpotIt from './screens/SpotIt.svelte';
-  import Pour from './screens/Pour.svelte';
-  import Claim from './screens/Claim.svelte';
+  import Read from './screens/Read.svelte';
+  import Repeat from './screens/Repeat.svelte';
   import ScorecardScreen from './screens/Scorecard.svelte';
-  import { boardDate, cardNumber, localDay, parseDay } from './lib/card';
+  import Sort from './screens/Sort.svelte';
+  import Stop from './screens/Stop.svelte';
+  import { boardDate, cardNumber, dayOfCard, localDay, parseDay } from './lib/card';
   import { config } from './lib/config';
-  import { crowdFor } from './lib/crowd';
-  import type { EventResults } from './lib/results';
-  import { scoreBeforeFlag, scorecard, type Reads, type Scorecard } from './lib/score';
-  import { deviceStore } from './lib/store';
+  import { dayRecord, stepResult, type DayRecord } from './lib/rules/for-day';
+  import { nextMove, resultsOf, STEPS, type StepId, type StepResult } from './lib/run';
+  import { AttemptStore, deviceStore, MemoryKV } from './lib/store';
   import { streak } from './lib/streak';
-  import { nextMove, type Step } from './lib/flow';
 
-  const preview = import.meta.env.VITE_PREVIEW === '1';
-  const store = deviceStore();
+  const preview = import.meta.env.DEV || import.meta.env.VITE_PREVIEW === '1';
+  const q = new URLSearchParams(location.search);
+  const forced = preview && q.has('card') ? Math.max(1, Number(q.get('card')) || 1) : null;
+  const at = preview ? q.get('at') : null;
+
   const today = localDay(new Date());
-  const card = cardNumber(today);
-  const date = boardDate(today);
+  const card = forced ?? cardNumber(today);
+  const store = forced !== null || at ? new AttemptStore(new MemoryKV()) : deviceStore();
+  const date = boardDate(card === null ? today : dayOfCard(card));
   const opensOn = boardDate(parseDay(config.launch));
 
-  type Screen = 'home' | Step | 'scorecard';
+  type Screen = 'home' | StepId | 'scorecard';
+
+  if (card !== null && at) {
+    for (const s of STEPS) {
+      if (s === at) break;
+      store.record(card, s, stepResult(s, s === 'find' ? -10 : 50, { play: { filled: true } }));
+    }
+  }
 
   const initial = card === null ? null : store.load(card);
   let attempt = $state(initial);
   let notice = $state('');
-  let saving = $state(store.persistent); // live: a write can fail mid-card (round-2 a9)
+  let saving = $state(store.persistent);
   const steps = $derived((attempt?.steps ?? {}) as Record<string, unknown>);
   const started = $derived(Object.keys(steps).length > 0);
-  const closed = $derived(!!attempt?.finished && !('scorecard' in steps));
+  const closed = $derived(!!attempt?.finished && !('day' in steps));
+  const results = $derived(resultsOf(steps));
+  const day = $derived(steps.day as DayRecord | undefined);
+  const streakLine = $derived(card === null ? { current: 0, best: 0, played: 0 } : streak(store.finishedCards(card), card));
+  // the day of your run that today is: the streak so far, counting today once it is finished
+  const dayOfRun = $derived(attempt?.finished ? streakLine.current : card !== null && card > 1 ? streak(store.finishedCards(card - 1), card - 1).current + 1 : 1);
 
-  let screen: Screen = $state(initial?.finished && 'scorecard' in initial.steps ? 'scorecard' : 'home');
-
-  const crowd = $derived(card === null ? null : crowdFor(card));
-  const results = $derived(steps as unknown as EventResults);
-  const reads = $derived({ door: (steps.spot as { door: number } | undefined)?.door ?? -1, read: (steps.read as { read: number[] } | undefined)?.read ?? [] } as Reads);
-  const place = $derived(crowd && 'read' in steps ? scoreBeforeFlag(crowd, results, reads).place : 0);
-  const score = $derived(
-    (steps.scorecard as Scorecard | undefined) ??
-      (crowd && 'flag' in steps ? scorecard(crowd, results, reads, (steps.flag as { flag: number }).flag) : null),
-  );
-  const streakLine = $derived(card === null || !attempt?.finished ? { current: 0, best: 0, played: 0 } : streak(store.finishedCards(card), card));
+  let screen: Screen = $state(initial?.finished && 'day' in initial.steps ? 'scorecard' : 'home');
 
   function refresh() {
     if (card !== null) attempt = store.load(card);
@@ -63,31 +74,23 @@
     refresh();
   }
 
-  function saveFlag(r: { flag: number }) {
-    if (card === null || !crowd) return;
-    save('flag', r);
-    save('scorecard', scorecard(crowd, results, reads, r.flag));
-    store.finish(card);
-    refresh();
-  }
-
-  /** The next screen, as lib/flow.ts decides it (R6, R11). A flag stored without its scorecard
-   *  (a failed write) is scored and finished here, so the Scorecard stays fixed at finish. */
+  /** The next screen, as lib/run.ts decides it. Reaching the scorecard fixes the day's record. */
   function next() {
     if (card === null) return;
     refresh();
-    const move = nextMove(card, steps, !!attempt?.finished);
+    const move = nextMove(steps, !!attempt?.finished);
     for (const [s, v] of move.record) save(s, v);
     notice = move.notice;
-    if (move.screen === 'scorecard' && !attempt?.finished && crowd && 'flag' in steps) {
-      save('scorecard', scorecard(crowd, results, reads, (steps.flag as { flag: number }).flag));
+    if (move.screen === 'scorecard' && !attempt?.finished) {
+      save('day', dayRecord(card, resultsOf(steps)));
       store.finish(card);
       refresh();
     }
     screen = move.screen;
   }
 
-  const start = (s: string) => () => save(`${s}:started`, true);
+  const start = (s: StepId) => () => save(`${s}:started`, true);
+  const result = (s: StepId) => (r: StepResult) => save(s, r);
 
   function again() {
     if (card === null) return;
@@ -96,12 +99,13 @@
     screen = 'home';
   }
 
-  // a new local day: load the new card, but never in the middle of a card (round-2 b2). On the home
-  // screen at any time; on the Scorecard only when the tab comes back from sleep, so a card finished
-  // just after midnight is not snatched away; during a card, not at all: it can be finished.
+  if (at && card !== null) next();
+
+  // a new local day: load the new card, but never in the middle of a card. On Home at any time;
+  // on the scorecard only when the tab comes back from sleep; during a card, not at all.
   const newDay = () => {
     const now = localDay(new Date());
-    return now.y !== today.y || now.m !== today.m || now.d !== today.d;
+    return forced === null && (now.y !== today.y || now.m !== today.m || now.d !== today.d);
   };
   $effect(() => {
     const onVisible = () => {
@@ -121,49 +125,55 @@
   });
 </script>
 
-<div class="live" role="status">{#if notice}<button class="notice" onclick={() => (notice = '')}>{notice}</button>{/if}</div>
+<div class="live" role="status" data-screen={screen}>{#if notice}<button class="notice" onclick={() => (notice = '')}>{notice}</button>{/if}</div>
 
 {#if card === null || screen === 'home'}
-  <Home {card} {date} {opensOn} {started} {closed} {saving} firstTime={card !== null && !started && !store.playedBefore(card)} onplay={next} />
+  <Home {card} {date} {opensOn} {started} {closed} {saving} day={dayOfRun} firstTime={card !== null && !started && !store.playedBefore(card)} onplay={next} />
 {:else if screen === 'stop'}
-  <Stop {card} {date} onstart={start('stop')} onresult={(r) => save('stop', r)} onnext={next} />
+  <Stop {card} {results} onstart={start('stop')} onresult={result('stop')} onnext={next} />
 {:else if screen === 'count'}
-  <Count {card} {date} onstart={start('count')} onresult={(r) => save('count', r)} onnext={next} />
+  <Count {card} {results} onstart={start('count')} onresult={result('count')} onnext={next} />
 {:else if screen === 'repeat'}
-  <Repeat {card} {date} onstart={start('repeat')} onresult={(r) => save('repeat', r)} onnext={next} />
+  <Repeat {card} {results} onstart={start('repeat')} onresult={result('repeat')} onnext={next} />
+{:else if screen === 'jump'}
+  <Jump {card} {results} onstart={start('jump')} onresult={result('jump')} onnext={next} />
+{:else if screen === 'hideseek'}
+  <HideSeek {card} {results} onstart={start('hideseek')} onresult={result('hideseek')} onnext={next} />
 {:else if screen === 'pair'}
-  <Pair {card} {date} onstart={start('pair')} onresult={(r) => save('pair', r)} onnext={next} />
+  <Pair {card} {results} onstart={start('pair')} onresult={result('pair')} onnext={next} />
 {:else if screen === 'sort'}
-  <Sort {card} {date} onstart={start('sort')} onresult={(r) => save('sort', r)} onnext={next} />
-{:else if screen === 'spot' && crowd}
-  <SpotIt {crowd} onresult={(r) => save('spot', r)} onnext={next} />
-{:else if screen === 'read' && crowd}
-  <Pour {crowd} {results} onresult={(r) => save('read', r)} onnext={next} />
-{:else if screen === 'flag' && crowd}
-  <Claim {crowd} {place} onresult={saveFlag} onnext={() => (screen = 'scorecard')} />
-{:else if screen === 'scorecard' && score}
-  <ScorecardScreen {score} streak={streakLine} {preview} onagain={again} />
+  <Sort {card} {results} onstart={start('sort')} onresult={result('sort')} onnext={next} />
+{:else if screen === 'read'}
+  <Read {card} {results} onstart={start('read')} onresult={result('read')} onnext={next} />
+{:else if screen === 'find'}
+  <Find {card} {results} onstart={start('find')} onresult={result('find')} onnext={next} />
+{:else if screen === 'scorecard' && day}
+  <ScorecardScreen {card} {day} {results} streakDays={streakLine.current} {preview} onagain={again} />
 {:else}
-  <Home {card} {date} {opensOn} {started} closed={true} {saving} firstTime={false} onplay={next} />
+  <Home {card} {date} {opensOn} {started} closed={true} {saving} day={dayOfRun} firstTime={false} onplay={next} />
 {/if}
 
 <style>
-  /* over the screen, not above it, so it never pushes the screen's buttons down (round-2 b5) */
-  .notice {
+  /* over the screen, not above it, so it never pushes the screen's buttons down */
+  .live {
     position: fixed;
     z-index: 2;
     top: var(--space-3);
     left: var(--space-5);
     right: var(--space-5);
+  }
+  .notice {
+    display: block;
+    width: 100%;
     max-width: var(--page-max);
     margin: 0 auto;
     text-align: left;
-    box-shadow: var(--shadow-s);
     padding: var(--space-2) var(--space-3);
-    border: var(--line-thin) solid var(--ink);
-    border-radius: var(--r-m);
-    background: var(--chalk);
+    border: var(--line-hair) solid var(--rail-edge);
+    border-radius: var(--space-3);
+    background: var(--socket);
+    color: var(--cream);
     font-weight: var(--w-semi);
-    font-size: var(--size-s);
+    font-size: var(--size-note);
   }
 </style>

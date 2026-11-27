@@ -1,0 +1,280 @@
+// G-06: the card's run and how a day adds up. Worked examples by hand, and properties over 60 cards.
+import { describe, expect, it } from 'vitest';
+import { nextMove, resultsOf, STEPS } from '../src/lib/run';
+import { doubleOrBank } from '../src/lib/rules/dare';
+import { fieldsFor } from '../src/lib/rules/fields';
+import { values } from '../src/lib/rules/field';
+import { countScore, hideSeekPoints, jumpRun, jumpScore, lightAt, repeatScore, sortScore, takeoffAt } from '../src/lib/rules/for-events';
+import { abandonedStep, betterThan, BUCKET, dared, dayPersonality, dayScore, doubles, fieldDay, handsTruth, readForm, rightFor, selectScore, stepResult } from '../src/lib/rules/for-day';
+import { pairField, pairPickCard, pairPickScore } from '../src/lib/rules/for-pair';
+import { openStopPoints, openStopScore, openStopScoresWithin, peekField, peekLine, simPeekLine, simStopPoints } from '../src/lib/rules/for-stop';
+import { AttemptStore, MemoryKV } from '../src/lib/store';
+
+const cards = Array.from({ length: 60 }, (_, i) => i + 1);
+const P = { mode: 'open' as const, notchWidth: 0.12, openWindow: 0.03 };
+
+describe('the open track, most to least (R-19)', () => {
+  it('worked example: the empty end beats the pile', () => {
+    // nine stopped together at 0.5, one alone at 0.2. You at 0.8 are alone too.
+    const field = [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.2];
+    // your spot: 0 others. The nine each have 8 others near: busier, so beaten (9). The loner has 0: a tie (0.5).
+    expect(openStopScore(0.8, field, P)).toBeCloseTo((9.5 / 10) * 100, 6);
+    // you join the pile: 9 near you. Each of the nine has 8 others plus you = 9: ties (4.5). The loner has 0: not busier.
+    expect(openStopScore(0.5, field, P)).toBeCloseTo((4.5 / 10) * 100, 6);
+  });
+
+  it('an empty field scores 50, and places off the track throw', () => {
+    expect(openStopScore(0.3, [], P)).toBe(50);
+    expect(() => openStopScore(1.2, [0.5], P)).toThrow();
+    expect(() => openStopScore(0.5, [-0.1], P)).toThrow();
+  });
+
+  it('the ends are not empty by construction: a count at an end is scaled up (R-19b)', () => {
+    // one other player 0.02 from you, at the end and in the middle: the end spot counts as busier
+    const atEnd = openStopScore(0, [0.02, 0.5, 0.52], P);
+    const inMiddle = openStopScore(0.3, [0.32, 0.5, 0.52], P);
+    expect(atEnd).toBeLessThan(inMiddle);
+  });
+
+  it('the event is the average of three goes, rounded, and needs a field per go', () => {
+    const f = [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.2];
+    expect(openStopPoints([0.8, 0.5, 0.8], [f, f, f], P)).toBe(Math.round((95 + 45 + 95) / 3));
+    expect(() => openStopPoints([0.5], [f, f], P)).toThrow();
+  });
+
+  it('scoring everyone at once equals scoring each against the rest', () => {
+    const f = [0.1, 0.11, 0.5, 0.52, 0.9, 0.3];
+    const all = openStopScoresWithin(f, P);
+    f.forEach((x, i) => expect(all[i]).toBeCloseTo(openStopScore(x, f.filter((_, j) => j !== i), P), 6));
+  });
+
+  it('over 60 cards: scores are 0 to 100 and the same twice', () => {
+    for (const c of cards) {
+      const fields = fieldsFor(c).openStop.places.map((g) => values(g));
+      const pts = openStopPoints([0.1, 0.5, 0.9], fields);
+      expect(pts).toBeGreaterThanOrEqual(0);
+      expect(pts).toBeLessThanOrEqual(100);
+      expect(openStopPoints([0.1, 0.5, 0.9], fields)).toBe(pts);
+      for (const s of simStopPoints(c)) expect(s >= 0 && s <= 100).toBe(true);
+    }
+  });
+});
+
+describe('the peek (R-21)', () => {
+  it('shows nothing on card 1, and yesterday pooled from card 2', () => {
+    expect(peekField(1)).toBeNull();
+    const y = fieldsFor(4).openStop.places;
+    expect(peekField(5)).toHaveLength(y.reduce((n, g) => n + g.length, 0));
+  });
+
+  it('the line is each group\'s average, and is null when a group is too small', () => {
+    const rec = (peeked: boolean, points: number) => ({ peeked, points });
+    const five = (peeked: boolean, pts: number[]) => pts.map((p) => rec(peeked, p));
+    expect(peekLine([...five(true, [10, 20, 30, 40, 50]), ...five(false, [60, 60, 60, 61, 61])], { minGroup: 5, simShare: 0.4 })).toEqual({ peekers: 30, rest: 60, peeked: 5, others: 5 });
+    expect(peekLine([...five(true, [10, 20, 30, 40]), ...five(false, [60, 60, 60, 61, 61])], { minGroup: 5, simShare: 0.4 })).toBeNull();
+  });
+
+  it('the simulated line counts you, and is steady for a card', () => {
+    const a = simPeekLine(7, { peeked: true, points: 80 });
+    expect(a).not.toBeNull();
+    expect(simPeekLine(7, { peeked: true, points: 80 })).toEqual(a);
+    expect(a!.peeked + a!.others).toBe(fieldsFor(7).openStop.places[0].length + 1);
+    expect(simPeekLine(1)).toBeNull();
+  });
+});
+
+describe('each event on 0 to 100 (R-20)', () => {
+  it('Count: the share beaten on distance from the truth, ties half', () => {
+    // truth 20. Field errors: 0, 2, 2, 5. You say 22 (error 2): beat the 5 (1), tie two (1), lose to the 0.
+    expect(countScore(22, 20, [20, 18, 22, 25])).toBe(50);
+    expect(countScore(20, 20, [20, 18, 22, 25])).toBe(Math.round((3.5 / 4) * 100));
+    expect(countScore(20, 20, [])).toBe(50);
+  });
+
+  it('Repeat: banked beats shorter runs; a failed round pays nothing', () => {
+    expect(repeatScore(5, 'banked', [3, 4, 5, 6])).toBe(Math.round((2.5 / 4) * 100));
+    expect(repeatScore(5, 'failed', [3, 4, 5, 6])).toBe(0);
+    expect(repeatScore(0, 'banked', [3, 4])).toBe(0);
+    expect(repeatScore(9, 'finished', [])).toBe(50);
+    expect(() => repeatScore(-1, 'banked', [3])).toThrow();
+  });
+
+  it('Sort: fewer pairs out wins, then time', () => {
+    const r = (pairsOut: number, timeMs: number) => ({ order: [], pairsOut, timeMs }) as never;
+    expect(sortScore(r(0, 5000), [r(0, 6000), r(1, 1000), r(0, 4000), r(0, 5000)])).toBe(Math.round((2.5 / 4) * 100));
+  });
+
+  it('Long jump: over the edge is 0; nearer the edge beats further back', () => {
+    expect(jumpScore(-0.1, [1, 2, 3])).toBe(0);
+    expect(jumpScore(1, [2, 3, -1, 1])).toBe(Math.round((3.5 / 4) * 100));
+  });
+
+  it('Long jump\'s light: starts at the back, reaches the edge, runs past it, never backwards', () => {
+    for (const c of cards) {
+      const run = jumpRun(c);
+      expect(run.runMs).toBeGreaterThan(1000);
+      expect(lightAt(0, run)).toBe(100);
+      expect(lightAt(run.runMs, run)).toBeCloseTo(-run.overrun, 6);
+      let last = 101;
+      for (let t = 0; t <= run.runMs; t += run.runMs / 50) {
+        const x = lightAt(t, run);
+        expect(x).toBeLessThan(last);
+        last = x;
+      }
+      expect(jumpRun(c)).toEqual(run);
+    }
+    const run = jumpRun(3);
+    expect(takeoffAt(run.runMs, run)).toBeLessThan(0);
+  });
+
+  it('Hide and Seek is one event: the mean of its halves', () => {
+    expect(hideSeekPoints(88, 48)).toBe(68);
+    expect(hideSeekPoints(0, 1)).toBe(1);
+    expect(() => hideSeekPoints(120, 0)).toThrow();
+  });
+
+  it('Pair as one pick: wrong is 0; right is the share beaten by time, a wrong tap beaten', () => {
+    expect(pairPickScore(false, 1000, [2000, null])).toBe(0);
+    expect(pairPickScore(true, 3000, [2000, null, 4000, 3000])).toBe(Math.round((2.5 / 4) * 100));
+    expect(pairPickScore(true, 3000, [])).toBe(50);
+    expect(() => pairPickScore(true, -1, [])).toThrow();
+  });
+
+  it('Pair\'s board: the lit shape and its twin are the identical two, and the field taps real shapes', () => {
+    for (const c of cards) {
+      const b = pairPickCard(c);
+      expect(b.lit).not.toBe(b.twin);
+      expect(b.shapes[b.lit]).toEqual(b.shapes[b.twin]);
+      const f = pairField(c);
+      expect(f.picks).toHaveLength(f.ms.length);
+      f.picks.forEach((pick, i) => {
+        expect(pick).not.toBe(b.lit);
+        expect(pick >= 0 && pick < b.shapes.length).toBe(true);
+        expect(pick === b.twin).toBe(f.ms[i] !== null);
+      });
+      expect(pairField(c)).toEqual(f);
+    }
+  });
+});
+
+describe('double or bank on 0 to 100 (ruling 11)', () => {
+  it('banking keeps the base; doubling is the signed rule', () => {
+    expect(dared(60, true, 'bank')).toBe(60);
+    expect(dared(60, false, 'bank')).toBe(60);
+    expect(dared(60, true, 'double')).toBe(120);
+    expect(dared(60, false, 'double')).toBe(-60);
+    expect(dared(60, true, 'double')).toBe(doubleOrBank(true, 60, 'double'));
+    expect(dared(60, false, 'double')).toBe(doubleOrBank(false, 60, 'double'));
+  });
+
+  it('what right means, step by step', () => {
+    expect(rightFor('count', { exact: true })).toBe(true);
+    expect(rightFor('count', { exact: false })).toBe(false);
+    expect(rightFor('pair', { twin: true })).toBe(true);
+    expect(rightFor('sort', { perfect: false })).toBe(false);
+    expect(rightFor('hideseek', { base: 50 })).toBe(true);
+    expect(rightFor('hideseek', { base: 49 })).toBe(false);
+    expect(() => rightFor('stop', {})).toThrow();
+    expect(() => rightFor('hideseek', {})).toThrow();
+    expect(STEPS.filter((s) => doubles(s))).toEqual(['count', 'hideseek', 'pair', 'sort']);
+  });
+});
+
+describe('the day adds up (R-20)', () => {
+  it('worked example: Hands and Hunch are sums, and the day is both', () => {
+    const results = {
+      stop: stepResult('stop', 62),
+      count: stepResult('count', dared(70, true, 'double'), { extraHunch: 2, dares: { taken: 1, offered: 1, cameOff: 1 } }),
+      repeat: stepResult('repeat', 0, { dares: { taken: 2, offered: 2, cameOff: 1 } }),
+      find: stepResult('find', -13),
+    };
+    const d = dayScore(results);
+    expect(d.hands).toBe(140);
+    expect(d.hunch).toBe(62 + 2 - 13);
+    expect(d.points).toBe(191);
+    expect(d.paid).toEqual({ stop: 62, count: 142, repeat: 0, find: -13 });
+    expect(d.dares).toEqual({ taken: 3, offered: 3, cameOff: 2 });
+  });
+
+  it('a step lands in its own bucket; keep-or-switch is always Hunch', () => {
+    for (const s of STEPS) {
+      const r = stepResult(s, 40, { extraHunch: 2 });
+      expect(r.hands).toBe(BUCKET[s] === 'hands' ? 40 : 0);
+      expect(r.hunch).toBe(BUCKET[s] === 'hands' ? 2 : 42);
+    }
+    expect(() => stepResult('stop', Number.NaN)).toThrow();
+  });
+
+  it('an empty day is 0, and an abandoned step pays nothing', () => {
+    expect(dayScore({}).points).toBe(0);
+    expect(dayScore({ jump: abandonedStep() }).paid).toEqual({ jump: 0 });
+  });
+
+  it('the graph read rotates through its three forms; Select is all or nothing', () => {
+    expect([1, 2, 3, 4].map((c) => readForm(c))).toEqual(['draw', 'select', 'adjust', 'draw']);
+    expect(selectScore(true)).toBe(100);
+    expect(selectScore(false)).toBe(0);
+  });
+
+  it('over 60 cards: the simulated field\'s day is in range, steady, and one row a player', () => {
+    for (const c of cards) {
+      const F = fieldDay(c);
+      const n = fieldsFor(c).count.answers.length;
+      expect(F.points).toHaveLength(n);
+      for (const s of STEPS) {
+        expect(F.paid[s]).toHaveLength(n);
+        for (const v of F.paid[s]) expect(s === 'find' ? v <= 0 && v >= -100 : v >= 0 && v <= 100).toBe(true);
+      }
+      F.points.forEach((p, i) => expect(p).toBe(F.hands[i] + F.hunch[i]));
+      const b = betterThan(300, c);
+      expect(b >= 0 && b <= 100).toBe(true);
+      expect(betterThan(300, c)).toBe(b);
+    }
+  }, 60_000);
+
+  it('better than: the top beats everyone, the bottom no one', () => {
+    expect(betterThan(10_000, 5)).toBe(100);
+    expect(betterThan(-10_000, 5)).toBe(0);
+  });
+
+  it('Find yourself\'s truth is your Hands so far against the field\'s on the same steps', () => {
+    const all = { count: stepResult('count', 100), repeat: stepResult('repeat', 100), jump: stepResult('jump', 100), pair: stepResult('pair', 100), sort: stepResult('sort', 100) };
+    expect(handsTruth(9, all)).toBeGreaterThanOrEqual(99);
+    expect(handsTruth(9, { count: stepResult('count', 0) })).toBeLessThanOrEqual(5);
+    expect(handsTruth(9, {})).toBe(50);
+  });
+
+  it('the personality word needs three chances, and comes from the day\'s dares', () => {
+    expect(dayPersonality(5, { taken: 1, offered: 2, cameOff: 1 })).toBeNull();
+    expect(dayPersonality(5, { taken: 5, offered: 5, cameOff: 3 })!.word).toBe('Bold');
+    expect(dayPersonality(5, { taken: 0, offered: 5, cameOff: 0 })!.word).toBe('Careful');
+  });
+});
+
+describe('the run: one attempt, in order', () => {
+  it('walks the nine steps, then the scorecard', () => {
+    const steps: Record<string, unknown> = {};
+    for (const s of STEPS) {
+      expect(nextMove(steps, false).screen).toBe(s);
+      steps[s] = stepResult(s, 10);
+    }
+    expect(nextMove(steps, false).screen).toBe('scorecard');
+    expect(Object.keys(resultsOf(steps))).toEqual([...STEPS]);
+  });
+
+  it('a step left after it started counts as played, pays nothing, and the player is told', () => {
+    const m = nextMove({ stop: stepResult('stop', 50), 'count:started': true }, false);
+    expect(m.screen).toBe('repeat');
+    expect(m.record).toEqual([['count', abandonedStep()]]);
+    expect(m.notice).toBe('You left Count before it finished, so it counts as played.');
+  });
+
+  it('a finished card opens on its scorecard and cannot be replayed', () => {
+    expect(nextMove({ day: {} }, true).screen).toBe('scorecard');
+    expect(nextMove({}, true).screen).toBe('home');
+    const store = new AttemptStore(new MemoryKV());
+    expect(store.record(3, 'stop', stepResult('stop', 50))).toBe(true);
+    expect(store.record(3, 'stop', stepResult('stop', 99))).toBe(false);
+    expect((store.load(3).steps.stop as { hunch: number }).hunch).toBe(50);
+  });
+});

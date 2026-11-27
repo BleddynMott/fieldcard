@@ -1,6 +1,12 @@
 <script lang="ts">
-  // Home (spec, First 60 seconds). The Hot Seat card joins in G-04b; until then the sign board,
-  // the how-to for a first-time player, and Play.
+  // Home (picked screen 1, "1E"): the lit sign on the back wall, your lamp on its podium in the
+  // spot, the curtains, and the house in front of you with a few cards already up.
+  import Button from '../components/stage/Button.svelte';
+  import Dots from '../components/stage/Dots.svelte';
+  import Sign from '../components/stage/Sign.svelte';
+  import Stage from '../components/stage/Stage.svelte';
+  import { seeded } from '../lib/stage';
+
   let {
     card,
     date,
@@ -9,6 +15,7 @@
     closed = false,
     saving = true,
     opensOn,
+    day = 0,
     onplay,
   }: {
     card: number | null;
@@ -18,83 +25,87 @@
     closed?: boolean;
     saving?: boolean;
     opensOn: string;
+    day?: number;
     onplay: () => void;
   } = $props();
+
+  const rings = [5, 4, 3, 2, 1];
+  const swags = [0, 1, 2, 3, 4];
+  // the audience in front of you, seen from behind; about one in five holds a card up
+  const rng = seeded(8);
+  const members: { x: number; y: number; s: number; lit: boolean; tilt: number }[] = [];
+  (
+    [
+      [520, 1.5, 15],
+      [566, 2, 11],
+      [624, 2.7, 8],
+    ] as const
+  ).forEach(([y, s, n], k) => {
+    for (let i = 0; i < n; i++) {
+      const x = (i + 0.5 + (k & 1 ? 0.25 : -0.1)) * (390 / n) + (rng() - 0.5) * 6;
+      const yy = y + rng() * 5;
+      const lit = rng() < 0.22;
+      members.push({ x, y: yy, s, lit, tilt: lit ? (rng() - 0.5) * 14 : 0 });
+    }
+  });
+  const line = $derived(card === null ? `CARD 1 OPENS ${opensOn}` : `CARD ${card} · ${date}`);
+  const note = $derived(
+    card === null ? '' : closed ? `Card ${card} is done. The next opens at midnight.` : !saving ? 'This browser is not saving, so a reload starts again.' : firstTime ? 'Nine quick games against everyone.' : '',
+  );
 </script>
 
-<section class="screen">
-  <div class="lawn">
-    <div class="board">
-      <div class="t">FIELDCARD</div>
-      <div class="s">{card === null ? `Card #1 opens ${opensOn}` : `Card #${card} · ${date}`}</div>
-    </div>
-  </div>
+<Stage label="Fieldcard">
+  {#each rings as i (i)}
+    <circle cx="195" cy="330" r={i * 52} fill="none" stroke-width="14" opacity={0.035 + 0.012 * (5 - i)} style="stroke:var(--wall-ring)" />
+  {/each}
+  <path d="M150 -10 L240 -10 L290 470 L100 470Z" fill="url(#fc-beam)" filter="url(#fc-blur14)" />
+  <Sign y={124} h={100} every={3}>
+    <text x="195" y="183" class="t-title word mid" filter="url(#fc-blur6)" opacity=".8">FIELDCARD</text>
+    <text x="195" y="183" class="t-title word mid">FIELDCARD</text>
+    <Dots x={195} y={208} text={line.toUpperCase()} size="s" />
+  </Sign>
 
-  {#if card !== null && firstTime}
-    <div class="how">
-      <p>
-        Five quick events. Then read the crowd: where did everyone go, and where did you finish? You get three scores:
-        <b>Hands</b> for the events, <b>Hunch</b> for reading everyone else, and your <b>Flag</b>.
-      </p>
-    </div>
+  <!-- the stage floor, and your lamp on its podium in the spot -->
+  <path d="M0 470 H390 V720 H0Z" fill="url(#fc-floor)" />
+  <ellipse cx="195" cy="492" rx="120" ry="20" opacity=".22" filter="url(#fc-blur6)" style="fill:var(--beam)" />
+  <path d="M160 392 H230 L222 486 H168Z" stroke-width="2" style="fill:var(--podium);stroke:var(--floor-line)" />
+  <rect x="152" y="382" width="86" height="14" rx="5" style="fill:var(--podium-top)" />
+  <circle cx="195" cy="372" r="34" opacity=".5" filter="url(#fc-blur14)" style="fill:var(--you)" />
+  <path d="M173 382 A22 22 0 0 1 217 382Z" fill="url(#fc-you)" />
+  <ellipse cx="188" cy="369" rx="7" ry="4" opacity=".6" style="fill:var(--white)" />
+  <path d="M176 420 H214" stroke-width="3" opacity=".8" style="stroke:var(--you)" />
+
+  <!-- curtains and the pelmet -->
+  <path d="M0 0 H96 Q70 260 104 520 L0 560Z" fill="url(#fc-curt)" />
+  <path d="M390 0 H294 Q320 260 286 520 L390 560Z" fill="url(#fc-curt)" />
+  <path d="M0 0 H96 Q70 260 104 520 L0 560Z" fill="url(#fc-shade)" />
+  <path d="M390 0 H294 Q320 260 286 520 L390 560Z" fill="url(#fc-shade)" />
+  {#each swags as i (i)}
+    <path d="M{i * 78} 0 Q{i * 78 + 39} 66 {i * 78 + 78} 0Z" fill="url(#fc-curt)" />
+    <path d="M{i * 78} 0 Q{i * 78 + 39} 66 {i * 78 + 78} 0" fill="none" stroke-width="2" opacity=".5" style="stroke:var(--amber)" />
+  {/each}
+
+  {#each members as m, i (i)}
+    <g transform="translate({m.x.toFixed(1)} {m.y.toFixed(1)}) scale({m.s})">
+      <path d="M-9 12 Q-9 1 0 0 Q9 1 9 12Z" style="fill:var(--head)" />
+      <circle cx="0" cy="-5" r="5.4" style="fill:var(--head-2)" />
+      <path d="M-4.6 -8 A5.4 5.4 0 0 1 4.6 -8" fill="none" stroke-width="1.1" opacity=".55" style="stroke:var(--rim-light-2)" />
+      <path d="M-8 4 Q-6 1.2 -1 .6" fill="none" stroke-width=".9" opacity=".35" style="stroke:var(--rim-light-2)" />
+      {#if m.lit}
+        <g transform="rotate({m.tilt.toFixed(1)} 6 -8)">
+          <path d="M6 2 V-9" stroke-width="2.2" style="stroke:var(--head)" />
+          <rect x="1" y="-19" width="10" height="11" rx="1.5" opacity=".8" filter="url(#fc-blur3)" style="fill:var(--crowd)" />
+          <rect x="1.5" y="-18.5" width="9" height="10" rx="1.5" style="fill:var(--crowd-pale)" />
+          <rect x="1.5" y="-18.5" width="9" height="10" rx="1.5" opacity=".55" style="fill:var(--crowd)" />
+        </g>
+      {/if}
+    </g>
+  {/each}
+  <rect y="560" width="390" height="160" fill="url(#fc-shade)" opacity=".7" />
+
+  {#if note}<text x="195" y="592" class="t-body note mid">{note}</text>{/if}
+  {#if card !== null && !closed}
+    <Button y={606} label={started ? `Carry on card ${card}` : `Play card ${card}`} onclick={onplay} id="play" />
   {/if}
-
-  {#if card !== null && !saving}
-    <p class="note">This browser is not saving anything, so a reload starts the card again and your streak is not kept.</p>
-  {/if}
-
-  {#if card !== null && closed}
-    <p class="note">Card #{card} is done for today. The next card opens at midnight.</p>
-  {:else if card !== null}
-    <div class="foot"><button class="pill" onclick={onplay}>{started ? `Carry on with card #${card}` : `Play card #${card}`}</button></div>
-  {/if}
-</section>
-
-<style>
-  .lawn {
-    height: var(--ev-lawn-h);
-    position: relative;
-    background: repeating-linear-gradient(var(--angle-stripes), var(--lawn) 0 var(--lawn-stripe), var(--lawn-2) var(--lawn-stripe) calc(2 * var(--lawn-stripe)));
-    border-bottom: var(--line) solid var(--ink);
-  }
-  .board {
-    position: absolute;
-    left: 50%;
-    top: var(--space-6);
-    transform: translateX(-50%) rotate(var(--tilt));
-    background: var(--chalk);
-    border: var(--line) solid var(--ink);
-    border-radius: var(--r-l);
-    padding: var(--space-3) var(--space-6) var(--space-2);
-    text-align: center;
-    box-shadow: var(--shadow-m);
-    white-space: nowrap;
-  }
-  .t {
-    font-family: var(--font-display);
-    font-size: var(--size-big);
-    line-height: var(--lh-tight);
-  }
-  .s {
-    font-weight: var(--w-bold);
-    font-size: var(--size-s);
-    color: var(--dim);
-    margin-top: var(--space-1);
-  }
-  .how {
-    margin: var(--space-6) var(--space-5) 0;
-    background: var(--chalk);
-    border: var(--line) solid var(--ink);
-    border-radius: var(--r-card);
-    padding: var(--space-4);
-    box-shadow: var(--shadow-m);
-    color: var(--ink-soft);
-  }
-  .how b {
-    color: var(--ink);
-  }
-  .note {
-    margin: var(--space-6) var(--space-5) 0;
-    color: var(--ink-soft);
-  }
-</style>
+  {#if day > 0}<Dots x={195} y={700} text={`DAY ${day}`} size="s" wide />{/if}
+</Stage>

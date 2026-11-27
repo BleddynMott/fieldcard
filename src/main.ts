@@ -1,5 +1,3 @@
-import '@fontsource/bowlby-one/400.css';
-import '@fontsource/outfit/400.css';
 import '@fontsource/outfit/600.css';
 import '@fontsource/outfit/800.css';
 import '@fontsource/bungee/400.css';

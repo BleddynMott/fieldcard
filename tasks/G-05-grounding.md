@@ -2,7 +2,7 @@
 
 ## Restart point (update after every step)
 
-- **Doing:** G-05. Nothing after it has started.
+- **Done:** G-05, committed `cca36f5`; its review is in the Log when it lands. The live restart point is now at the top of `tasks/G-06-home.md`.
 - **Done so far:** tokens, `DESIGN.md`, `PICK.md`, 28 shared pieces, the bench, the browser harness. Review next.
 - **Next after G-05:** G-06 Home and the card's order (`tasks/G-06-home.md`), then one task file per screen in card order: Stop, Count, Repeat, Long jump, Hide and Seek, Pair, Sort, the graph read, Find yourself, the scorecard.
 - **His brief for the whole run** is quoted in "The brief" below. He is away; rulings are numbered at the bottom.

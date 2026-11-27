@@ -1,0 +1,37 @@
+{
+  "_about": "Numbers the screens' stand-in rules need that config/games.json does not hold yet (G-06). Made up by the agent, marked as rulings in tasks/G-06-home.md; none changes a signed rule. They move into games.json 'rules' when the rules session's R-19 to R-23 are merged.",
+  "peek": {
+    "_about": "R-21 stand-in. minGroup: the reveal's peekers line shows only if both groups have this many. simShare: the share of simulated players flagged as having peeked (they play the same habits; the rules session's followers are not modelled here).",
+    "minGroup": 5,
+    "simShare": 0.4
+  },
+  "jump": {
+    "_about": "Long jump has no generator in the rules. The light runs from 100 (the back of the stage) to 0 (the edge) and on to -overrun, in runMs, speeding up as it comes (ease, as Stop's shape). Faster through the week. A take-off is how far behind the edge the light was, in % of the runway, to `decimals`; below 0 is a no-jump. The simulated field's take-offs (rules.sim.longJump: mean 3, sd 2.5) are read in the same unit.",
+    "runMsMonday": 2600,
+    "runMsStepPerDay": -150,
+    "runMsFloor": 1400,
+    "runMsJitter": 0.1,
+    "ease": 0.5,
+    "overrun": 14,
+    "decimals": 1
+  },
+  "read": {
+    "_about": "The graph read's form rotates by card number through `forms`. Select scores selectRight or 0.",
+    "forms": ["draw", "select", "adjust"],
+    "selectRight": 100
+  },
+  "sim": {
+    "_about": "How the simulated field plays the steps the old crowd model has no record for, so 'better than N in 100 today' has a field to stand against. selectRight: chance a simulated player picks the real pile. adjustSd: spread of their slide, in bins. pairNear: chance a wrong pick is a near-twin of the lit shape. dareMean, dareSd: a simulated player's rate of taking a dare, for the personality line only; their scores are banked.",
+    "selectRight": 0.6,
+    "adjustSd": 1.1,
+    "pairNear": 0.75,
+    "dareMean": 0.35,
+    "dareSd": 0.2
+  },
+  "dares": {
+    "_about": "Which steps offer double or bank (V2: Count, Pair, Sort, Hide and Seek), and what 'right' means for a double there. exact: your final number is the truth. twin: your pick is the twin. perfect: no pair out of order. half: you beat at least half the field.",
+    "doubleOn": ["count", "pair", "sort", "hideseek"],
+    "right": { "count": "exact", "pair": "twin", "sort": "perfect", "hideseek": "half" },
+    "halfAt": 50
+  }
+}

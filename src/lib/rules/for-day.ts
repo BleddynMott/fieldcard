@@ -1,0 +1,255 @@
+// How a day adds up (R-20: the day's points are the sum of each step's points after its dare),
+// what a double pays on the 0-to-100 scale, and the simulated field's day, so the scorecard can
+// say "better than N in 100 today". The steps and their order are src/lib/run.ts.
+// STAND-IN (G-05 ruling 6) and rulings 9 to 14 in tasks/G-06-home.md. Pure and seeded.
+import { config } from '../config';
+import { crowdFor } from '../crowd';
+import { dgauss } from '../dmath';
+import { stream } from '../rng';
+import { shareBeaten, shareBelow, sharesWithin } from '../stats';
+import { rankKey } from '../results';
+import { overlap } from '../reads';
+import { doubleOrBank, type DareChoice } from './dare';
+import { values } from './field';
+import { fieldsFor, simulatedDrawings } from './fields';
+import { hideSeekPoints, jumpScore } from './for-events';
+import { pairField, pairPickScore } from './for-pair';
+import { screens, type ReadForm } from './for-screens';
+import { simStopPoints } from './for-stop';
+import { hideScore, seekScore } from './hideseek';
+import { personality, type Personality, type Tally } from './layers';
+import { rules } from './params';
+import { adjustScore, adjustShift, findYourself, pileOf } from './read';
+
+export const STEPS = ['stop', 'count', 'repeat', 'jump', 'hideseek', 'pair', 'sort', 'read', 'find'] as const;
+export type StepId = (typeof STEPS)[number];
+
+/** Hands is what your hands did; Hunch is how well you read everyone else (ruling 10). */
+export const BUCKET: Record<StepId, 'hands' | 'hunch'> = {
+  stop: 'hunch',
+  count: 'hands',
+  repeat: 'hands',
+  jump: 'hands',
+  hideseek: 'hunch',
+  pair: 'hands',
+  sort: 'hands',
+  read: 'hunch',
+  find: 'hunch',
+};
+
+export interface Dares {
+  taken: number;
+  offered: number;
+  cameOff: number;
+}
+
+/** What a screen stores when its step ends. hands + hunch is what the step paid into the day. */
+export interface StepResult {
+  hands: number;
+  hunch: number;
+  /** Dares this step offered, how many you took (going on in Repeat, doubling: R-12) and how many
+   *  of those came off. */
+  dares?: Dares;
+  /** Left after it started: it counts as played and pays nothing. */
+  abandoned?: boolean;
+  /** The screen's own record of the play (answers, choices), for the reveal and G-03. */
+  play?: unknown;
+}
+
+const whole = (x: number, who: string) => {
+  if (!Number.isFinite(x)) throw new Error(`${who}: not a number`);
+  return Math.round(x);
+};
+
+/** A step's result from its 0-to-100 base, in the step's own bucket. extraHunch: keep-or-switch's
+ *  Hunch (R-7), which is always Hunch whatever the step. */
+export function stepResult(step: StepId, points: number, o: { extraHunch?: number; dares?: Dares; play?: unknown } = {}): StepResult {
+  const pts = whole(points, `stepResult(${step})`);
+  const extra = whole(o.extraHunch ?? 0, `stepResult(${step}) extraHunch`);
+  const r: StepResult = BUCKET[step] === 'hands' ? { hands: pts, hunch: extra } : { hands: 0, hunch: pts + extra };
+  if (o.dares) r.dares = o.dares;
+  if (o.play !== undefined) r.play = o.play;
+  return r;
+}
+
+export const abandonedStep = (): StepResult => ({ hands: 0, hunch: 0, abandoned: true });
+
+/** Does this step offer double or bank (V2)? */
+export const doubles = (step: StepId, p = screens().dares): boolean => p.doubleOn.includes(step);
+
+/** What "right" means for a double on this step (ruling 11). facts: only the one the step needs. */
+export function rightFor(step: StepId, facts: { exact?: boolean; twin?: boolean; perfect?: boolean; base?: number }, p = screens().dares): boolean {
+  const kind = p.right[step];
+  if (!kind) throw new Error(`rightFor: ${step} has no double`);
+  if (kind === 'exact') return facts.exact === true;
+  if (kind === 'twin') return facts.twin === true;
+  if (kind === 'perfect') return facts.perfect === true;
+  if (facts.base === undefined) throw new Error('rightFor: half needs the base');
+  return facts.base >= p.halfAt;
+}
+
+/**
+ * Double or bank on the 0-to-100 scale (ruling 11). The base already says how right you were, so
+ * banking keeps it whole. Doubling is the signed rule (dare.ts doubleOrBank): 2 x base if right,
+ * - base if wrong.
+ */
+export function dared(base: number, right: boolean, choice: DareChoice): number {
+  const b = whole(base, 'dared');
+  return choice === 'bank' ? b : doubleOrBank(right, b, 'double');
+}
+
+export interface DayScore {
+  points: number; // the day's points: hands + hunch
+  hands: number;
+  hunch: number;
+  paid: Partial<Record<StepId, number>>; // what each played step paid
+  dares: Dares;
+}
+
+/** R-20: the day's points are the sum of what each step paid. */
+export function dayScore(results: Partial<Record<StepId, StepResult>>): DayScore {
+  const out: DayScore = { points: 0, hands: 0, hunch: 0, paid: {}, dares: { taken: 0, offered: 0, cameOff: 0 } };
+  for (const step of STEPS) {
+    const r = results[step];
+    if (!r) continue;
+    const hands = whole(r.hands, `dayScore ${step} hands`);
+    const hunch = whole(r.hunch, `dayScore ${step} hunch`);
+    out.hands += hands;
+    out.hunch += hunch;
+    out.paid[step] = hands + hunch;
+    out.dares.taken += r.dares?.taken ?? 0;
+    out.dares.offered += r.dares?.offered ?? 0;
+    out.dares.cameOff += r.dares?.cameOff ?? 0;
+  }
+  out.points = out.hands + out.hunch;
+  return out;
+}
+
+/** Which form the graph read takes today (ruling 13). */
+export function readForm(card: number, p = screens().read): ReadForm {
+  return p.forms[(((card - 1) % p.forms.length) + p.forms.length) % p.forms.length];
+}
+
+/** Select's score: all or nothing (ruling 13). */
+export const selectScore = (pickedReal: boolean, p = screens().read): number => (pickedReal ? p.selectRight : 0);
+
+/** The pile the graph read is about: where the field stopped on plain Stop, as shares over the
+ *  draw's bins, from -span to +span % of the track either side of the notch. */
+export const READ_SPAN = 12;
+export function readPile(card: number): number[] | null {
+  return pileOf(values(fieldsFor(card).stop.offs), -READ_SPAN, READ_SPAN);
+}
+
+export interface FieldDay {
+  hands: number[]; // each simulated player's Hands for the day, in the field's order
+  hunch: number[];
+  points: number[];
+  paid: Record<StepId, number[]>;
+  tallies: Tally[]; // their dares, for the personality line
+}
+
+const cache = new Map<number, FieldDay>();
+
+/**
+ * The simulated field's day: every simulated player scored on every step by the same rules as
+ * you, each against the rest. They take no doubles and bank Repeat at their longest run, so
+ * their points are their bases. Made-up where the old crowd model has no record (config/screens.json
+ * "sim"); every screen that shows it says "simulated crowd".
+ */
+export function fieldDay(card: number): FieldDay {
+  const hit = cache.get(card);
+  if (hit) return hit;
+  const F = fieldsFor(card);
+  const crowd = crowdFor(card);
+  const S = screens().sim;
+  const n = crowd.players.length;
+  const rng = stream(config.seedName, card, 'field-day');
+  const r0 = (xs: number[]) => xs.map((x) => Math.round(x));
+
+  const stop = simStopPoints(card);
+  const truth = F.count.truth;
+  const count = r0(sharesWithin(values(F.count.answers).map((a) => [Math.abs(a - truth)])));
+  const repeat = r0(sharesWithin(values(F.repeat.longest).map((l) => [-l])));
+  const takeoffs = values(F.longJump.takeoffs);
+  const jump = takeoffs.map((t, i) => jumpScore(t, takeoffs.filter((_, j) => j !== i)));
+  const hides = values(F.hideSeek.hides);
+  const seeks = values(F.hideSeek.seeks);
+  const hideseek = hides.map((h, i) => hideSeekPoints(hideScore(h, seeks), seekScore(seeks[i], hides)));
+  const pf = pairField(card);
+  const pair = pf.ms.map((ms, i) => pairPickScore(ms !== null, ms ?? 0, pf.ms.filter((_, j) => j !== i)));
+  const sortKeys = crowd.players.map((p) => rankKey('sort', p.results.sort));
+  const sort = r0(sharesWithin(sortKeys));
+
+  const form = readForm(card);
+  let read: number[];
+  if (form === 'draw') {
+    const offs = values(F.stop.offs);
+    const real = readPile(card);
+    const drawings = simulatedDrawings(card, 'read', offs, -READ_SPAN, READ_SPAN, n);
+    read = Array.from({ length: n }, (_, i) => (real && drawings[i] ? Math.round(overlap(drawings[i], real)) : 50));
+  } else if (form === 'select') {
+    read = Array.from({ length: n }, () => (rng() < S.selectRight ? screens().read.selectRight : 0));
+  } else {
+    const shift = adjustShift(card);
+    read = Array.from({ length: n }, () => Math.round(adjustScore(shift, -shift + Math.round(S.adjustSd * dgauss(rng)))));
+  }
+
+  const guesses = values(F.find.guesses);
+  const truths = values(F.find.truths);
+  const find = guesses.map((g, i) => Math.round(findYourself(g, truths[i]).hunch));
+
+  const paid: Record<StepId, number[]> = { stop, count, repeat, jump, hideseek, pair, sort, read, find };
+  const sum = (bucket: 'hands' | 'hunch') => Array.from({ length: n }, (_, i) => STEPS.reduce((t, s) => t + (BUCKET[s] === bucket ? paid[s][i] : 0), 0));
+  const hands = sum('hands');
+  const hunch = sum('hunch');
+  const offered = screens().dares.doubleOn.length + 1; // each double, and one go-on in Repeat
+  const tallies: Tally[] = Array.from({ length: n }, () => {
+    const rate = Math.min(1, Math.max(0, S.dareMean + S.dareSd * dgauss(rng)));
+    let acts = 0;
+    let right = 0;
+    for (let k = 0; k < offered; k++) {
+      if (rng() < rate) {
+        acts++;
+        if (rng() < 0.5) right++;
+      }
+    }
+    return { acts, chances: offered, right };
+  });
+  const out: FieldDay = { hands, hunch, points: hands.map((h, i) => h + hunch[i]), paid, tallies };
+  cache.set(card, out);
+  return out;
+}
+
+/** "Better than N in 100 today": the share of the field your day's points beat, ties half. */
+export function betterThan(points: number, card: number): number {
+  return Math.round(shareBelow(points, fieldDay(card).points));
+}
+
+/** Find yourself's truth: the share of the field your Hands so far beats (Q4), 0 to 100. Hands so
+ *  far is the sum over the Hands steps you have played; the field's is over the same steps. */
+export function handsTruth(card: number, results: Partial<Record<StepId, StepResult>>): number {
+  const played = STEPS.filter((s) => BUCKET[s] === 'hands' && results[s]);
+  const mine = played.reduce((t, s) => t + results[s]!.hands, 0);
+  const F = fieldDay(card);
+  const theirs = F.hands.map((_, i) => played.reduce((t, s) => t + F.paid[s][i], 0));
+  return Math.round(shareBeaten([-mine], theirs.map((x) => [-x])));
+}
+
+/** The personality word and its line (Z4, R-12), from your dares today against the field's. */
+export function dayPersonality(card: number, dares: Dares): Personality | null {
+  return personality('dare', { acts: dares.taken, chances: dares.offered, right: dares.cameOff }, fieldDay(card).tallies, rules().personality);
+}
+
+/** What the scorecard is fixed to when the card is finished: computed once, stored, never redone. */
+export interface DayRecord {
+  card: number;
+  score: DayScore;
+  better: number; // "better than N in 100 today"
+  personality: Personality | null;
+  simulated: true;
+}
+
+export function dayRecord(card: number, results: Partial<Record<StepId, StepResult>>): DayRecord {
+  const score = dayScore(results);
+  return { card, score, better: betterThan(score.points, card), personality: dayPersonality(card, score.dares), simulated: true };
+}
