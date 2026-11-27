@@ -1,7 +1,9 @@
 // The twenty kinds of painted scenery (config rules.hideSeek.kinds), each drawn standing on its
 // foot at 0,0. The first twelve are the picked page's FLATS; the last eight (tyres to fence) are
 // G-11's, in the same manner. d: its outline. h: its height. w: its width. lines: what is painted
-// on it. Its paint is the token --flat-<kind>.
+// on it. Its paint is the token --flat-<kind>. h is the height of its body (the log's stub
+// stands above it). Shapes are filled nonzero, not the picked page's evenodd: the fence's rails
+// lie over its pickets and would cut holes in them.
 export interface FlatShape {
   d: string;
   h: number;
@@ -32,7 +34,7 @@ export const FLATS: Record<string, FlatShape> = {
   },
   nets: { d: 'M-34 0 V-38 H-30 V-33 H30 V-38 H34 V0 H30 V-11 H-30 V0Z', h: 38, w: 68, lines: 'M-30 -26 H30 M-30 -18 H30 M-20 -33 V-11 M-10 -33 V-11 M0 -33 V-11 M10 -33 V-11 M20 -33 V-11' },
   hut: { d: 'M-20 0 V-26 H-29 Q-24 -52 0 -55 Q24 -52 29 -26 H20 V0Z', h: 55, w: 58, lines: 'M-6 0 V-14 Q0 -21 6 -14 V0 M-20 -26 H20 M-16 -36 Q0 -42 16 -36' },
-  log: { d: 'M-32 0 Q-38 -10 -32 -20 H-10 L-6 -30 L2 -28 L1 -20 H26 Q36 -20 36 -10 Q36 0 26 0Z', h: 22, w: 72, lines: 'M26 -16 Q31 -10 26 -4 M-26 -13 H-10 M-2 -7 H14 M6 -14 H16' },
+  log: { d: 'M-32 0 Q-38 -10 -32 -20 H-10 L-6 -30 L2 -28 L1 -20 H26 Q36 -20 36 -10 Q36 0 26 0Z', h: 20, w: 72, lines: 'M26 -16 Q31 -10 26 -4 M-26 -13 H-10 M-2 -7 H14 M6 -14 H16' },
   trolley: {
     d: 'M-28 -44 H-20 L-17 -38 H26 L20 -17 H-12 L-10 -11 H20 V-4 H18 a4 4 0 1 1 -8 0 H-6 a4 4 0 1 1 -8 0 L-17 -16 L-23 -40 H-28Z',
     h: 44,

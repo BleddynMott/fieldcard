@@ -49,9 +49,13 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 /** The nearest place on the playground, to four decimals (what is stored). */
 export const onPlayground = (p: Point): Point => ({ x: Math.round(clamp01(p.x) * 1e4) / 1e4, y: Math.round(clamp01(p.y) * 1e4) / 1e4 });
 
-/** The outline, on the stage, of every floor place exactly `radius` from `c`: the follow spot's
- *  pool. A piece is inside it exactly when the rule finds it. */
-export function ringPoints(c: Point, radius: number, n = 64): [number, number][] {
+/** How many sides the pool's outline is drawn with. */
+export const RING_SIDES = 96;
+
+/** The outline, on the stage, of the floor places `radius` from `c`: the follow spot's pool,
+ *  as a many-sided shape. A piece's place is inside it when the rule finds it, to within a hair
+ *  at the very edge (which pieces are lit is the rule's own answer, not this drawing's). */
+export function ringPoints(c: Point, radius: number, n = RING_SIDES): [number, number][] {
   return Array.from({ length: n }, (_, i) => {
     const a = (i / n) * Math.PI * 2;
     const q = toStage({ x: c.x + radius * Math.cos(a), y: c.y + radius * Math.sin(a) });
@@ -59,7 +63,7 @@ export function ringPoints(c: Point, radius: number, n = 64): [number, number][]
   });
 }
 
-export const ringPath = (c: Point, radius: number, n = 64): string =>
+export const ringPath = (c: Point, radius: number, n = RING_SIDES): string =>
   ringPoints(c, radius, n)
     .map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`)
     .join('') + 'Z';

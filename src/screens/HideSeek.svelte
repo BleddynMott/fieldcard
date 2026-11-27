@@ -50,8 +50,9 @@
   let scene: SVGGElement | undefined = $state();
 
   // today's pieces where they stand on the stage, back to front
+  const playground = $derived(generatePlayground(card));
   const pieces = $derived(
-    generatePlayground(card)
+    playground
       .map((sp) => {
         const kind = P.kinds[sp.kind];
         const at = standing(sp, FLATS[kind].h);
@@ -59,7 +60,6 @@
       })
       .sort((a, b) => a.y - b.y),
   );
-  const playground = $derived(generatePlayground(card));
   const spotOn = $derived(phase === 'seek' || phase === 'reveal');
   // the rule's own answer to "what does the spot find": those pieces show their paint
   const found = $derived(spotOn ? spotsFound(seek, playground) : []);
@@ -155,8 +155,9 @@
   const fact = $derived(reveal?.biggest ? [`The ${reveal.biggest.kind} ${reveal.biggest.tied ? 'tied for' : 'drew'}`, 'the biggest crowd.'] : ['Nobody hid today.']);
   const doubled = $derived(outcome?.result.dares?.taken === 1);
   const paid = $derived(outcome ? (outcome.points < 0 ? `−${-outcome.points}` : String(outcome.points)) : '');
-  // right: the lamps you played for are lit. Wrong: they stay dark, and the caption says why
-  const paidCaption = $derived(!outcome ? '' : !outcome.right ? 'POINTS · UNDER 50' : doubled ? `POINTS · ${outcome.base} DOUBLED` : 'POINTS · BANKED');
+  // right: the lamps you played for are lit. Wrong: they stay dark, and the caption says why.
+  // The caption or the number always shows the base, so the two halves beside it add up
+  const paidCaption = $derived(!outcome ? '' : !outcome.right ? `POINTS · ${outcome.base} IS UNDER 50` : doubled ? `POINTS · ${outcome.base} DOUBLED` : 'POINTS · BANKED');
   const wrong = $derived(!!outcome && !outcome.right);
   const lost = $derived(wrong && doubled);
   const labels: Record<Phase, string> = { hide: 'Hide: tap a piece of scenery to hide behind', seek: 'Seek: drag the follow spot to where most people hid', dare: 'Hide and Seek: double or bank', reveal: 'Hide and Seek: where everyone hid' };
@@ -234,6 +235,7 @@
           onpointermove={move}
           onpointerup={up}
           onpointercancel={up}
+          onlostpointercapture={up}
           onkeydown={seekKey}
         />
       {/if}

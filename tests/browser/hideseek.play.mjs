@@ -15,7 +15,9 @@ const { dared, rightFor, stepResult } = await load('/src/lib/rules/for-day.ts');
 const { toStage, onPlayground } = await load('/src/components/hideseek/floor.ts');
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-const words = (texts, name) => [...new Set(texts)].join(' ').replace(name, ' ').split(/[^A-Za-z']+/).filter(Boolean).length;
+// a glowing line is drawn twice, one copy straight after the other: count it once. The game's
+// name and numbers do not count.
+const words = (texts, name) => texts.filter((t, i) => t !== texts[i - 1]).join(' ').replaceAll(name, ' ').split(/[^A-Za-z']+/).filter(Boolean).length;
 const sealed = 'document.querySelectorAll("[data-crowd-card],[data-you-card],[data-result]").length === 0';
 const svgText = '[...document.querySelectorAll("svg.stage text")].map((t) => t.textContent)';
 

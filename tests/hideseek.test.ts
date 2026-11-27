@@ -90,11 +90,11 @@ describe("the follow spot's pool is the rule's circle", () => {
       // look at each piece in turn, a little off it, and at the middle
       const looks = [{ x: 0.5, y: 0.5 }, ...spots.map((s) => onPlayground({ x: s.x + 0.05, y: s.y - 0.04 }))];
       for (const look of looks) {
-        const ring = ringPoints(look, P.seekRadius, 256);
+        const ring = ringPoints(look, P.seekRadius); // as many sides as the screen draws
         const found = spotsFound(look, spots);
         for (const sp of spots) {
           // the outline is a many-sided shape: leave out a piece within a hair of the edge
-          if (Math.abs(dist(sp, look) - P.seekRadius) < 0.002) continue;
+          if (Math.abs(dist(sp, look) - P.seekRadius) < 0.004) continue;
           const at = toStage(sp);
           expect(inside(ring, at.x, at.y), `card ${card} spot ${sp.id}`).toBe(found.includes(sp.id));
           checked++;
@@ -102,6 +102,29 @@ describe("the follow spot's pool is the rule's circle", () => {
       }
     }
     expect(checked).toBeGreaterThan(9000);
+  });
+
+  it('worked examples by hand: the outline passes through the four places a radius away', () => {
+    const c = { x: 0.5, y: 0.5 };
+    const ring = ringPoints(c, 0.16, 4); // right, front, left, back
+    const right = toStage({ x: 0.66, y: 0.5 });
+    const front = toStage({ x: 0.5, y: 0.66 });
+    expect(ring[0][0]).toBeCloseTo(right.x, 9);
+    expect(ring[0][1]).toBeCloseTo(right.y, 9);
+    expect(ring[1][0]).toBeCloseTo(195, 9);
+    expect(ring[1][1]).toBeCloseTo(front.y, 9);
+    // the pool is deeper than a flat circle would be at the front, and wider there than at the back
+    const full = ringPoints(c, 0.16);
+    const widthAt = (y: number) => {
+      const xs = full.filter((p) => Math.abs(p[1] - y) < 4).map((p) => p[0]);
+      return Math.max(...xs) - Math.min(...xs);
+    };
+    expect(widthAt(toStage({ x: 0.5, y: 0.6 }).y)).toBeGreaterThan(widthAt(toStage({ x: 0.5, y: 0.4 }).y));
+    // a square, by hand
+    const sq: [number, number][] = [[0, 0], [10, 0], [10, 10], [0, 10]];
+    expect(inside(sq, 5, 5)).toBe(true);
+    expect(inside(sq, 15, 5)).toBe(false);
+    expect(inside(sq, 5, -1)).toBe(false);
   });
 
   it('the outline is the same twice and is a closed path', () => {
