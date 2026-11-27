@@ -13,7 +13,7 @@ const data = () => b.eval(`(() => { const d = document.querySelector('[data-stat
 
 try {
   b = await launch();
-  const { openStopPoints, peekField, simPeekLine } = await vite.ssrLoadModule('/src/lib/rules/for-stop.ts');
+  const { openStopPoints, peekField, simPeekLine, stopFields } = await vite.ssrLoadModule('/src/lib/rules/for-stop.ts');
   const { goScores, crowdedThird, stopColumn } = await vite.ssrLoadModule('/src/lib/rules/for-stop-reveal.ts');
   const { fieldsFor } = await vite.ssrLoadModule('/src/lib/rules/fields.ts');
   const { values } = await vite.ssrLoadModule('/src/lib/rules/field.ts');
@@ -64,7 +64,7 @@ try {
     expect(peeked === (mode === 'peek'), `peeked to be stored as ${mode === 'peek'}`);
 
     // the score is the rules': recomputed here from the play record
-    const fields = fieldsFor(card).openStop.places.map((go) => values(go));
+    const fields = stopFields(card);
     const want = openStopPoints(places, fields);
     expect(points === want, `card ${card}: stored ${points} to equal openStopPoints ${want} for ${d.places}`);
     const shown = await b.eval('[...document.querySelectorAll("[data-go-score]")].map((t) => t.dataset.goScore)');

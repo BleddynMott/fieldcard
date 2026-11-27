@@ -190,8 +190,8 @@ describe('the simulated fields (until G-03)', () => {
       expect(f.openStop.places.length).toBe(3); // R-15: one field per go
       for (const go of f.openStop.places) {
         expect(go.length).toBe(config.crowd.size);
-        expect(go.every((e) => e.modelled && e.value >= 0 && e.value <= 1)).toBe(true);
-        const price = openStopPrice(0.5, v(go));
+        expect(go.every((e) => e.modelled && e.value.place >= 0 && e.value.place <= 1)).toBe(true);
+        const price = openStopPrice(0.5, v(go).map((e) => e.place));
         expect(price >= 1 && price <= 5).toBe(true);
       }
       const lj = longJumpScore(1, v(f.longJump.takeoffs));

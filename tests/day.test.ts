@@ -3,11 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { nextMove, resultsOf, STEPS } from '../src/lib/run';
 import { doubleOrBank } from '../src/lib/rules/dare';
 import { fieldsFor } from '../src/lib/rules/fields';
-import { values } from '../src/lib/rules/field';
 import { countScore, hideSeekPoints, jumpRun, jumpScore, lightAt, lightOf, repeatScore, sortScore, takeoffAt } from '../src/lib/rules/for-events';
 import { abandonedStep, betterThan, BUCKET, dared, dayPersonality, dayRecord, dayScore, doubles, fieldDay, handsTruth, readForm, rightFor, selectScore, stepResult } from '../src/lib/rules/for-day';
 import { pairField, pairPickCard, pairPickScore } from '../src/lib/rules/for-pair';
-import { openStopPoints, openStopScore, openStopScoresWithin, peekField, peekLine, simPeekLine, simStopPoints } from '../src/lib/rules/for-stop';
+import { openStopPoints, openStopScore, openStopScoresWithin, peekField, peekLine, simPeekLine, simStopPoints, stopFields } from '../src/lib/rules/for-stop';
 import { AttemptStore, MemoryKV } from '../src/lib/store';
 
 const cards = Array.from({ length: 60 }, (_, i) => i + 1);
@@ -50,7 +49,7 @@ describe('the open track, most to least (R-19)', () => {
 
   it('over 60 cards: scores are 0 to 100 and the same twice', () => {
     for (const c of cards) {
-      const fields = fieldsFor(c).openStop.places.map((g) => values(g));
+      const fields = stopFields(c);
       const pts = openStopPoints([0.1, 0.5, 0.9], fields);
       expect(pts).toBeGreaterThanOrEqual(0);
       expect(pts).toBeLessThanOrEqual(100);
@@ -70,8 +69,8 @@ describe('the peek (R-21)', () => {
   it('the line is each group\'s average, and is null when a group is too small', () => {
     const rec = (peeked: boolean, points: number) => ({ peeked, points });
     const five = (peeked: boolean, pts: number[]) => pts.map((p) => rec(peeked, p));
-    expect(peekLine([...five(true, [10, 20, 30, 40, 50]), ...five(false, [60, 60, 60, 61, 61])], { minGroup: 5, simShare: 0.4 })).toEqual({ peekers: 30, rest: 60, peeked: 5, others: 5 });
-    expect(peekLine([...five(true, [10, 20, 30, 40]), ...five(false, [60, 60, 60, 61, 61])], { minGroup: 5, simShare: 0.4 })).toBeNull();
+    expect(peekLine([...five(true, [10, 20, 30, 40, 50]), ...five(false, [60, 60, 60, 61, 61])], { minGroup: 5 })).toEqual({ peekers: 30, rest: 60, peeked: 5, others: 5 });
+    expect(peekLine([...five(true, [10, 20, 30, 40]), ...five(false, [60, 60, 60, 61, 61])], { minGroup: 5 })).toBeNull();
   });
 
   it('the simulated line counts you, and is steady for a card', () => {

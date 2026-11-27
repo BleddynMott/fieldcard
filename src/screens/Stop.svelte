@@ -20,10 +20,8 @@
   import { stopParams } from '../lib/config';
   import { markerAt, round } from '../lib/events/stop';
   import { dareStopCard } from '../lib/rules/dare';
-  import { values } from '../lib/rules/field';
-  import { fieldsFor } from '../lib/rules/fields';
   import { stepResult, type StepId, type StepResult } from '../lib/rules/for-day';
-  import { openStopPoints, peekField, simPeekLine } from '../lib/rules/for-stop';
+  import { openStopPoints, peekField, simPeekLine, stopFields } from '../lib/rules/for-stop';
   import { BAR, crowdedThird, goScores, stopColumn } from '../lib/rules/for-stop-reveal';
   import { columns, CX, type BulbKind } from '../lib/stage';
   import { tokenMs } from '../lib/tokens';
@@ -33,7 +31,7 @@
   const p = stopParams();
   const PILE = 8; // the tallest pile of cards, so your card has a seat to stand on above it
   const goes = $derived(dareStopCard(card).goes);
-  const fields = $derived(fieldsFor(card).openStop.places.map((go) => values(go)));
+  const fields = $derived(stopFields(card));
   const yesterday = $derived(peekField(card));
 
   // offer: the peek. ready: the bar is dark until your first tap. running: the bulb runs.

@@ -2,13 +2,11 @@
 // over 60 cards the same output twice and in range.
 import { describe, expect, it } from 'vitest';
 import { columns } from '../src/lib/stage';
-import { fieldsFor } from '../src/lib/rules/fields';
-import { values } from '../src/lib/rules/field';
-import { openStopPoints, openStopScore } from '../src/lib/rules/for-stop';
+import { openStopPoints, openStopScore, stopFields } from '../src/lib/rules/for-stop';
 import { BAR, crowdedThird, goScores, stopColumn } from '../src/lib/rules/for-stop-reveal';
 
 const cards = Array.from({ length: 60 }, (_, i) => i + 1);
-const fieldsOf = (card: number) => fieldsFor(card).openStop.places.map((go) => values(go));
+const fieldsOf = (card: number) => stopFields(card);
 
 describe('the bulb a place lights', () => {
   it('worked examples: thirteen equal cells', () => {

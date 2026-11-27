@@ -1,0 +1,49 @@
+# G-17 Settle the card: the rules merged, one way of doing things, the read on the Stop you played
+
+## Restart point (update after every step)
+
+- **Done:** the eleven merged worktrees and their branches are removed; `g02b-rules` (`1996e59`, R-19 to R-23) is merged into `g02-card` and the stand-ins for Stop, Pair and Repeat now are the signed rules.
+- **Next:** the consistency pass (spec 2); the graph read on the open track (spec 3); the lever's stake drawn as options for him (spec 4); then his look on a phone.
+- **Rulings:** from 120, at the bottom.
+
+Size: project, and why: it merges scoring rules and changes which field the graph read is about. The interview is his reply of 27 Nov, after the run's summary (`tasks/G-16-scorecard.md`): "go and merge rules and clean worktrees, if it makes sense to do that first adn then me to check it?" That grants the merge of `g02b-rules` into `g02-card` and the removal of the worktrees, and takes my recommendations for the rest: ruling 11 stands, a consistency pass, the read on the open track, and options drawn for the lever.
+
+## Spec
+
+1. **The rules.** `g02b-rules` is merged. Where a stand-in in `src/lib/rules/for-*.ts` has a signed twin (the open track's score and points, the peek's field and line, Repeat's score, Pair's board and score), the stand-in is removed and the signed function is used. No signed rule's numbers change. What stays mine is listed in the Log.
+2. **One way of doing things, on all nine steps** (the whole-card review's findings 1 to 15):
+   - how a step starts; where Next sits; how what a step paid is captioned after the lever; the sign on a number; how a loss is drawn; how SIMULATED CROWD is said; title sizes for the same kind of state; the lever's title; focus colour.
+   - Each is settled once, written as a ruling, and applied to every screen.
+3. **The graph read is about the Stop the player just played** (the open track, today's field), not plain Stop's notch.
+4. **The lever's stake:** two or three options drawn on one page for him to pick. Nothing in the app changes for this until he picks.
+
+## Named checks, fixed before work
+
+1. `bash scripts/ci-checks.sh` ends `ci-checks: all passed`; `bash scripts/design-check.sh` ends `design-check: pass`; `bash scripts/play-checks.sh` ends `play-checks: 13 passed` (or more), after each of spec 1, 2 and 3.
+2. Spec 1: no function in `for-stop.ts`, `for-pair.ts` or `for-events.ts` duplicates a signed one (`grep` for the bodies); the tests that pinned the stand-ins now pin the signed functions.
+3. Spec 2: a table in the Log, one row per step, one column per item, read off the running screens, with every cell the same or its difference explained.
+4. Spec 3: the read's fact line and Stop's reveal agree on the same card (a play test asserts the read's pile is built from the open track's field).
+5. One fresh-context review after spec 2 and 3, graded against this spec and `DESIGN.md`; CI first; told to report everything.
+6. He looks at it on a phone.
+
+Signed:
+Merge:
+User can now: play the card on the rules session's real rules, with the worktrees gone.
+
+## Log
+
+- 27 Nov. **Worktrees.** All eleven `worktree-agent-*` branches were fully merged into `g02-card` with nothing uncommitted (checked each); removed the worktrees and deleted the branches. `git worktree list` shows the main checkout and `../daily-game-rules` only.
+- 27 Nov. **The rules merged.** `git merge g02b-rules` had no conflicts in git. One seam broke, as the G-06 review had said it would: the open track's field entries are `{ place, peeked }`, not numbers (17 type errors, 20 failing tests). Fixed by:
+  - `for-stop.ts` is now the signed rules re-exported (`openStopScore`, `openStopPoints`, `openStopScoresWithin`, `peekLine`, `peekField`), plus three things the screens need: `stopFields(card)` (today's places, one list a go), `simStopPoints`, and `simPeekLine(card, you)` (the signed line with you added). **The peekers are now the field's own:** from card 2 a share of simulated players peek and half of them follow yesterday's emptiest spots, so ruling 19 ("two random groups") no longer holds and is withdrawn.
+  - `for-pair.ts`: `pairPickCard` and `pairPickScore` are `pick.ts`'s. `for-events.ts`: `repeatScore` is `dare.ts`'s.
+  - `config/screens.json` lost its "peek" block; `rules.peek` in `games.json` is used.
+  - Still mine, with no signed twin: `countScore`, `sortScore`, `jumpScore` and Long jump's run, `hideSeekPoints`, everything in `for-day.ts` (how a day adds up, `rightFor`, the simulated field's day), and each screen's own `for-<step>.ts`.
+  - Not used yet from the merge: Count's look at five (R-23: `countLooks`, `lookFor`, `lookLine`), which has no screen; `doubleOn(card)`, which drops Count's lever on look days; Pair's trap-day decoy (nothing feeds it yesterday's wrong picks).
+  - Checks: `ci-checks`: see the next entry · `design-check: pass` · `play-checks: 13 passed` · 345 unit tests.
+
+## Rulings
+
+Mine, under K03. Numbering runs on from the run (1 to 118).
+
+120. **Ruling 19 is withdrawn.** The peekers line now comes from the rules session's simulated peekers, who follow yesterday's gaps.
+121. **Count keeps its lever every day** until the look at five has a screen. `doubleOn(card)` would take it away on half the days and put nothing in its place.

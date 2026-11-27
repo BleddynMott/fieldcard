@@ -1,6 +1,6 @@
 // Count, Repeat, Sort, Long jump and Hide and Seek on the 0-to-100 scale (R-20: every event 0 to
-// 100 before its dare, each rounded). STAND-IN (G-05 ruling 6): repeatScore matches the rules
-// session's uncommitted function of that name. The signed rules they sit on are untouched.
+// 100 before its dare, each rounded). repeatScore is the signed rule's (dare.ts, merged 27 Nov),
+// re-exported; the rest are mine (G-06 rulings) and sit on signed rules that are untouched.
 import { dayOfCard, weekdayStep } from '../card';
 import { config } from '../config';
 import { round } from '../events/stop';
@@ -8,7 +8,7 @@ import type { SortResult } from '../events/sort';
 import { rankKey } from '../results';
 import { between, stream } from '../rng';
 import { shareBeaten } from '../stats';
-import { longJumpScore, type RepeatOutcome } from './dare';
+import { longJumpScore, repeatScore } from './dare';
 import { screens } from './for-screens';
 
 /** Count: the share of the field your answer beats on distance from the truth, ties half. */
@@ -17,21 +17,7 @@ export function countScore(answer: number, truth: number, fieldAnswers: number[]
   return Math.round(shareBeaten([Math.abs(answer - truth)], fieldAnswers.map((a) => [Math.abs(a - truth)])));
 }
 
-/** R-20: Repeat. Banking (or finishing) scores the share of the field whose longest run was
- *  shorter than the longest round you cleared (clearedLen, 0 if none), ties half. Failing a round
- *  you chose to try scores 0. An empty field scores 50. */
-export function repeatScore(clearedLen: number, outcome: RepeatOutcome, fieldLongest: number[]): number {
-  if (!(clearedLen >= 0)) throw new Error('repeatScore: clearedLen must be 0 or more');
-  if (fieldLongest.some((l) => !(l >= 0))) throw new Error('repeatScore: field lengths must be 0 or more');
-  if (outcome === 'failed') return 0;
-  if (fieldLongest.length === 0) return 50;
-  let s = 0;
-  for (const l of fieldLongest) {
-    if (l < clearedLen) s += 1;
-    else if (l === clearedLen) s += 0.5;
-  }
-  return Math.round((s / fieldLongest.length) * 100);
-}
+export { repeatScore };
 
 /** Sort: the share of the field beaten on pairs out of order, then time (G-02's rank key). */
 export function sortScore(mine: SortResult, field: SortResult[]): number {

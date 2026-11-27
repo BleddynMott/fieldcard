@@ -451,10 +451,20 @@
     },
     "dareStop": {
       "_about": "R-14 and R-15 (his reply, 28 Nov). mode 'notch': Stop's goes with a notch notchWidth of the track all week (plain Stop's is 7% narrowing to 2.8%). mode 'open': no notch; a stop anywhere pays by how few of the field stopped within openWindow of it, on the same go.",
-      "_mode": "R-17 (28 Nov, his 'open track replaces the rope thing'): 'open' is the default; 'notch' (12%) stays as a switch.",
+      "_mode": "R-17 (28 Nov, his 'open track replaces the rope thing'): 'open' is the default; 'notch' (12%) stays as a switch. Notch mode still prices 1 to 5 (stopPrice), not on R-20's 0 to 100: switching back needs a rescale first.",
       "mode": "open",
       "notchWidth": 0.12,
       "openWindow": 0.03
+    },
+    "peek": {
+      "_about": "R-21 (his rulings 40 to 42, 27 Nov): the free peek at yesterday's open track. The reveal's line (peekers' average v the rest's) shows only if both groups have at least minGroup players.",
+      "minGroup": 5
+    },
+    "countLook": {
+      "_about": "R-23 (his reply, 27 Nov): on a seeded share of days Count offers a free look at `others` random players' answers; you may then change your number. Count has no double or bank on those days. The reveal line's percents need at least minGroup players. Probe F: a free look always helps; his to rule (look or dare).",
+      "share": 0.5,
+      "others": 5,
+      "minGroup": 5
     },
     "repeatBank": {
       "maxPrice": 10,
@@ -533,7 +543,7 @@
       ]
     },
     "meet": {
-      "_about": "Hunch when you and the crowd disagree. R-7: keep +2 if closer / -1 if further, switch 0. G-00d is split: Read 2, Read 4 and ruling 2 say going with the crowd is safe and earns no Hunch; Read 3 says both score +1/-1. Probe B (tasks/G-02b.md): with +1/-1 either way nobody should ever keep, so this is the only setting where the choice is real. His call.",
+      "_about": "Hunch when you and the crowd disagree. R-7: keep +2 if closer / -1 if further, switch 0. G-00d is split: Read 2, Read 4 and ruling 2 say going with the crowd is safe and earns no Hunch; Read 3 says both score +1/-1. Probe B (tasks/G-02b.md): with +1/-1 either way nobody should ever keep, so this is the only setting where the choice is real. His call. R-23 (27 Nov): on Count this is replaced by the look at five; it stays on Pair.",
       "keepCloser": 2,
       "keepFurther": -1,
       "switchCloser": 0,
@@ -606,6 +616,13 @@
           { "share": 0.15, "mean": 94, "sd": 3 },
           { "share": 0.3, "mean": 50, "sd": 30 }
         ]
+      },
+      "peek": {
+        "_about": "R-21, made up: the share of simulated players who peek; of them, `follow` aim at one of the `thinnest` emptiest of `spots` even spots in what the peek shows (yesterday, peekers and all), chosen at random; the rest play their habit.",
+        "share": 0.4,
+        "follow": 0.5,
+        "thinnest": 3,
+        "spots": 21
       },
       "drawing": {
         "weightFrom": 0.3,

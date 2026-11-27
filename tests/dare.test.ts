@@ -6,11 +6,16 @@ import {
   braverThan,
   dareStopCard,
   dareStopParams,
+  dayPoints,
   doubleOrBank,
   longJumpScore,
   openStopPoints,
   openStopPrice,
+  openStopScore,
+  openStopScoresWithin,
+  peekLine,
   repeatPoints,
+  repeatScore,
   repeatPrices,
   ropeHolds,
   ropeLadder,
@@ -319,12 +324,106 @@ describe("Dare's Stop: R-14 the 12% notch, R-15 his open track", () => {
       expect(openStopPrice(at + 0.03, c)).toBe(openStopPrice(0.13, crowd.map(() => 0.1)));
     }
   });
-  it('open: the points are the average of the three go prices, to 0.1 (R-15b)', () => {
-    const crowd = Array(100).fill(0.5);
-    // prices 1, 5, 5: average 3.7 (11 / 3 = 3.67)
-    expect(openStopPoints([0.5, 0.9, 0.1], [crowd, crowd, crowd])).toBe(3.7);
-    expect(() => openStopPoints([0.5], [crowd, crowd])).toThrow();
+  it('R-19: one go scores "most to least", by hand', () => {
+    // field 0.5, 0.5, 0.5, 0.9; window 3%. A spot's business: the others within 3%, you included.
+    const f = [0.5, 0.5, 0.5, 0.9];
+    const W = { ...rules().dareStop, openWindow: 0.03 };
+    // at 0.9 you have 1 (the 0.9); each 0.5 has 2 (busier, 3), the 0.9 has 1, you (a tie, half): 3.5 of 4
+    expect(openStopScore(0.9, f, W)).toBe(87.5);
+    // at 0.5 you have 3; each 0.5 has 2 others + you = 3 (ties, 1.5); the 0.9 has 0: 1.5 of 4
+    expect(openStopScore(0.5, f, W)).toBe(37.5);
+    // at 0.2 you have 0; the 0.5s have 2 (busier, 3), the 0.9 has 0 (a tie, half): 3.5 of 4
+    expect(openStopScore(0.2, f, W)).toBe(87.5);
+    // K05 round 5, 2: joining one player is a tie, not a loss
+    expect(openStopScore(0.5, [0.5], W)).toBe(50);
+    expect(openStopScore(0.3, [], W)).toBe(50); // R-10
+    expect(() => openStopScore(1.01, f, W)).toThrow();
+    expect(() => openStopScore(0.5, [0.5, -0.1], W)).toThrow();
+  });
+  it('R-19: a stop exactly the window away counts as near', () => {
+    const W = { ...rules().dareStop, openWindow: 0.03 };
+    // 0.53 has both 0.5s near (2); each 0.5 has the other and you (2): ties
+    expect(openStopScore(0.53, [0.5, 0.5], W)).toBe(50);
+    // 0.54 has none near; each 0.5 has 1: both busier
+    expect(openStopScore(0.54, [0.5, 0.5], W)).toBe(100);
+  });
+  it('R-19: the points are the average of the three goes, rounded', () => {
+    const f = [0.5, 0.5, 0.5, 0.9];
+    const W = { ...rules().dareStop, openWindow: 0.03 };
+    // 87.5, 37.5, 87.5: 212.5 / 3 = 70.83
+    expect(openStopPoints([0.9, 0.5, 0.2], [f, f, f], W)).toBe(71);
+    expect(() => openStopPoints([0.5], [f, f])).toThrow();
     expect(() => openStopPoints([], [])).toThrow();
+  });
+  it('R-19: everyone in a field at once, by hand', () => {
+    const W = { ...rules().dareStop, openWindow: 0.03 };
+    // business 2, 2, 2, 0: the 0.9 beats all three; each 0.5 ties two others (half each) of three
+    const s = openStopScoresWithin([0.5, 0.5, 0.5, 0.9], W);
+    expect(s[3]).toBe(100);
+    for (const x of s.slice(0, 3)) expect(x).toBeCloseTo(100 / 3, 9);
+  });
+  it('R-19: scoring everyone at once is exactly scoring each against the rest (K05 round 5, 2 and 7)', () => {
+    const rng = mulberry32(5);
+    for (let t = 0; t < 20; t++) {
+      const field = Array.from({ length: 40 }, () => Math.round(rng() * 100) / 100);
+      const within = openStopScoresWithin(field);
+      field.forEach((x, i) => expect(within[i]).toBe(openStopScore(x, field.filter((_, j) => j !== i))));
+    }
+  });
+  it('R-19b: an end of the track is not empty by construction (K05 round 5, 3)', () => {
+    // 200 even (uniform) fields of 400: on average the ends score as the middle does (about 50).
+    // Unscaled, the review measured 99.75 at 0 against 47 at 0.5 on an even field.
+    const rng = mulberry32(3);
+    const avg: Record<string, number> = { 0: 0, 0.01: 0, 0.5: 0, 1: 0 };
+    for (let t = 0; t < 200; t++) {
+      const f = Array.from({ length: 400 }, () => rng());
+      for (const at of Object.keys(avg)) avg[at] += openStopScore(Number(at), f) / 200;
+    }
+    // measured: 52.5 at 0, 52.2 at 0.01, 49.0 at 1, 49.6 at 0.5; the ends are mirrors, so the
+    // gaps are sampling noise; 4 catches the old 99.75 and anything near it
+    for (const at of ['0', '0.01', '1']) expect(Math.abs(avg[at] - avg['0.5'])).toBeLessThan(4);
+  });
+  it('R-19b: equal counts tie wherever they are, and the ends are mirrors (K05 round 6, 1, 2 and 4)', () => {
+    // each has one neighbour: all tie
+    expect(openStopScoresWithin([0.2, 0.2, 0.7, 0.7])).toEqual([50, 50, 50, 50]);
+    // 0 and 1 have one neighbour at x2 (2); 0.01 and 0.99 have one at x1.5 (1.5): the 0.01 and 0.99
+    // beat both 2s and tie each other (2.5 of 3); the 0 and 1 tie each other (0.5 of 3)
+    const s = openStopScoresWithin([0, 0.01, 0.99, 1]);
+    expect(s[0]).toBe(s[3]);
+    expect(s[1]).toBe(s[2]);
+    expect(s[1]).toBeCloseTo(250 / 3, 9);
+    expect(s[0]).toBeCloseTo(50 / 3, 9);
+    expect(() => openStopScore(0.5, [0.5], { ...rules().dareStop, openWindow: 0 })).toThrow();
+  });
+  it('R-19: exactly, even a stop just at the window edge (K05 round 7, 1)', () => {
+    for (const field of [[0.04, 0.070000001], [0.04, 0.070000001, 0.5]]) {
+      const within = openStopScoresWithin(field);
+      field.forEach((x, i) => expect(within[i]).toBe(openStopScore(x, field.filter((_, j) => j !== i))));
+    }
+  });
+  it('R-20: Repeat on 0 to 100', () => {
+    // cleared a round of 5: beats the 3, ties the 5 (half): 1.5 of 4
+    expect(repeatScore(5, 'banked', [3, 5, 7, 9])).toBe(38); // 37.5, rounded
+    expect(repeatScore(9, 'finished', [3, 5, 7, 9])).toBe(88); // 87.5
+    expect(repeatScore(0, 'banked', [0, 3])).toBe(25); // banked before clearing a round: ties the 0, half of 1 in 2
+    expect(repeatScore(7, 'failed', [3, 5, 7, 9])).toBe(0);
+    expect(repeatScore(4, 'banked', [])).toBe(50);
+    expect(() => repeatScore(-1, 'banked', [3])).toThrow();
+    expect(() => repeatScore(3, 'banked', [NaN])).toThrow();
+  });
+  it('R-20: the day is the sum, and doubling runs -base to 2 x base on 0 to 100', () => {
+    expect(dayPoints([80, doubleOrBank(true, 60, 'double'), 45])).toBe(245);
+    expect(doubleOrBank(false, 60, 'double')).toBe(-60);
+    expect(dayPoints([])).toBe(0);
+    expect(dayPoints([37.4, 0.4])).toBe(38); // a safety net: events come in whole (R-20)
+  });
+  it('R-21: the peek line', () => {
+    const recs = (n: number, peeked: boolean, points: number) => Array.from({ length: n }, () => ({ peeked, points }));
+    expect(peekLine([...recs(5, true, 40), ...recs(5, false, 60)], { minGroup: 5 })).toEqual({ peekers: 40, rest: 60, peeked: 5, others: 5 });
+    expect(peekLine([...recs(4, true, 40), ...recs(5, false, 60)], { minGroup: 5 })).toBeNull();
+    expect(peekLine([...recs(5, true, 40)], { minGroup: 5 })).toBeNull();
+    // averages round: 41 and 42 -> 41.5 -> 42
+    expect(peekLine([{ peeked: true, points: 41 }, { peeked: true, points: 42 }, { peeked: false, points: 1 }], { minGroup: 1 })?.peekers).toBe(42);
   });
   it('the dare card carries the mode', () => {
     expect(dareStopCard(1).mode).toBe(rules().dareStop.mode);

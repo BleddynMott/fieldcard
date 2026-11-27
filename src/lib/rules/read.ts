@@ -36,7 +36,8 @@ export function meetHunch<T>(
 export const numberDistance = (a: number, b: number) => Math.abs(a - b);
 export const pickDistance = <T>(a: T, b: T) => (a === b ? 0 : 1);
 
-/** Count's crowd answer, the hill's peak: the most common answer; a tie goes to the one closest
+/** Since R-23 (27 Nov) Count meets the look at five, not this; kept for the probes and Read.
+ *  Count's crowd answer, the hill's peak: the most common answer; a tie goes to the one closest
  *  to the median, then to the lower. Undefined for an empty field. */
 export function countPeak(answers: number[]): number | undefined {
   if (answers.length === 0) return undefined;
@@ -53,8 +54,16 @@ export function countPeak(answers: number[]): number | undefined {
 /** Pair's four: `four` distinct field players drawn at random (all of them if the field is smaller).
  *  Use fourFor to seed it per player (R-11), so different players meet different fours. */
 export function drawFour(fieldSize: number, rng: Rng, p = rules().meet): number[] {
+  return drawSome(fieldSize, p.four, rng);
+}
+
+/** `count` distinct field players drawn at random (all of them if the field is smaller): Pair's
+ *  four (drawFour) and Count's look (R-23). */
+export function drawSome(fieldSize: number, count: number, rng: Rng): number[] {
+  if (!(Number.isInteger(count) && count >= 0)) throw new Error('drawSome: count must be a whole number, 0 or more');
+  if (!(Number.isInteger(fieldSize) && fieldSize >= 0)) throw new Error('drawSome: fieldSize must be a whole number, 0 or more');
   const idx = Array.from({ length: fieldSize }, (_, i) => i);
-  const k = Math.min(p.four, fieldSize);
+  const k = Math.min(count, fieldSize);
   for (let i = 0; i < k; i++) {
     const j = i + Math.min(fieldSize - 1 - i, Math.floor(rng() * (fieldSize - i)));
     [idx[i], idx[j]] = [idx[j], idx[i]];

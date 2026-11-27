@@ -46,11 +46,12 @@ describe('what a cut-out shows (ruling 72)', () => {
   });
 });
 
-describe("the board's signature (the rules session's)", () => {
-  it("yesterday's wrong picks are taken and not used yet; the shapes are a copy", () => {
+describe("the board is the signed rule's (pick.ts)", () => {
+  it('with no wrong picks from yesterday there is no decoy; the shapes are a copy', () => {
     for (const c of cards.slice(0, 10)) {
       const a = pairPickCard(c);
-      expect(pairPickCard(c, [1, 2, 3])).toEqual(a);
+      expect(pairPickCard(c, [])).toEqual(a);
+      expect(a.decoy).toBeNull();
       a.shapes[a.twin].form = (a.shapes[a.twin].form + 1) % 4;
       const again = pairPickCard(c);
       expect(again.shapes[again.twin]).toEqual(again.shapes[again.lit]);

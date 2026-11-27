@@ -1,45 +1,16 @@
 // Pair as one pick (R-22): one shape is lit and you tap its twin; then the four's picks, and keep
-// or switch (R-7). STAND-IN (G-05 ruling 6): pairPickScore matches the rules session's
-// function (g02b-rules, not merged here); pairPickCard is the smallest version (no trap-day decoy: nothing feeds it yet).
-import { config, pairParams } from '../config';
+// or switch (R-7). The board and the score are the signed rules' (pick.ts, merged 27 Nov),
+// re-exported so the screen's imports hold; the rest is what Pair's screen needs on top.
+import { config } from '../config';
 import { crowdFor } from '../crowd';
-import { generatePair, type Shape } from '../events/pair';
+import type { Shape } from '../events/pair';
 import { stream } from '../rng';
 import type { DareChoice } from './dare';
 import { screens } from './for-screens';
+import { pairPickCard, pairPickScore, type PairPickCard } from './pick';
 import { fourFor, majority } from './read';
 
-export interface PairPickCard {
-  shapes: Shape[];
-  lit: number; // the shape shown lit; you tap its twin
-  twin: number; // the right answer
-}
-
-/** G-02's Pair board with one of the identical two lit (seeded); the answer is the other.
- *  The signature is the rules session's (yesterday's wrong picks feed its trap-day decoy); they
- *  are not used here yet. The shapes are a copy, so a caller cannot change the day's board. */
-export function pairPickCard(card: number, _yesterdayWrong: number[] = [], pp = pairParams()): PairPickCard {
-  const base = generatePair(card, pp);
-  const [a, b] = base.pair;
-  const lit = stream(config.seedName, card, 'pair-pick')() < 0.5 ? a : b;
-  return { shapes: base.shapes.map((s) => ({ ...s })), lit, twin: lit === a ? b : a };
-}
-
-/** R-22: the blind tap's score, 0 to 100, rounded. Wrong scores 0. Right scores the share of the
- *  field's blind taps beaten by time: a wrong one (null) is beaten, a slower one is beaten, ties
- *  count half. An empty field scores 50. Switching afterwards cannot buy it. */
-export function pairPickScore(right: boolean, ms: number, field: (number | null)[]): number {
-  if (!(Number.isFinite(ms) && ms >= 0)) throw new Error('pairPickScore: ms must be 0 or more');
-  if (field.some((f) => f !== null && !(Number.isFinite(f) && f >= 0))) throw new Error('pairPickScore: field times must be 0 or more, or null');
-  if (!right) return 0;
-  if (field.length === 0) return 50;
-  let s = 0;
-  for (const f of field) {
-    if (f === null || f > ms) s += 1;
-    else if (f === ms) s += 0.5;
-  }
-  return Math.round((s / field.length) * 100);
-}
+export { pairPickCard, pairPickScore, type PairPickCard };
 
 const differs = (a: Shape, b: Shape) => Number(a.form !== b.form) + Number(a.kit !== b.kit) + Number(a.style !== b.style);
 

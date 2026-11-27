@@ -1,10 +1,5 @@
 {
   "_about": "Numbers the screens' stand-in rules need that config/games.json does not hold yet (G-06). Made up by the agent, marked as rulings in tasks/G-06-home.md; none changes a signed rule. They move into games.json 'rules' when the rules session's R-19 to R-23 are merged.",
-  "peek": {
-    "_about": "R-21 stand-in. minGroup and simShare are the rules session's rules.peek.minGroup and rules.sim.peek.share, copied so games.json need not be touched. Simulated players flagged as peekers play the same habits here (the rules session's followers are not modelled on this branch).",
-    "minGroup": 5,
-    "simShare": 0.4
-  },
   "jump": {
     "_about": "Long jump has no generator in the rules. The light runs from the back of the stage (100) to the edge (0) and on to -overrun, in runMs, a little faster as it comes (ease). Faster through the week. A take-off is how far behind the edge the light was, to `decimals`; below 0 is a no-jump. span is how many of the rule's take-off units the whole runway is: the simulated field takes off at mean 3, sd 2.5 (rules.sim.longJump), so with span 30 most of the crowd goes in the last tenth to a quarter of the runway. At span 100 they went in the last 40 ms and no person could beat them (found by G-10).",
     "runMsMonday": 2600,
