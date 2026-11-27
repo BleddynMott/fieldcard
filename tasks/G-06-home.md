@@ -23,6 +23,39 @@ Size: project, and why: it sets the card's order, the one-attempt rule for the n
 5. **The old card's screens are deleted** (the five events, Spot it, Pour, Claim, the old scorecard, their components, the Sports day tokens, Bowlby One). The old card's rules in `src/lib/` stay: the simulated crowd is built from them and their tests still run.
 6. **Preview and dev builds** take `?card=N` (that card, in memory only) and `?at=<step>` (start there, earlier steps filled), so a screen can be played by a test and looked at beside its mock-up.
 
+## How a screen task is built (the recipe for G-07 to G-16)
+
+Read first: `CLAUDE.md`, `.claude/rules/design.md`, `design/DESIGN.md`, this file's Spec and Rulings, `tasks/G-05-grounding.md` Rulings, `tasks/G-04-look.md` (restart point, §1 principles, §5, Rulings 26 and 31 to 42), and your screens' drawing code in `design/directions/look-g04-picked.html`.
+
+**What you may change:** your own screen file in `src/screens/` (replace the stub whole); new components under `src/components/<your-step>/`; your own rules file in `src/lib/rules/` (see below); your own tests `tests/<your-step>.test.ts` and `tests/browser/<your-step>.play.mjs`; your own task file `tasks/G-NN-<name>.md`; tokens **only under your own marker line** at the end of `design/tokens.css`.
+**What you may not change:** `src/components/stage/*`, `src/lib/stage.ts`, `src/stage.css`, `src/App.svelte`, `src/lib/run.ts`, `src/lib/rules/for-day.ts`, `for-events.ts`, `for-screens.ts`, any signed rule (`dare.ts`, `read.ts`, `hideseek.ts`, `layers.ts`, `fields.ts`, `field.ts`, `params.ts`), `config/games.json`, `design/DESIGN.md`, another screen's files, `tests/day.test.ts`, anything under `.method/`, `../daily-game-rules`. If a shared piece lacks something, compose it in your own screen or component and say so in your task file under "For the shared pieces"; do not edit the shared file.
+
+**The contract** (`src/App.svelte` passes these): `card: number`, `results: Partial<Record<StepId, StepResult>>`, `onstart()` once when play begins, `onresult(r: StepResult)` once when the result is known (before the reveal shows it), `onnext()` when the player presses Next on the reveal. Build `r` with `stepResult(step, points, { extraHunch, dares, play })` from `src/lib/rules/for-day.ts`. `points` is 0 to 100 before a dare; after a double it runs −100 to 200.
+
+**Scoring** comes from `src/lib/rules/` only. A screen never computes a score, a share or a "right". If a function you need is missing, write the smallest pure, seeded, tested one in your own rules file, mark it in your task file as a numbered ruling with the reason, and change no existing rule's numbers. The crowd is `fieldsFor(card)` (`src/lib/rules/fields.ts`), `fieldDay(card)`, or `crowdFor(card)` for the old events' raw results; unwrap a field with `values()` from `field.ts`. **Every reveal that uses it says SIMULATED CROWD** (the `Score` piece does, by default).
+
+**Drawing.** One `<Stage label="...">` per state, 390 by 720. Port your screens from the mock-up's own functions, using the shared pieces in `src/components/stage/` (each one's comment names what it is; `src/screens/Bench.svelte` and `src/screens/Home.svelte` show them used). Rules that bite:
+- A colour is `style="fill:var(--token)"` or `style:fill={gel}`; never an attribute like `fill="#..."` or a named colour; gradients are `fill="url(#fc-you)"` (ids in `Defs.svelte`). A type size is a class from `src/stage.css` (`t-title title-m`, `t-body sub`, `t-dots dots-s cap`, `num`, `mid`). No raw colour, typeface or size anywhere; `bash scripts/design-check.sh` refuses them, in comments too (a comment that says "fill: the white ring" fails).
+- An element id must not read as a hex colour after `#` (`#bed`, `#face`, `#eb6` fail the check): start ids with `fc-`.
+- Styles for your screen go in its own `<style>` block, token values only (no `px`, `ms`, `deg` literals there). Geometry in markup is free.
+- Pointer events: use `onpointerdown/move/up` and `setPointerCapture`; convert to the drawing with `new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse())` (see `Lever.svelte`). The whole drawing already has `touch-action: none`.
+- Something tappable that is not a `Button` is `<g class="hit" role="button" tabindex="0" aria-label=... data-btn="name" onclick=... onkeydown=...>`, so a test can press it with `b.press('name')` and a keyboard can use it.
+- Game timings that set difficulty come from `config/games.json` (the old generators in `src/lib/events/` read them); look durations are tokens (`tokenMs('--dur-step')` in `src/lib/tokens.ts` reads one in code). Respect `prefers-reduced-motion` for decoration, never for the game's own clock.
+- The old card's screens are in git history for their timing loops: `git show cca36f5:src/screens/Stop.svelte` (and Count, Repeat, Pair, Sort).
+
+**Words.** At most 20 words on a play screen and 25 on a reveal, numbers and the game's name not counted. One question, one gesture, one reveal, one fact line built from the day's numbers. "Everyone" or "the crowd", never "readers". Every score has a sentence or caption saying what it is. You are yellow, the crowd is teal, the truth is white, and nothing else is.
+
+**Named checks every screen task has** (write them, with your spec, at the top of your task file before you build):
+1. Each state is rendered beside its mock-up at 390 by 720 and looked at: `node tests/browser/shot.mjs <mock id> "<url>" <out.png> [steps.mjs]` (start a server first: `VITE_PREVIEW=1 npx vite --port <your port> --strictPort &`; the url is `http://localhost:<port>/?card=43&at=<step>`; `steps.mjs` default-exports `async (b) => {...}` to play to the state). Read the PNG. The Log says, state by state, what matches and what differs and why.
+2. `tests/browser/<step>.play.mjs` plays the step through by tap or drag from its first state to Next, on at least two cards, and checks the stored result (`BASE` is the server; see `home.play.mjs` and `cdp.mjs`: `press`, `tapStage`, `drag`, `stagePoint`, `waitFor`, `text`, `eval`). Expose what the test needs as `data-` attributes on your markup (for example `data-state="reveal"`, `data-points="62"`), not as globals.
+3. `tests/<step>.test.ts` (vitest) covers any rule function you add: worked examples by hand, and over 60 cards the same output twice and in range.
+4. The result your screen stores equals what the rules functions return for the same play (assert this in the play test by recomputing in Node from the `play` record, or in vitest).
+5. `bash scripts/ci-checks.sh`, `bash scripts/design-check.sh` and `PLAY_PORT=<your port> bash scripts/play-checks.sh` pass; cite the last line of each. If one did not run, say "not run" and why.
+
+**The task file** (`tasks/TEMPLATE.md` plus): a restart point at the top (what is done, what is next, what you ruled), `Size: project`, a short spec, the named checks, the lines `Signed:` and `Merge:` left empty, `User can now:` one line, a Log, and Rulings numbered from the block you were given. A ruling says what you decided and why, in one or two sentences, so he can overrule it by number.
+
+**Commit** on your branch when the checks pass: stage files by name (`git add -A`, `.`, `*` and `-f` are refused by a hook); small commits; end the message with `Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>`. Do not push, open a pull request, merge, or switch the main working tree's branch.
+
 ## Named checks, fixed before work
 
 1. `tests/day.test.ts`: worked examples by hand for every scoring function in spec 4, and over 60 cards: the same output twice, scores in range, the field's day one row a player.
