@@ -41,7 +41,9 @@ User can now: open the game on the lit sign, press Play, and go through the card
 - 27 Nov. Wrote the spec and checks above, then: `config/screens.json` (the stand-ins' own numbers, kept out of `games.json`), `src/lib/rules/for-screens.ts`, `for-stop.ts`, `for-events.ts`, `for-pair.ts`, `for-day.ts`, `src/lib/run.ts`, `tests/day.test.ts` (30 tests).
 - 27 Nov. `src/App.svelte` rewritten on the run; Home ported from the picked page's 1E; a stub for each of the nine steps and the scorecard, each under the contract in spec 3. Old screens, components, tokens and Bowlby One removed.
 - 27 Nov. **Named check 3:** Home beside 1E (mock-up left, app right). The sign, bulbs, back-wall rings, podium and lamp, curtains, pelmet, house and button match. Differences: the date is the card's real date (card 43 is Thu 7 Jan with the launch on 26 Nov; the mock-up's "Fri 27 Nov" is its own example); a first-time player gets one line above the button ("Nine quick games against everyone."); DAY is your run, 1 on a fresh device.
-- 27 Nov. Checks: `ci-checks: all passed` (vitest: 30 new tests in `tests/day.test.ts` with the old suites) · `design-check: pass` · `play-checks: 2 passed`.
+- 27 Nov. **The lever** (`src/components/stage/Lever.svelte`, bench board `e`): double or bank is shared by Count, Pair, Sort and Hide and Seek, so it is built once, from picked screen 6. Looked at beside the mock-up: the lamps, lever, slot, arrows and words match; the numbers read ×1 YOUR SCORE · SAFE and ×2 IF RIGHT · WRONG −×1 where the mock-up reads +10 and +20, because scores are hidden until the reveal and run 0 to 100 (ruling 11). Found while testing its throw: a browser ignores `touch-action` on a shape inside an svg, so a drag was cancelled as a scroll; it is now set on the whole drawing (`stage.css`).
+- 27 Nov. Checks after the lever: `ci-checks: all passed` · `design-check: pass` · `play-checks: 2 passed`.
+- 27 Nov. Checks at the first commit: `ci-checks: all passed` (vitest: 30 new tests in `tests/day.test.ts` with the old suites) · `design-check: pass` · `play-checks: 2 passed`.
 
 ## Rulings
 

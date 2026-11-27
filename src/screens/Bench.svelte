@@ -14,6 +14,7 @@
   import Heads from '../components/stage/Heads.svelte';
   import House from '../components/stage/House.svelte';
   import Knob from '../components/stage/Knob.svelte';
+  import Lever from '../components/stage/Lever.svelte';
   import Lens from '../components/stage/Lens.svelte';
   import NextButton from '../components/stage/NextButton.svelte';
   import Rail from '../components/stage/Rail.svelte';
@@ -30,6 +31,7 @@
 
   let { board = 'a' }: { board?: string } = $props();
   let taps = $state(0);
+  let choice = $state('');
   const mine = [3, 6, 10];
   const bar: BulbKind[] = CX.map((_, i) => (mine.includes(i) ? 'you' : 'off'));
   const numbers = CX.map((_, c) => 20 + c);
@@ -37,7 +39,13 @@
   const ys = [196, 312, 428];
 </script>
 
-{#if board === 'b'}
+{#if board === 'e'}
+  <Stage label="Bench: double or bank">
+    <Lever gel="var(--count)" onchoose={(c) => (choice = c)} />
+    <Tag label="COUNT" gel="var(--count)" />
+    <Title lines={['Sure about 23?']} />
+  </Stage>
+{:else if board === 'b'}
   <Stage label="Bench: the rail and two buttons">
     <Wash gel="var(--count)" />
     <Tag label="COUNT" gel="var(--count)" />
@@ -91,4 +99,4 @@
     <NextButton onclick={() => taps++} />
   </Stage>
 {/if}
-<output hidden data-taps={taps}></output>
+<output hidden data-taps={taps} data-choice={choice}></output>

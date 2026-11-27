@@ -215,4 +215,24 @@
   --stagger: 30ms;           /* between one card and the next */
   --ease-drop: cubic-bezier(.2, .9, .3, 1.2);
   --ease-machine: cubic-bezier(.3, 1.4, .5, 1);
+
+  /* ---- G-07 Stop: tokens its task adds go under this line ---- */
+
+  /* ---- G-08 Count: tokens its task adds go under this line ---- */
+
+  /* ---- G-09 Repeat: tokens its task adds go under this line ---- */
+
+  /* ---- G-10 Long jump: tokens its task adds go under this line ---- */
+
+  /* ---- G-11 Hide and Seek: tokens its task adds go under this line ---- */
+
+  /* ---- G-12 Pair: tokens its task adds go under this line ---- */
+
+  /* ---- G-13 Sort: tokens its task adds go under this line ---- */
+
+  /* ---- G-14 the graph read: tokens its task adds go under this line ---- */
+
+  /* ---- G-15 Find yourself: tokens its task adds go under this line ---- */
+
+  /* ---- G-16 the scorecard: tokens its task adds go under this line ---- */
 }
