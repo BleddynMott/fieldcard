@@ -241,6 +241,49 @@ function countWorld(rng: Rng, truth: number) {
   };
 }
 
+describe("probe F: Count's look at five (R-23), is looking always best?", () => {
+  it('runs', () => {
+    // As B: 365 cards, traps from the Z1 schedule, pull 0.25, see-through 0.5, truth 20. The field
+    // is 500 blind answers. Each test player (200 a card) answers blind, then: never looks; looks
+    // and takes the median of their own and the five ("blend"); or looks and copies the five's
+    // median ("copy"). Score: the share of the field beaten on error, ties half (G-02's scale).
+    const rng = mulberry32(17);
+    const acc: Record<string, number> = {};
+    const n: Record<string, number> = {};
+    const add = (k: string, v: number) => {
+      acc[k] = (acc[k] ?? 0) + v;
+      n[k] = (n[k] ?? 0) + 1;
+    };
+    const med = (xs: number[]) => {
+      const s = xs.slice().sort((a, b) => a - b);
+      const k = s.length;
+      return k % 2 ? s[(k - 1) / 2] : (s[k / 2 - 1] + s[k / 2]) / 2;
+    };
+    for (let card = 1; card <= 365; card++) {
+      const t = trapFor(card, 'count');
+      const make = countWorld(rng, 20);
+      const field = Array.from({ length: 500 }, () => make(t.trap, t.strength, 0.25, 0.5).guess);
+      const errs = field.map((g) => Math.abs(g - 20)).sort((a, b) => a - b);
+      const beaten = (g: number) => {
+        const e = Math.abs(Math.round(g) - 20);
+        let s = 0;
+        for (const x of errs) s += x > e ? 1 : x === e ? 0.5 : 0;
+        return (s / errs.length) * 100;
+      };
+      const day = t.trap ? 'trap ' : 'plain';
+      for (let j = 0; j < 200; j++) {
+        const { e, guess } = make(t.trap, t.strength, 0.25, 0.5);
+        const band = e < -0.43 ? 'low ' : e < 0.43 ? 'mid ' : 'high';
+        const five = Array.from({ length: 5 }, () => field[Math.floor(rng() * field.length)]);
+        add(`${day} ${band} never`, beaten(guess));
+        add(`${day} ${band} blend`, beaten(med([guess, ...five])));
+        add(`${day} ${band} copy `, beaten(med(five)));
+      }
+    }
+    for (const k of Object.keys(acc).sort()) log(`F. ${k}: ${(acc[k] / n[k]).toFixed(1)}`);
+  });
+});
+
 describe('probe B: meeting the crowd (Count), three scoring rules', () => {
   it('runs', () => {
     // 365 cards, traps from the Z1 schedule, pull 0.25, see-through 0.5, truth 20, field 500.
@@ -443,6 +486,74 @@ describe('probe E: his open Stop (R-15), the field hidden, 14 days', () => {
         }
       }
       log(`E. ${name.padEnd(12)} | ${rows.join(' | ')}`);
+    }
+  });
+});
+
+describe('probe E2: his free peek at yesterday\'s field (G-04 ruling 40), 14 days', () => {
+  it('runs', () => {
+    // As E (centre-heavy and spread habits, same landing noise), but each day a fixed share peeks.
+    // A peeker follows (aims at the thinnest of yesterday's 21 spots, a tie at random) or, as a
+    // second guess, aims at yesterday's busiest spot ("the crowd will have moved off it"): half
+    // and half. Non-peekers play their habit. 3 seeds; the averages are days 8 to 14, per player.
+    const mixes: Record<string, { share: number; mean: number; sd: number }[]> = {
+      'centre-heavy': [
+        { share: 0.4, mean: 50, sd: 8 },
+        { share: 0.15, mean: 6, sd: 3 },
+        { share: 0.15, mean: 94, sd: 3 },
+        { share: 0.3, mean: 50, sd: 30 },
+      ],
+      spread: [
+        { share: 0.2, mean: 50, sd: 8 },
+        { share: 0.2, mean: 25, sd: 6 },
+        { share: 0.2, mean: 75, sd: 6 },
+        { share: 0.4, mean: 50, sd: 30 },
+      ],
+    };
+    const spots = Array.from({ length: 21 }, (_, i) => i / 20);
+    const reflect = (x: number) => (x < 0 ? -x : x > 1 ? 2 - x : x);
+    const land = (rng: Rng, aim: number) => {
+      const speed = 0.5 + 6 * 0.5 * aim * (1 - aim);
+      return Math.min(1, Math.max(0, reflect(aim + 0.02 * speed * dgauss(rng))));
+    };
+    for (const [name, mix] of Object.entries(mixes)) {
+      for (const peek of [0.2, 0.5, 0.8]) {
+        const sum = { follow: [0, 0], busy: [0, 0], none: [0, 0], random: [0, 0] };
+        for (let seed = 1; seed <= 3; seed++) {
+          const rng = mulberry32(900 + seed);
+          const habit = () => {
+            let r = rng();
+            for (const m of mix) {
+              if (r < m.share) return Math.min(1, Math.max(0, (m.mean + m.sd * dgauss(rng)) / 100));
+              r -= m.share;
+            }
+            return 0.5;
+          };
+          let field = Array.from({ length: 500 }, () => land(rng, habit()));
+          for (let day = 1; day <= 14; day++) {
+            const night = spots.map((s) => openStopPrice(s, field));
+            const thin = spots.filter((_, i) => night[i] === Math.max(...night));
+            const busy = spots.filter((_, i) => night[i] === Math.min(...night));
+            const today: number[] = [];
+            for (let k = 0; k < 2000; k++) {
+              const f = values(rollingField(today, field, 500));
+              const kind = rng() < peek ? (rng() < 0.5 ? 'follow' : 'busy') : 'none';
+              const aim = kind === 'follow' ? thin[Math.floor(rng() * thin.length)] : kind === 'busy' ? busy[Math.floor(rng() * busy.length)] : habit();
+              const pos = land(rng, aim);
+              if (day >= 8) {
+                sum[kind][0] += openStopPrice(pos, f);
+                sum[kind][1] += 1;
+                sum.random[0] += openStopPrice(land(rng, rng()), f);
+                sum.random[1] += 1;
+              }
+              today.push(pos);
+            }
+            field = today.slice(-500);
+          }
+        }
+        const avg = (e: number[]) => (e[1] ? (e[0] / e[1]).toFixed(2) : '-');
+        log(`E2. ${name.padEnd(12)} peek ${Math.round(peek * 100)}%: follow ${avg(sum.follow)}, busiest ${avg(sum.busy)}, no peek ${avg(sum.none)}, random ${avg(sum.random)}`);
+      }
     }
   });
 });

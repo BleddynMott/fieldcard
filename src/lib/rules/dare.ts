@@ -1,12 +1,14 @@
 // Dare's rules (G-00c round 4: V1, V2, V3, V4). Pure and seeded; every number in config "rules".
 import { stopParams, type StopParams } from '../config';
 import { generateStop, round, type StopCard } from '../events/stop';
-import { clamp } from '../stats';
+import { clamp, sharesWithin } from '../stats';
 import { rules } from './params';
 
 // ---- V1, Stop: the field's stops set the price ---------------------------------------------
 
-const EDGE = 1e-9; // floating-point slack, % of the track; not a game number
+/** Floating-point slack at a window's edges, in the unit being compared (% of the track for
+ *  stopPrice, 0 to 1 for the open track); not a game number. */
+export const EDGE = 1e-9;
 
 /**
  * Price of a stop, 0 or 1 to 5. you and field are signed offsets from the notch's centre, in % of
@@ -48,16 +50,127 @@ export function dareStopCard(card: number, p = rules().dareStop): DareStopCard {
   return { ...generateStop(card, dareStopParams(stopParams(), p)), mode: p.mode };
 }
 
-/** R-15b (revised, K05 round 3, 18): open Stop's points are the average of the three go prices,
- *  to 0.1, so both modes run on the same 1-to-5 scale. places[i] is your stop on go i, fields[i]
- *  that go's field. */
+/** R-19 (his "Surely is just most to least", 27 Nov): open Stop's points are the average of the
+ *  three goes' openStopScore, rounded, 0 to 100. places[i] is your stop on go i, fields[i] that
+ *  go's field. (R-15b's 1-to-5 average is gone; openStopPrice stays for the probes.) */
 export function openStopPoints(places: number[], fields: number[][], p = rules().dareStop): number {
   if (places.length === 0 || places.length !== fields.length) throw new Error('openStopPoints: one field per go');
-  const sum = places.reduce((s, x, i) => s + openStopPrice(x, fields[i], p), 0);
-  return round(sum / places.length, 1);
+  const sum = places.reduce((s, x, i) => s + openStopScore(x, fields[i], p), 0);
+  return Math.round(sum / places.length);
+}
+
+/** The first index in sorted whose value is above v (strict) or at least v (not strict). */
+function cut(sorted: number[], v: number, strict: boolean): number {
+  let lo = 0;
+  let hi = sorted.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (strict ? sorted[mid] <= v : sorted[mid] < v) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+/** How many of a sorted field lie within +-w of x, with EDGE's slack at the window's edges. */
+function nearCount(x: number, sorted: number[], w: number): number {
+  return cut(sorted, x + w + EDGE, true) - cut(sorted, x - w - EDGE, false);
+}
+
+/** R-19b (K05 round 5, 3): the window at an end of the track is part off it, so a count there is
+ *  scaled up by the full window over the part on the track: the ends aren't empty by construction.
+ *  Exactly 1 away from the ends, and the same at x and 1 - x (K05 round 6, 1 and 2). */
+function endScale(x: number, w: number): number {
+  const d = Math.min(x, 1 - x);
+  return d >= w ? 1 : (2 * w) / (w + d);
+}
+
+/** A spot's business: the count times endScale, rounded to 1e-6 so equal counts at mirrored or
+ *  far-apart spots compare equal, not by float noise (K05 round 6, 1 to 3). */
+const business = (count: number, x: number, w: number) => Math.round(count * endScale(x, w) * 1e6) / 1e6;
+
+const checkPos = (x: number, who: string) => {
+  if (!(x >= 0 && x <= 1)) throw new Error(`${who}: places must be 0 to 1`);
+};
+
+const checkWindow = (w: number, who: string) => {
+  if (!(w > 0 && w < 0.5)) throw new Error(`${who}: openWindow must be above 0 and under 0.5`);
+};
+
+/**
+ * R-19: one go on the open track, "most to least", 0 to 100: the share of the go's field whose
+ * spot was busier than yours, ties counting half. A spot's business is how many *other* players,
+ * you included, stopped within +-openWindow of it (K05 round 5, 2: you and they are counted alike),
+ * scaled at the ends (R-19b). An empty field scores 50, as shareBeaten does (R-10).
+ */
+export function openStopScore(pos: number, field: number[], p = rules().dareStop): number {
+  checkPos(pos, 'openStopScore');
+  field.forEach((x) => checkPos(x, 'openStopScore'));
+  checkWindow(p.openWindow, 'openStopScore');
+  if (field.length === 0) return 50;
+  const w = p.openWindow;
+  const sorted = field.slice().sort((a, b) => a - b);
+  const mine = business(nearCount(pos, sorted, w), pos, w);
+  let s = 0;
+  for (const x of field) {
+    // you are near x by x's own window, the same cut nearCount uses (K05 round 7, 1)
+    const youNear = pos >= x - w - EDGE && pos <= x + w + EDGE ? 1 : 0;
+    const theirs = business(nearCount(x, sorted, w) - 1 + youNear, x, w);
+    if (theirs > mine) s += 1;
+    else if (theirs === mine) s += 0.5;
+  }
+  return (s / field.length) * 100;
+}
+
+/** R-19 for every member of one go's field at once, each against the others: exactly
+ *  openStopScore(field[i], field without i), in one sort (for the peek line on the simulated field). */
+export function openStopScoresWithin(field: number[], p = rules().dareStop): number[] {
+  field.forEach((x) => checkPos(x, 'openStopScoresWithin'));
+  checkWindow(p.openWindow, 'openStopScoresWithin');
+  const w = p.openWindow;
+  const sorted = field.slice().sort((a, b) => a - b);
+  const busy = field.map((x) => business(nearCount(x, sorted, w) - 1, x, w));
+  // lower business is better: rank each against the others, ties half
+  return sharesWithin(busy.map((b) => [b]));
+}
+
+/** R-19's business for any spot on a track (the field's count near it, scaled at the ends): for
+ *  the simulated peekers' thinnest spots. */
+export function spotBusiness(x: number, track: number[], p = rules().dareStop): number {
+  checkPos(x, 'spotBusiness');
+  track.forEach((t) => checkPos(t, 'spotBusiness'));
+  checkWindow(p.openWindow, 'spotBusiness');
+  const sorted = track.slice().sort((a, b) => a - b);
+  return business(nearCount(x, sorted, p.openWindow), x, p.openWindow);
+}
+
+// ---- R-21: the free peek at yesterday's open track ----------------------------------------
+
+export interface PeekRecord {
+  peeked: boolean;
+  points: number; // the open track's points, 0 to 100
+}
+
+/** R-21: the open track's reveal line, from today's records: the peekers' average points and the
+ *  rest's, rounded. null if either group has fewer than minGroup players: no line, rather than an
+ *  average of two people. */
+export function peekLine(records: PeekRecord[], p = rules().peek): { peekers: number; rest: number; peeked: number; others: number } | null {
+  const a = records.filter((r) => r.peeked);
+  const b = records.filter((r) => !r.peeked);
+  if (a.length < p.minGroup || b.length < p.minGroup) return null;
+  const avg = (rs: PeekRecord[]) => Math.round(rs.reduce((s, r) => s + r.points, 0) / rs.length);
+  return { peekers: avg(a), rest: avg(b), peeked: a.length, others: b.length };
+}
+
+// ---- R-20: the day's points --------------------------------------------------------------
+
+/** R-20: the day's Points, the sum of each event's points after its dare. Every event comes in
+ *  whole (each is rounded before its dare); the rounding here is only a safety net. */
+export function dayPoints(events: number[]): number {
+  return Math.round(events.reduce((s, x) => s + x, 0));
 }
 
 /**
+ * For the probes only since R-19 (the game scores openStopScore).
  * R-15, his open Stop (28 Nov: "pick the point to stop that least people have stopped before,
  * then you can see compared to distribution overlayed on top afterwards"). No notch: a stop
  * anywhere on the track pays 1 to 5 by how few of the field stopped near it, on the same go.
@@ -85,7 +198,26 @@ export function repeatPrices(fieldLongest: number[], roundLens: number[], p = ru
 
 export type RepeatOutcome = 'banked' | 'failed' | 'finished';
 
-/** Banking (or clearing the last round) pays the sum of the cleared rounds' prices; failing pays 0. */
+/**
+ * R-20: Repeat on the 0-to-100 scale, rounded (each event rounded before its dare). Banking (or finishing) scores the share of the field whose
+ * longest run was shorter than the longest round you cleared (`clearedLen`, 0 if none), ties
+ * counting half; failing scores 0. An empty field scores 50 (R-10).
+ */
+export function repeatScore(clearedLen: number, outcome: RepeatOutcome, fieldLongest: number[]): number {
+  if (!(clearedLen >= 0)) throw new Error('repeatScore: clearedLen must be 0 or more');
+  if (fieldLongest.some((l) => !(l >= 0))) throw new Error('repeatScore: field lengths must be 0 or more');
+  if (outcome === 'failed') return 0;
+  if (fieldLongest.length === 0) return 50;
+  let s = 0;
+  for (const l of fieldLongest) {
+    if (l < clearedLen) s += 1;
+    else if (l === clearedLen) s += 0.5;
+  }
+  return Math.round((s / fieldLongest.length) * 100);
+}
+
+/** For the probes only since R-20: banking (or clearing the last round) pays the sum of the cleared
+ *  rounds' prices; failing pays 0. */
 export function repeatPoints(prices: number[], cleared: number, outcome: RepeatOutcome, p = rules().repeatBank): number {
   if (cleared < 0 || cleared > prices.length) throw new Error('repeatPoints: cleared out of range');
   if (outcome === 'failed') return 0;

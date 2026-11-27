@@ -5,6 +5,8 @@ export interface RulesParams {
   field: { size: number };
   stopPrice: { window: number; rareRatio: number; crowdedRatio: number; minPrice: number; maxPrice: number };
   dareStop: { mode: 'notch' | 'open'; notchWidth: number; openWindow: number };
+  peek: { minGroup: number };
+  countLook: { share: number; others: number; minGroup: number };
   repeatBank: { maxPrice: number; decimals: number };
   double: { bankRight: number; doubleRight: number; doubleWrong: number };
   rope: {
@@ -40,6 +42,7 @@ export interface RulesParams {
     longJump: { mean: number; sd: number; decimals: number };
     seekJitter: number;
     openStop: { sd: number; mix: { share: number; mean: number; sd: number }[] };
+    peek: { share: number; follow: number; thinnest: number; spots: number };
     drawing: { weightFrom: number; weightTo: number; noise: number };
   };
 }
@@ -65,6 +68,16 @@ export function badChoices(r: RulesParams = rules()): string[] {
   if (!(r.dareStop.openWindow > 0 && r.dareStop.openWindow < 0.5)) bad.push('dareStop.openWindow');
   const shares = r.sim.openStop.mix.reduce((s, m) => s + m.share, 0);
   if (Math.abs(shares - 1) > 1e-9 || r.sim.openStop.mix.some((m) => !(m.share >= 0))) bad.push('sim.openStop.mix shares');
+  const isShare = (x: number) => x >= 0 && x <= 1;
+  const whole = (x: number, min: number) => Number.isInteger(x) && x >= min;
+  if (!whole(r.peek.minGroup, 1)) bad.push('peek.minGroup');
+  if (!isShare(r.countLook.share)) bad.push('countLook.share');
+  if (!whole(r.countLook.others, 1)) bad.push('countLook.others');
+  if (!whole(r.countLook.minGroup, 1)) bad.push('countLook.minGroup');
+  if (!isShare(r.sim.peek.share)) bad.push('sim.peek.share');
+  if (!isShare(r.sim.peek.follow)) bad.push('sim.peek.follow');
+  if (!whole(r.sim.peek.spots, 2)) bad.push('sim.peek.spots');
+  if (!whole(r.sim.peek.thinnest, 1) || r.sim.peek.thinnest > r.sim.peek.spots) bad.push('sim.peek.thinnest');
   return bad;
 }
 
