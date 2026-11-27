@@ -1,0 +1,129 @@
+// G-14: the graph read, played by finger in all three forms. The form follows the card number:
+// 43 and 46 are Draw, 44 is Select, 45 is Adjust. Each is played from its first state to Next,
+// and its stored score is worked out again here in Node, from the stored `play` record and the
+// signed rules alone (read.ts, fields.ts), to prove the screen did not compute it.
+import { createServer } from 'vite';
+import { expect, launch } from './cdp.mjs';
+
+const BASE = process.env.BASE;
+const vite = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'silent', optimizeDeps: { noDiscovery: true } });
+const b = await launch();
+try {
+  const R = await vite.ssrLoadModule('/src/lib/rules/read.ts');
+  const F = await vite.ssrLoadModule('/src/lib/rules/fields.ts');
+  const D = await vite.ssrLoadModule('/src/lib/rules/for-day.ts');
+  const SPAN = 12; // the read's axis: 12% of the track either side of the notch
+  const offsOf = (card) => F.fieldsFor(card).stop.offs.map((e) => e.value);
+  const realOf = (card) => R.pileOf(offsOf(card), -SPAN, SPAN);
+
+  const out = (name) => b.eval(`document.querySelector('output[data-read]').dataset.${name}`);
+  const open = async (card, form) => {
+    await b.goto(`${BASE}/?card=${card}&at=read`);
+    await b.waitFor('document.querySelector("[data-screen]").dataset.screen === "read"', 4000, 'the graph read');
+    expect(D.readForm(card) === form, `card ${card} to be ${form} by the rule`);
+    expect((await out('read')) === form, `card ${card} to show ${form}, got ${await out('read')}`);
+    expect((await out('state')) === 'play', 'the step to start unplayed');
+  };
+  const stored = async () => {
+    await b.waitFor('document.querySelector("output[data-read]").dataset.state === "reveal"', 4000, 'the reveal');
+    const points = Number(await out('points'));
+    const play = JSON.parse(await out('play'));
+    const shown = await b.eval('document.querySelector("[data-score]").dataset.score');
+    expect(shown === String(points), `the reveal to show the stored ${points}, got ${shown}`);
+    const words = await b.text();
+    expect(words.includes('SIMULATED CROWD'), 'the reveal to say SIMULATED CROWD');
+    expect(/\d+% stopped (late|early)\.|Half stopped late\./.test(words), 'a fact line built from the pile');
+    return { points, play };
+  };
+  const next = async () => {
+    await b.press('next');
+    await b.waitFor('document.querySelector("[data-screen]").dataset.screen === "find"', 4000, 'Next to reach the next step');
+  };
+  const disabled = () => b.eval('document.querySelector("[data-btn=done]").getAttribute("aria-disabled")');
+
+  // ---- Draw, on two cards: a stroke by drag, Done, Next ----
+  const hills = {
+    43: [[70, 270], [120, 330], [160, 470], [190, 520], [215, 430], [250, 330], [300, 280], [340, 262]],
+    46: [[340, 300], [280, 380], [230, 500], [200, 560], [150, 420], [100, 300], [50, 264]], // right to left
+  };
+  const scores = [];
+  for (const card of [43, 46]) {
+    await open(card, 'draw');
+    expect((await disabled()) === 'true', 'Done to be off before a line is drawn');
+    await b.tapStage(195, 400); // one touch is one point: not a drawing yet
+    expect((await disabled()) === 'true', 'Done to stay off after a single touch');
+    const pts = [];
+    for (const [x, y] of hills[card]) pts.push(await b.stagePoint(x, y));
+    await b.drag(pts);
+    expect((await disabled()) === 'false', 'Done to come on once a line is drawn');
+    expect(await b.eval('!!document.querySelector("[data-line=you]")'), 'your line to be drawn');
+    await b.press('done');
+    const { points, play } = await stored();
+    expect(play.form === 'draw' && Array.isArray(play.stroke) && play.stroke.length >= 8, 'the stroke to be stored, a point a column, got ' + JSON.stringify(play).slice(0, 120));
+    const deepest = play.stroke.reduce((a, p) => (p.y > a.y ? p : a));
+    const want = card === 43 ? 5 : 6; // the columns under x = 190 and x = 200
+    expect(Math.floor(deepest.x * 12) === want, `the line's deepest point to be in column ${want}, got ${Math.floor(deepest.x * 12)}`);
+    const mine = R.strokeToBins(play.stroke);
+    const offs = offsOf(card);
+    const everyone = F.simulatedDrawings(card, 'read', offs, -SPAN, SPAN, offs.length);
+    const again = Math.round(R.drawResult(mine, realOf(card), everyone).score);
+    expect(points === again, `Draw on card ${card}: stored ${points}, the rules say ${again}`);
+    expect(await b.eval('!!document.querySelector("[data-line=everyone]")'), "everyone's average drawing on the reveal");
+    scores.push(`${card} draw ${points}`);
+    await next();
+  }
+
+  // ---- Select: tap a crowd, change your mind, confirm; once right and once wrong ----
+  {
+    const card = 44;
+    const realSide = R.selectPiles(card, realOf(card)).realSide;
+    for (const tier of ['up', 'down']) {
+      await open(card, 'select');
+      expect(!(await b.eval('!!document.querySelector("[data-btn=done]")')), 'no button before a crowd is picked');
+      await b.press(tier === 'up' ? 'down' : 'up');
+      await b.press(tier);
+      expect((await b.eval('document.querySelector("[data-picked]").dataset.picked')) === tier, `the ${tier} crowd to be lit after changing to it`);
+      await b.press('done');
+      const { points, play } = await stored();
+      expect(play.form === 'select' && play.picked === tier && play.side === (tier === 'up' ? 'left' : 'right'), 'the pick to be stored, got ' + JSON.stringify(play));
+      const again = D.selectScore(play.side === realSide);
+      expect(points === again, `Select picking ${tier}: stored ${points}, the rules say ${again}`);
+      expect((await b.eval('document.querySelector("[data-real]").dataset.real')) === (realSide === 'left' ? 'up' : 'down'), "the truth's frame to be on the real crowd");
+      scores.push(`${card} select ${tier} ${points}`);
+      await next();
+    }
+  }
+
+  // ---- Adjust: slide the lamp by drag, Done; once into place and once a seat past it ----
+  {
+    const card = 45;
+    const shift = R.adjustShift(card);
+    for (const slide of [-shift, Math.max(-3, Math.min(3, -shift - Math.sign(shift) * 2))]) {
+      await open(card, 'adjust');
+      const from = await b.stagePoint(195, 582);
+      const mid = await b.stagePoint(195 + slide * 22, 580);
+      const to = await b.stagePoint(195 + slide * 45, 582);
+      await b.drag([from, mid, to]);
+      expect((await b.eval('document.querySelector("[data-knob]").getAttribute("aria-valuenow")')) === String(slide), `the lamp to stand at ${slide}`);
+      await b.press('done');
+      const { points, play } = await stored();
+      expect(play.form === 'adjust' && play.shift === shift && play.slide === slide, 'the slide to be stored, got ' + JSON.stringify(play));
+      const again = Math.round(R.adjustScore(R.adjustShift(card), play.slide));
+      expect(points === again, `Adjust sliding ${slide}: stored ${points}, the rules say ${again}`);
+      if (slide === -shift) expect(points === 100, 'sliding back by the shift to score 100');
+      scores.push(`${card} adjust ${slide} ${points}`);
+      await next();
+    }
+    // the arrows step it a seat at a time, and stop at the end of the rail
+    await open(card, 'adjust');
+    for (let k = 0; k < 3; k++) await b.press('right');
+    expect((await b.eval('document.querySelector("[data-knob]").getAttribute("aria-valuenow")')) === '3', 'three taps on the arrow to slide three seats');
+    expect(!(await b.eval('!!document.querySelector("[data-btn=right]")')), 'no arrow past the end of the rail');
+  }
+
+  expect(b.errors.length === 0, 'no page errors, got: ' + b.errors.join('; '));
+  console.log('read: three forms played to Next; every stored score equals the signed rules (' + scores.join(', ') + ')');
+} finally {
+  await b.close();
+  await vite.close();
+}
