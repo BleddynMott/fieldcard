@@ -85,7 +85,7 @@ export interface HideSeekOutcome {
   hide: number; // rounded, as shown
   seek: number; // rounded, as shown
   base: number; // the event's points before the dare, 0 to 100
-  right: boolean; // base 50 or more: you beat at least half the field
+  right: boolean; // base 50 or more (G-06 ruling 11, revised)
   points: number; // what the step pays after the dare, -100 to 200
   result: StepResult;
 }

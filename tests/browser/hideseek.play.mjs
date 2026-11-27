@@ -1,5 +1,5 @@
-// G-11: Hide and Seek, played by finger from Hide to Next on three cards: a banked play, a
-// double that loses and a double that comes off. The stored result is then worked out again here
+// G-11: Hide and Seek, played by finger from Hide to Next on four cards: a bank that pays, a
+// bank that pays nothing, a double that loses and a double that comes off. The stored result is then worked out again here
 // in Node, from the rules' own functions and the stored `play` record, and must be the same: the
 // screen did not compute the score. The rules are loaded through Vite (they are TypeScript).
 import { createServer } from 'vite';
@@ -29,7 +29,7 @@ function plan(card, kind) {
   const bySeek = F.playground.slice().sort((a, b) => seekScore(a, hides) - seekScore(b, hides));
   if (kind === 'worst') return { spot: byHide[0].id, look: { x: 0, y: 0 } }; // the most looked-at piece; an empty corner
   if (kind === 'best') return { spot: byHide[byHide.length - 1].id, look: bySeek[bySeek.length - 1] };
-  return { spot: F.playground[3].id, look: { x: 0.5, y: 0.5 } };
+  throw new Error('plan: ' + kind);
 }
 
 async function play(b, card, kind, choice) {
@@ -109,13 +109,15 @@ async function play(b, card, kind, choice) {
 
 const b = await launch();
 try {
-  const banked = await play(b, 43, 'plain', 'bank');
-  expect(banked.points === banked.base, 'a bank to keep the base whole');
+  const banked = await play(b, 43, 'best', 'bank');
+  expect(banked.right && banked.points === banked.base, 'the best play, banked, to pay its base');
+  const nothing = await play(b, 46, 'worst', 'bank');
+  expect(!nothing.right && nothing.points === 0 && nothing.base > 0, 'the worst play, banked, to pay 0');
   const lostIt = await play(b, 44, 'worst', 'double');
   expect(!lostIt.right && lostIt.points === -lostIt.base, 'the worst play, doubled, to lose its base');
   const cameOff = await play(b, 45, 'best', 'double');
   expect(cameOff.right && cameOff.points === 2 * cameOff.base, 'the best play, doubled, to pay twice its base');
-  console.log(`hideseek: three cards by finger; banked ${banked.points}, a lost double ${lostIt.points}, a double that came off ${cameOff.points}; each stored result equals the rules worked out in Node`);
+  console.log(`hideseek: four cards by finger; banked ${banked.points}, a bank under 50 paid ${nothing.points}, a lost double ${lostIt.points}, a double that came off ${cameOff.points}; each stored result equals the rules worked out in Node`);
 } finally {
   await b.close();
   await vite.close();

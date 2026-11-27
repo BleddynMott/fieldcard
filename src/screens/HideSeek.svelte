@@ -28,9 +28,14 @@
   import { rules } from '../lib/rules/params';
   import { tokenMs } from '../lib/tokens';
 
+  import { onMount } from 'svelte';
+
   let { card, onstart, onresult, onnext }: { card: number; results: Partial<Record<StepId, StepResult>>; onstart: () => void; onresult: (r: StepResult) => void; onnext: () => void } = $props();
 
   const gel = 'var(--hide)';
+  // the step counts as started the moment the playground can be seen, so a reload cannot buy a
+  // second look at it (G-06 review; ruling 64)
+  onMount(() => onstart());
   const P = rules().hideSeek;
 
   type Phase = 'hide' | 'seek' | 'dare' | 'reveal';
@@ -103,7 +108,6 @@
   function lockHide() {
     if (picked === null || phase !== 'hide') return;
     hidden = picked;
-    onstart();
     phase = 'seek';
   }
 
@@ -151,8 +155,10 @@
   const fact = $derived(reveal?.biggest ? [`The ${reveal.biggest.kind} ${reveal.biggest.tied ? 'tied for' : 'drew'}`, 'the biggest crowd.'] : ['Nobody hid today.']);
   const doubled = $derived(outcome?.result.dares?.taken === 1);
   const paid = $derived(outcome ? (outcome.points < 0 ? `−${-outcome.points}` : String(outcome.points)) : '');
-  const paidCaption = $derived(!outcome ? '' : !doubled ? 'POINTS · BANKED' : outcome.right ? `POINTS · ${outcome.base} DOUBLED` : 'POINTS · DOUBLE LOST');
-  const lost = $derived(!!outcome && doubled && !outcome.right);
+  // right: the lamps you played for are lit. Wrong: they stay dark, and the caption says why
+  const paidCaption = $derived(!outcome ? '' : !outcome.right ? 'POINTS · UNDER 50' : doubled ? `POINTS · ${outcome.base} DOUBLED` : 'POINTS · BANKED');
+  const wrong = $derived(!!outcome && !outcome.right);
+  const lost = $derived(wrong && doubled);
   const labels: Record<Phase, string> = { hide: 'Hide: tap a piece of scenery to hide behind', seek: 'Seek: drag the follow spot to where most people hid', dare: 'Hide and Seek: double or bank', reveal: 'Hide and Seek: where everyone hid' };
 </script>
 
@@ -161,7 +167,7 @@
     <g data-state="dare" data-hidden={hidden} data-seek-x={seek.x} data-seek-y={seek.y}>
       <Lever {gel} onchoose={choose} />
       <Tag label="HIDE AND SEEK" {gel} />
-      <Title lines={['Sure you beat half?']} sub="Right: you beat half the crowd." size="s" />
+      <Title lines={['Sure of 50?']} sub="Right: hiding and seeking average 50 or more." />
     </g>
   </Stage>
 {:else}
@@ -259,10 +265,10 @@
         <Dots x={30 + String(outcome.seek).length * 19} y={684} text="IN 100 YOU FOUND" anchor="start" />
         <Dots x={30} y={706} text="SIMULATED CROWD" anchor="start" paint="var(--mute)" />
         <!-- what the step paid: the lever's lamps, one banked or two played for, lit if they came off -->
-        <Bulb x={232} y={590} r={7} kind={lost ? 'off' : 'you'} />
-        {#if doubled}<Bulb x={254} y={590} r={7} kind={lost ? 'off' : 'you'} />{/if}
-        <text x="366" y="600" class="t-dots dots-xl end paid" class:lost filter="url(#fc-blur6)" opacity=".8">{paid}</text>
-        <text x="366" y="600" class="t-dots dots-xl end paid" class:lost data-paid={outcome.points}>{paid}</text>
+        <Bulb x={232} y={590} r={7} kind={wrong ? 'off' : 'you'} />
+        {#if doubled}<Bulb x={254} y={590} r={7} kind={wrong ? 'off' : 'you'} />{/if}
+        {#if !wrong || lost}<text x="366" y="600" class="t-dots dots-xl end paid" class:lost filter="url(#fc-blur6)" opacity=".8">{paid}</text>{/if}
+        <text x="366" y="600" class="t-dots dots-xl end paid" class:lost class:none={wrong && !lost} data-paid={outcome.points}>{paid}</text>
         <Dots x={366} y={618} text={paidCaption} anchor="end" paint={lost ? 'var(--lose)' : 'var(--amber)'} />
         <Button x={222} w={144} y={634} label="Next" onclick={onnext} id="next" />
       {/if}
@@ -276,6 +282,9 @@
   }
   .paid.lost {
     fill: var(--lose);
+  }
+  .paid.none {
+    fill: var(--mute);
   }
   .spot:focus-visible circle,
   rect.spot:focus-visible {

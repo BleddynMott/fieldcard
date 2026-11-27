@@ -177,7 +177,8 @@ describe('a play, scored by the rules', () => {
         expect(o.hide).toBe(Math.round(hide));
         expect(o.seek).toBe(Math.round(seek));
         expect(o.points).toBe(dared(base, right, choice));
-        expect(o.points).toBe(choice === 'bank' ? base : right ? 2 * base : -base);
+        // the signed rule, whole: bank pays the base if right and 0 if wrong; double 2 x base or - base
+        expect(o.points).toBe(choice === 'bank' ? (right ? base : 0) : right ? 2 * base : -base);
         expect(o.points).toBeGreaterThanOrEqual(-100);
         expect(o.points).toBeLessThanOrEqual(200);
         const taken = choice === 'double' ? 1 : 0;
@@ -192,6 +193,21 @@ describe('a play, scored by the rules', () => {
         expect(o.result.hunch).toBe(o.points);
       }
     }
+  });
+
+  it('right and wrong are both reached, banked and doubled, on 60 cards; a wrong bank pays 0', () => {
+    const seen = new Set<string>();
+    for (const card of cards) {
+      const F = fieldsFor(card).hideSeek;
+      for (const sp of F.playground) {
+        for (const choice of ['bank', 'double'] as const) {
+          const o = hideSeekOutcome(card, sp.id, onPlayground(F.playground[0]), choice);
+          seen.add(`${choice}:${o.right}`);
+          if (choice === 'bank' && !o.right) expect(o.points).toBe(0);
+        }
+      }
+    }
+    expect([...seen].sort()).toEqual(['bank:false', 'bank:true', 'double:false', 'double:true']);
   });
 
   it('a spot that is not on the card, or a look off the playground, throws', () => {
