@@ -41,6 +41,7 @@ User can now: play the card on the rules session's real rules, with the worktree
   - Not used yet from the merge: Count's look at five (R-23: `countLooks`, `lookFor`, `lookLine`), which has no screen; `doubleOn(card)`, which drops Count's lever on look days; Pair's trap-day decoy (nothing feeds it yesterday's wrong picks).
   - Checks: `ci-checks`: see the next entry · `design-check: pass` · `play-checks: 13 passed` · 345 unit tests.
 - 27 Nov. **Spec 4, the lever's stake:** `design/directions/lever-g17.html`, one page, four phones on Count with ids: L0 as built (×1, ×2), L1 your number face down on the flaps with the lamps in words (Keep it, Twice it), L2 a dark dial with the line at 50, L3 points on the lamps as ranges (50–100, 100–200). Rendered in headless Chrome and read. Nothing in the app changes until he picks. My recommendation: L1 (the stake is a thing, and it turns over on the reveal). Not run: no review of the page; he judges it at a glance.
+- 27 Nov. **He picked the lever: L0, as built.** His words: "LO the rest are weurd and don't make sense immediately e.g. twice it". So the lever keeps ×1 IF RIGHT · WRONG 0 and ×2 IF RIGHT · WRONG −×1 under "Sure of 50?" / "Right is a score of 50 or more." (ruling 125 is now his). L1 to L3 are withdrawn; nothing in the app changes for spec 4.
 
 ## Rulings
 
