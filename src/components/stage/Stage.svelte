@@ -5,10 +5,10 @@
   import Defs from './Defs.svelte';
   import { H, W } from '../../lib/stage';
 
-  let { label, children, bare = false }: { label: string; children?: Snippet; bare?: boolean } = $props();
+  let { label, children }: { label: string; children?: Snippet } = $props();
 </script>
 
-<div class="stage-wrap" class:bare>
+<div class="stage-wrap">
   <svg class="stage" viewBox="0 0 {W} {H}" role="group" aria-label={label}>
     <Defs />
     <rect width={W} height={H} fill="url(#fc-glow)" />

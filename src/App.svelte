@@ -35,7 +35,7 @@
 
   const today = localDay(new Date());
   const card = forced ?? cardNumber(today);
-  const store = forced !== null || at ? new AttemptStore(new MemoryKV()) : deviceStore();
+  const store = forced !== null || at ? new AttemptStore(new MemoryKV()) : deviceStore(`${config.launch}:run`); // its own records: the old card's are another shape
   const date = boardDate(card === null ? today : dayOfCard(card));
   const opensOn = boardDate(parseDay(config.launch));
 
@@ -59,7 +59,7 @@
   const day = $derived(steps.day as DayRecord | undefined);
   const streakLine = $derived(card === null ? { current: 0, best: 0, played: 0 } : streak(store.finishedCards(card), card));
   // the day of your run that today is: the streak so far, counting today once it is finished
-  const dayOfRun = $derived(attempt?.finished ? streakLine.current : card !== null && card > 1 ? streak(store.finishedCards(card - 1), card - 1).current + 1 : 1);
+  const dayOfRun = $derived(card === null ? 0 : attempt?.finished ? streakLine.current : card !== null && card > 1 ? streak(store.finishedCards(card - 1), card - 1).current + 1 : 1);
 
   let screen: Screen = $state(initial?.finished && 'day' in initial.steps ? 'scorecard' : 'home');
 

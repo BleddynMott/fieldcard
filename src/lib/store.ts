@@ -126,13 +126,13 @@ export class MemoryKV implements KeyValue {
 
 /** The device store, or memory when storage is blocked (private browsing); then `persistent` is
  *  false and the home screen says the card will not be kept (review 35). */
-export function deviceStore(): AttemptStore {
+export function deviceStore(launch: string = config.launch): AttemptStore {
   try {
     const probe = 'fieldcard:probe';
     localStorage.setItem(probe, '1');
     localStorage.removeItem(probe);
-    return new AttemptStore(localStorage);
+    return new AttemptStore(localStorage, true, config.store.lookBackCards, launch);
   } catch {
-    return new AttemptStore(new MemoryKV(), false);
+    return new AttemptStore(new MemoryKV(), false, config.store.lookBackCards, launch);
   }
 }

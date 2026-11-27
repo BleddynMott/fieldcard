@@ -2,8 +2,8 @@
 
 <script lang="ts">
   // A reveal's score: one big yellow number that glows, and under it a caption that says what
-  // it is. Every score has its sentence (DESIGN.md Don't 1). A decimal point is drawn as a dot,
-  // because the dot matrix's own full stop reads as a plus.
+  // it is. Every score has its sentence (DESIGN.md Don't 1). Scores are whole numbers (0 to 100),
+  // so the dot matrix's full stop, which reads as a plus, is never needed.
   let { value, caption, x = 28, y = 652, size = 'score' as 'score' | '2xl' | 'xl', sim = true }: { value: string | number; caption: string; x?: number; y?: number; size?: 'score' | '2xl' | 'xl'; sim?: boolean } = $props();
   const text = $derived(String(value));
 </script>

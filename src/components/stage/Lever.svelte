@@ -4,8 +4,8 @@
   // Double or bank: one lever set into the stage front, and above it the lamps it would light
   // (picked screen 6). Throw it left to bank one lamp, right to play for two. The stake is a
   // thing: one lamp or two (G-04 P1). Scores are 0 to 100 and hidden until the reveal, so the
-  // lamps say x1 and x2, not points (G-06 ruling 11: banking keeps your score whole; a double
-  // pays twice it if right and takes it away if wrong).
+  // lamps say x1 and x2 of your score, not points (the signed rule: bank pays your score if
+  // right and 0 if wrong; a double pays twice it if right and takes it away if wrong).
   // Fill the whole screen with this: it draws its own stage. The screen adds its Tag and Title.
   import Bulb from './Bulb.svelte';
   import Heads from './Heads.svelte';
@@ -60,6 +60,11 @@
     else if (angle >= 35) choose('double');
     else angle = 0;
   }
+  function cancel() {
+    // a gesture the system took back is not a choice
+    dragging = false;
+    if (!chosen) angle = 0;
+  }
   function key(c: DareChoice) {
     return (e: KeyboardEvent) => {
       if (e.key === 'Enter' || e.key === ' ') {
@@ -92,8 +97,8 @@
     {/each}
     <text x={side.cx} y="338" class="t-dots dots-2xl num mid" filter="url(#fc-blur6)" opacity=".8">{side.c === 'bank' ? '×1' : '×2'}</text>
     <text x={side.cx} y="338" class="t-dots dots-2xl num mid">{side.c === 'bank' ? '×1' : '×2'}</text>
-    <text x={side.cx} y="362" class="t-dots dots-s cap mid" style="fill:var(--you-dim)">{side.c === 'bank' ? 'YOUR SCORE' : 'IF RIGHT'}</text>
-    <text x={side.cx} y="392" class="t-dots dots-m mid" style:fill={side.c === 'bank' ? 'var(--mute)' : 'var(--lose)'} style="letter-spacing:var(--track-tight)">{side.c === 'bank' ? 'SAFE' : 'WRONG −×1'}</text>
+    <text x={side.cx} y="362" class="t-dots dots-s cap mid" style="fill:var(--you-dim)">IF RIGHT</text>
+    <text x={side.cx} y="392" class="t-dots dots-m mid" style:fill={side.c === 'bank' ? 'var(--mute)' : 'var(--lose)'} style="letter-spacing:var(--track-tight)">{side.c === 'bank' ? 'WRONG 0' : 'WRONG −×1'}</text>
   {/each}
 
   <!-- the lever, set in the stage front -->
@@ -117,7 +122,7 @@
   <Shade y={640} />
 
   <!-- the knob is dragged; either word can be tapped -->
-  <circle cx={kx} cy={ky} r="44" fill="transparent" class="hit grab" data-lever="knob" role="slider" aria-label="Lever: left to bank, right to double" aria-valuemin={-90} aria-valuemax={90} aria-valuenow={Math.round(angle)} tabindex="-1" onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up} />
+  <circle cx={kx} cy={ky} r="44" fill="transparent" class="hit grab" data-lever="knob" aria-hidden="true" onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={cancel} />
   <g class="hit" role="button" tabindex="0" aria-label="Bank" data-btn="bank" onclick={() => choose('bank')} onkeydown={key('bank')}>
     <rect x={195 - pr - 60} y={py + 14} width="120" height="44" fill="transparent" />
     <text x={195 - pr} y={py + 42} class="t-title lever mid">Bank</text>

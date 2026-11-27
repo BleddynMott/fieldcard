@@ -1,7 +1,7 @@
 {
   "_about": "Numbers the screens' stand-in rules need that config/games.json does not hold yet (G-06). Made up by the agent, marked as rulings in tasks/G-06-home.md; none changes a signed rule. They move into games.json 'rules' when the rules session's R-19 to R-23 are merged.",
   "peek": {
-    "_about": "R-21 stand-in. minGroup: the reveal's peekers line shows only if both groups have this many. simShare: the share of simulated players flagged as having peeked (they play the same habits; the rules session's followers are not modelled here).",
+    "_about": "R-21 stand-in. minGroup and simShare are the rules session's rules.peek.minGroup and rules.sim.peek.share, copied so games.json need not be touched. Simulated players flagged as peekers play the same habits here (the rules session's followers are not modelled on this branch).",
     "minGroup": 5,
     "simShare": 0.4
   },
@@ -17,7 +17,11 @@
   },
   "read": {
     "_about": "The graph read's form rotates by card number through `forms`. Select scores selectRight or 0.",
-    "forms": ["draw", "select", "adjust"],
+    "forms": [
+      "draw",
+      "select",
+      "adjust"
+    ],
     "selectRight": 100
   },
   "sim": {
@@ -29,9 +33,19 @@
     "dareSd": 0.2
   },
   "dares": {
-    "_about": "Which steps offer double or bank (V2: Count, Pair, Sort, Hide and Seek), and what 'right' means for a double there. exact: your final number is the truth. twin: your pick is the twin. perfect: no pair out of order. half: you beat at least half the field.",
-    "doubleOn": ["count", "pair", "sort", "hideseek"],
-    "right": { "count": "exact", "pair": "twin", "sort": "perfect", "hideseek": "half" },
+    "_about": "Which steps offer double or bank (V2: Count, Pair, Sort, Hide and Seek; the signed list), and what 'right' means there (ruling 11, mine). half: your score on the step is halfAt or more, which for Count and Sort is beating at least half the field. twin: your blind pick is the twin.",
+    "doubleOn": [
+      "count",
+      "pair",
+      "sort",
+      "hideseek"
+    ],
+    "right": {
+      "count": "half",
+      "pair": "twin",
+      "sort": "half",
+      "hideseek": "half"
+    },
     "halfAt": 50
   }
 }
