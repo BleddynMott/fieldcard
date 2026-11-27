@@ -1,0 +1,114 @@
+// Hide and Seek's screen (G-11): what the reveal counts and what a play pays, so the screen
+// computes neither. Nothing here is a new rule or a new number: the halves are hideseek.ts, the
+// event's points for-events.ts, the dare for-day.ts. Pure and seeded by the card.
+import type { DareChoice } from './dare';
+import { values } from './field';
+import { fieldsFor } from './fields';
+import { dared, rightFor, stepResult, type StepResult } from './for-day';
+import { hideSeekPoints } from './for-events';
+import { hideScore, seekScore, type Point, type Spot } from './hideseek';
+import { rules } from './params';
+
+/** How many cards stand behind the busiest piece. The picked page's shed has nine, with a
+ *  made-up crowd that leaves pieces empty; the real field puts people behind all twelve, so
+ *  seven keeps the cards countable. */
+export const TOP_CARDS = 7;
+
+/** How many of the field hid behind each piece, by spot id. A hider stands on a piece's own
+ *  place (fields.ts), so each is counted at the piece nearest to them. */
+export function hideCounts(playground: Spot[], hides: Point[]): number[] {
+  if (playground.length === 0) throw new Error('hideCounts: no playground');
+  const counts = playground.map(() => 0);
+  for (const h of hides) {
+    let best = 0;
+    let bestD = Infinity;
+    playground.forEach((s, i) => {
+      const d = (s.x - h.x) * (s.x - h.x) + (s.y - h.y) * (s.y - h.y);
+      if (d < bestD) {
+        bestD = d;
+        best = i;
+      }
+    });
+    counts[best]++;
+  }
+  return counts;
+}
+
+/** Cards to draw for each count: the busiest piece gets `top`, the rest in proportion, and any
+ *  piece with someone behind it gets at least one. One card is several people. */
+export function cardCounts(counts: number[], top = TOP_CARDS): number[] {
+  if (!(top >= 1)) throw new Error('cardCounts: top must be 1 or more');
+  if (counts.some((n) => !(n >= 0))) throw new Error('cardCounts: counts must be 0 or more');
+  const most = Math.max(0, ...counts);
+  if (most === 0) return counts.map(() => 0);
+  return counts.map((n) => (n === 0 ? 0 : Math.max(1, Math.round((n / most) * top))));
+}
+
+/** The piece with the most people behind it, and whether another piece had as many. */
+export function biggestCrowd(counts: number[]): { spot: number; tied: boolean } | null {
+  const most = Math.max(0, ...counts);
+  if (most === 0) return null;
+  return { spot: counts.indexOf(most), tied: counts.filter((n) => n === most).length > 1 };
+}
+
+export interface HideSeekReveal {
+  counts: number[]; // people behind each piece, by spot id
+  cards: number[]; // cards to draw behind each piece
+  biggest: { spot: number; tied: boolean; kind: string } | null;
+  people: number; // the size of the field
+}
+
+/** What the reveal lays on the playground. Only read once both halves are locked. */
+export function hideSeekReveal(card: number): HideSeekReveal {
+  const F = fieldsFor(card).hideSeek;
+  const counts = hideCounts(F.playground, values(F.hides));
+  const big = biggestCrowd(counts);
+  const kinds = rules().hideSeek.kinds;
+  return {
+    counts,
+    cards: cardCounts(counts),
+    biggest: big ? { ...big, kind: kinds[F.playground[big.spot].kind] } : null,
+    people: F.hides.length,
+  };
+}
+
+/** The screen's record of a play: what stepResult stores under `play`. */
+export interface HideSeekPlay {
+  spot: number; // the id of the piece you hid behind
+  seek: Point; // where you put the follow spot, in the playground's 0..1 square
+  hide: number; // in 100 whose look missed you, rounded
+  seekScore: number; // in 100 you found, rounded
+  choice: DareChoice;
+}
+
+export interface HideSeekOutcome {
+  hide: number; // rounded, as shown
+  seek: number; // rounded, as shown
+  base: number; // the event's points before the dare, 0 to 100
+  right: boolean; // base 50 or more: you beat at least half the field
+  points: number; // what the step pays after the dare, -100 to 200
+  result: StepResult;
+}
+
+/** A whole play, scored: your piece, your look and your throw of the lever. */
+export function hideSeekOutcome(card: number, spotId: number, seek: Point, choice: DareChoice): HideSeekOutcome {
+  const F = fieldsFor(card).hideSeek;
+  const spot = F.playground.find((s) => s.id === spotId);
+  if (!spot) throw new Error(`hideSeekOutcome: card ${card} has no spot ${spotId}`);
+  if (!(seek.x >= 0 && seek.x <= 1 && seek.y >= 0 && seek.y <= 1)) throw new Error('hideSeekOutcome: the look must be on the playground');
+  const hide = hideScore(spot, values(F.seeks));
+  const found = seekScore(seek, values(F.hides));
+  const base = hideSeekPoints(hide, found);
+  const right = rightFor('hideseek', { base });
+  const points = dared(base, right, choice);
+  const taken = choice === 'double' ? 1 : 0;
+  const play: HideSeekPlay = { spot: spotId, seek: { x: seek.x, y: seek.y }, hide: Math.round(hide), seekScore: Math.round(found), choice };
+  return {
+    hide: play.hide,
+    seek: play.seekScore,
+    base,
+    right,
+    points,
+    result: stepResult('hideseek', points, { dares: { taken, offered: 1, cameOff: taken && right ? 1 : 0 }, play }),
+  };
+}
