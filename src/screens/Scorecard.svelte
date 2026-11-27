@@ -17,7 +17,7 @@
   const HEM = 500; // where the curtain meets the stage front
   const BY = 540; // the footlights' feet, on the stage's edge
   /** Each game's stage light (DESIGN.md); the graph read uses the game it reads. */
-  const LIGHT: Record<StepId, string> = { stop: 'stop', count: 'count', repeat: 'repeat', jump: 'jump', hideseek: 'hide', pair: 'pair', sort: 'sort', read: 'stop', find: 'find' };
+  const LIGHT: Record<StepId, string> = { stop: 'stop', count: 'count', repeat: 'repeat', jump: 'jump', hideseek: 'hide', pair: 'pair', sort: 'sort', read: 'repeat', find: 'find' };
   const folds = Array.from({ length: 12 }, (_, i) => i * 34);
 
   const lamps = $derived(footlights(day, results));

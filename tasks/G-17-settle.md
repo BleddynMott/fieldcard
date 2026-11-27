@@ -3,7 +3,8 @@
 ## Restart point (update after every step)
 
 - **Done:** the eleven merged worktrees and their branches are removed; `g02b-rules` (`1996e59`, R-19 to R-23) is merged into `g02-card` and the stand-ins for Stop, Pair and Repeat now are the signed rules.
-- **Next:** the consistency pass (spec 2); the graph read on the open track (spec 3); the lever's stake drawn as options for him (spec 4); then his look on a phone.
+- **Done since:** the consistency pass (spec 2, merged); the graph read on Repeat's crowd (spec 3, his ruling); he picked L0 for the lever (spec 4).
+- **Next:** one fresh review of spec 2 and 3 on the merged tree; his look on a phone.
 - **Rulings:** from 120, at the bottom.
 
 Size: project, and why: it merges scoring rules and changes which field the graph read is about. The interview is his reply of 27 Nov, after the run's summary (`tasks/G-16-scorecard.md`): "go and merge rules and clean worktrees, if it makes sense to do that first adn then me to check it?" That grants the merge of `g02b-rules` into `g02-card` and the removal of the worktrees, and takes my recommendations for the rest: ruling 11 stands, a consistency pass, the read on the open track, and options drawn for the lever.
@@ -100,6 +101,13 @@ User can now: play the card on the rules session's real rules, with the worktree
 - 27 Nov. **Named check 1, after spec 2** (on the builder's branch `worktree-agent-a8d33f91e59dff445`): `ci-checks: all passed` with `CI=1` (346 unit tests; without `CI=1` it stops at the local-only line "pre-commit is off", as the G-06 Log records) · `design-check: pass` · `play-checks: 13 passed`, on two full runs one after the other (one run before them was stopped by hand at the stall described next).
   - **Seen while testing, not fixed (the harness is not this task's):** twice a play test printed its last line and then did not exit, which stalls `play-checks` for good. Both times another shell command of the builder's had just been timed out and put in the background by its own tooling; run alone, the same tests exited every time (Pair 4 of 4, Hide and Seek 7 of 7). A diagnostic showed the test's process had been stopped for minutes, and in one case that all that kept it alive was the pipe of Chrome's error output: `tests/browser/cdp.mjs` `close()` kills Chrome but does not close that pipe. Closing it there (`proc.stderr.destroy()`) would make the exit certain.
 - 27 Nov. **Named check 5, the fresh-context review: not run to its end.** One was started on the commit (told to run the three checks first, graded against spec 2, rulings 122 to 130 and `DESIGN.md`, told to report everything). It was cut off by a network error after its checks and before it reported a finding, so nothing was taken or left. The review is to run on the merged result.
+- 27 Nov. **Merged the consistency pass** (`c8990e0`; its own Log entries and rulings 140 to 149 are above and below). After the merge, in the shared pieces it could not touch: the shared button's focus ring is white (ruling 127), and the browser driver lets go of Chrome's pipe on close, so a play test no longer hangs after printing its result.
+- 27 Nov. **Spec 3, the graph read on Repeat's crowd.**
+  - `for-day.ts`: `readRounds(card)` (how many of the day's rounds each simulated player's longest run reaches), `readBins()` (the rounds plus one: 8), `readPile(card)` (shares over 0 to 7 rounds), `readDrawings(card)` (everyone's drawings of that pile). `fieldDay` scores the field's Draw on the same pile and drawings.
+  - The three screens: tag REPEAT in Repeat's green; no notch; a number of rounds, 0 to 7, under each bulb; eight columns, set wider so the house stays full; Draw asks "How many rounds of Repeat did they clear?"; the fact line is two title lines, "42% cleared" / "4 rounds or more."; the scorecard's GRAPH footlight is in Repeat's light.
+  - Looked at (one sheet, 390 by 720): Draw, Draw's reveal, Select, Adjust, Adjust's reveal. Fixed after looking: the fact line ran off the right edge on one line; Draw's teal line sat on the title's second line.
+  - Tests: `tests/for-read.test.ts` checks the pile against Repeat's field counted by hand over 60 cards, and that the pile past column 0 equals Repeat's own share that cleared round 1; the play test recomputes all three forms from `readPile` and `readDrawings`.
+- 27 Nov. Checks after spec 2 and 3: `ci-checks: all passed` with `CI=1` (348 unit tests); plain `ci-checks.sh` stops again at the local-only hooks-path line, because making the consistency pass's worktree set the path to an absolute one once more (**he types** `git config core.hooksPath .githooks` again) · `design-check: pass` · `play-checks: 13 passed`.
 
 ## Rulings
 
@@ -135,3 +143,5 @@ Mine, under K03. Numbering runs on from the run (1 to 118).
 - `src/components/stage/`: `Ask.svelte` and `Paid.svelte` (ruling 141) belong here.
 - `Title.svelte` puts a sub line 24 units under a second title line whatever the sub's size; at `subTone="you"` (19 units tall) that is tight (Sort's reveal).
 - Not in rulings 122 to 130, left as they are: the main button of a play state sits at y 620 (Draw), 628 (Adjust), 630 (Count, Pair, Sort), 632 (Hide, Seek), 634 (Find yourself), 636 (Select); two-button rows at 606 (Stop's peek, Count's keep or switch), 630 (Pair) and 636 (Repeat).
+150. **The graph read has eight columns, not the draw rule's twelve.** Repeat has seven rounds, so there are eight answers (0 to 7 cleared); twelve bins would leave four always empty. Every signed read function takes the pile's own length; `rules.draw.bins` is not changed. `simulatedDrawings` is fixed to twelve, so `readDrawings` in `for-day.ts` makes the crowd's drawings the same way (same blend, same signed `rules.sim.drawing` numbers) over eight.
+151. **The read's fact line is the share that cleared four rounds or more** (the right half of the columns): one number, read off the picture.

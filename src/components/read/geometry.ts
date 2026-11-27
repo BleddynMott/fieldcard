@@ -2,13 +2,15 @@
 // the drawing becomes the rule's stroke units. Geometry only (G-05 ruling 4); no colour or size.
 import type { StrokePoint } from '../../lib/rules/read';
 
-/** A seat's width: the house's own column step (lib/stage.ts CX). */
+/** A seat's width: the house's own column step (lib/stage.ts CX), or the wider step of its
+ *  ten-column house (CX10) when there are ten columns or fewer, so the seats still fill the house. */
 export const STEP = 27;
+export const stepOf = (bins: number): number => (bins <= 10 ? 36 : STEP);
 const MID = 195;
 
 /** The middle of each bin's column: the bins centred on the stage (ruling 90). Twelve bins sit at
  *  46.5 to 343.5, so the notch (the join of the two middle bins) is the middle of the stage. */
-export const binXs = (bins: number): number[] => Array.from({ length: bins }, (_, k) => MID + (k - (bins - 1) / 2) * STEP);
+export const binXs = (bins: number): number[] => Array.from({ length: bins }, (_, k) => MID + (k - (bins - 1) / 2) * stepOf(bins));
 
 /** The two columns either side of the notch: the bulbs its ring goes round. */
 export const notchCols = (bins: number): [number, number] => [Math.ceil(bins / 2) - 1, Math.floor(bins / 2)];
@@ -23,7 +25,10 @@ export interface Frame {
 }
 
 /** As the picked page's line10 has it: the line is 40 above a row's foot, a row lower a card. */
-export const frameOf = (xs: number[], y0: number, dy: number, rows: number): Frame => ({ x0: xs[0] - STEP / 2, x1: xs[xs.length - 1] + STEP / 2, top: y0 - 40, depth: rows * dy });
+export const frameOf = (xs: number[], y0: number, dy: number, rows: number): Frame => {
+  const half = (xs.length > 1 ? xs[1] - xs[0] : STEP) / 2;
+  return { x0: xs[0] - half, x1: xs[xs.length - 1] + half, top: y0 - 40, depth: rows * dy };
+};
 
 const unit = (x: number) => Math.min(1, Math.max(0, x));
 

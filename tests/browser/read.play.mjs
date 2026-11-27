@@ -12,10 +12,11 @@ try {
   const R = await vite.ssrLoadModule('/src/lib/rules/read.ts');
   const F = await vite.ssrLoadModule('/src/lib/rules/fields.ts');
   const D = await vite.ssrLoadModule('/src/lib/rules/for-day.ts');
-  const SPAN = 12; // the read's axis: 12% of the track either side of the notch
-  const offsOf = (card) => F.fieldsFor(card).stop.offs.map((e) => e.value);
-  const realOf = (card) => R.pileOf(offsOf(card), -SPAN, SPAN);
+  // the read is about Repeat's crowd: how many rounds each cleared (his ruling, G-17)
+  const realOf = (card) => D.readPile(card);
+  const BINS = D.readBins();
 
+  const cardNow = async () => Number(new URL(await b.eval('location.href')).searchParams.get('card'));
   const out = (name) => b.eval(`document.querySelector('output[data-read]').dataset.${name}`);
   const open = async (card, form) => {
     await b.goto(`${BASE}/?card=${card}&at=read`);
@@ -34,7 +35,8 @@ try {
     const shown = (await revealInPlace(b, 'The graph read')).number;
     expect(shown === String(points), `the reveal to show the stored ${points}, got ${shown}`);
     const words = await b.text();
-    expect(/\d+% stopped (late|early)\.|Half stopped late\./.test(words), 'a fact line built from the pile');
+    const f = D.readPile(await cardNow()).slice(D.readBins() / 2).reduce((a, x) => a + x, 0);
+    expect(words.includes(`${Math.round(f)}% cleared`) && words.includes(`${D.readBins() / 2} rounds or more.`), 'the fact line to be the pile summed by hand: ' + Math.round(f) + '% cleared 4 rounds or more');
     return { points, play };
   };
   const next = async () => {
@@ -68,11 +70,10 @@ try {
     const { points, play } = await stored();
     expect(play.form === 'draw' && Array.isArray(play.stroke) && play.stroke.length >= 8, 'the stroke to be stored, a point a column, got ' + JSON.stringify(play).slice(0, 120));
     const deepest = play.stroke.reduce((a, p) => (p.y > a.y ? p : a));
-    const want = card === 43 ? 5 : 6; // the columns under x = 190 and x = 200
-    expect(Math.floor(deepest.x * 12) === want, `the line's deepest point to be in column ${want}, got ${Math.floor(deepest.x * 12)}`);
-    const mine = R.strokeToBins(play.stroke);
-    const offs = offsOf(card);
-    const everyone = F.simulatedDrawings(card, 'read', offs, -SPAN, SPAN, offs.length);
+    const want = card === 43 ? 3 : 4; // the columns under x = 190 and x = 200 (eight columns, 36 apart, from 69)
+    expect(Math.floor(deepest.x * BINS) === want, `the line's deepest point to be in column ${want}, got ${Math.floor(deepest.x * BINS)}`);
+    const mine = R.strokeToBins(play.stroke, BINS);
+    const everyone = D.readDrawings(card);
     const again = Math.round(R.drawResult(mine, realOf(card), everyone).score);
     expect(points === again, `Draw on card ${card}: stored ${points}, the rules say ${again}`);
     expect(await b.eval('!!document.querySelector("[data-line=everyone]")'), "everyone's average drawing on the reveal");

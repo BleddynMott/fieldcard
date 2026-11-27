@@ -4,6 +4,7 @@
 // STAND-IN (G-05 ruling 6) and rulings 8 to 19 in tasks/G-06-home.md. Pure and seeded.
 import { config } from '../config';
 import { crowdFor } from '../crowd';
+import { roundLengths } from '../events/repeat';
 import { dgauss } from '../dmath';
 import { stream } from '../rng';
 import { shareBeaten, shareBelow, sharesWithin } from '../stats';
@@ -11,7 +12,7 @@ import { rankKey } from '../results';
 import { overlap } from '../reads';
 import { doubleOrBank, type DareChoice } from './dare';
 import { values } from './field';
-import { fieldsFor, simulatedDrawings } from './fields';
+import { fieldsFor } from './fields';
 import { hideSeekPoints, jumpScore } from './for-events';
 import { pairField, pairPickScore } from './for-pair';
 import { screens, type ReadForm } from './for-screens';
@@ -19,7 +20,7 @@ import { simStopPoints } from './for-stop';
 import { hideScore, seekScore } from './hideseek';
 import { personality, type Personality, type Tally } from './layers';
 import { rules } from './params';
-import { adjustScore, adjustShift, findYourself, pileOf } from './read';
+import { adjustScore, adjustShift, findYourself, normalise, pileOf } from './read';
 
 export const STEPS = ['stop', 'count', 'repeat', 'jump', 'hideseek', 'pair', 'sort', 'read', 'find'] as const;
 export type StepId = (typeof STEPS)[number];
@@ -142,11 +143,43 @@ export function readForm(card: number, p = screens().read): ReadForm {
 /** Select's score: all or nothing (ruling 13). */
 export const selectScore = (pickedReal: boolean, p = screens().read): number => (pickedReal ? p.selectRight : 0);
 
-/** The pile the graph read is about: where the field stopped on plain Stop, as shares over the
- *  draw's bins, from -span to +span % of the track either side of the notch. */
-export const READ_SPAN = 12;
+/**
+ * The pile the graph read is about (his ruling, 27 Nov: "read:repeat"): how many rounds of Repeat
+ * everyone cleared today. One column a number of rounds, 0 to all of them, so the columns are
+ * the day's rounds plus one, not the draw rule's default twelve; every signed read function
+ * takes the pile's own length. Shares over the columns, summing to 100.
+ */
+export function readRounds(card: number): number[] {
+  const lens = roundLengths();
+  return values(fieldsFor(card).repeat.longest).map((longest) => lens.filter((l) => l <= longest).length);
+}
+export const readBins = (): number => roundLengths().length + 1;
 export function readPile(card: number): number[] | null {
-  return pileOf(values(fieldsFor(card).stop.offs), -READ_SPAN, READ_SPAN);
+  const bins = readBins();
+  return pileOf(readRounds(card), -0.5, bins - 0.5, bins);
+}
+
+/**
+ * Everyone's drawings of that pile, simulated as fields.ts simulatedDrawings makes them (each a
+ * blend of the real pile and an even spread, plus noise; the signed rules.sim.drawing numbers),
+ * but over the read's own columns: simulatedDrawings is fixed to the draw rule's twelve bins.
+ * One a simulated player, seeded per card. The screen and fieldDay both use this, so the crowd
+ * on the reveal is the crowd the field is scored as.
+ */
+export function readDrawings(card: number): number[][] {
+  const S = rules().sim.drawing;
+  const real = readPile(card);
+  if (!real) return [];
+  const rng = stream(config.seedName, card, 'drawings:read');
+  const even = 100 / real.length;
+  const out: number[][] = [];
+  const count = fieldsFor(card).repeat.longest.length;
+  for (let k = 0; k < count; k++) {
+    const w = S.weightFrom + (S.weightTo - S.weightFrom) * rng();
+    const d = normalise(real.map((x) => Math.max(0, w * x + (1 - w) * even + S.noise * 100 * dgauss(rng))));
+    out.push(d ?? real.map(() => even));
+  }
+  return out;
 }
 
 export interface FieldDay {
@@ -194,9 +227,8 @@ export function fieldDay(card: number): FieldDay {
   const form = readForm(card);
   let read: number[];
   if (form === 'draw') {
-    const offs = values(F.stop.offs);
     const real = readPile(card);
-    const drawings = simulatedDrawings(card, 'read', offs, -READ_SPAN, READ_SPAN, n);
+    const drawings = readDrawings(card);
     read = Array.from({ length: n }, (_, i) => (real && drawings[i] ? Math.round(overlap(drawings[i], real)) : 50));
   } else if (form === 'select') {
     read = Array.from({ length: n }, () => (rng() < S.selectRight ? screens().read.selectRight : 0));

@@ -14,8 +14,8 @@
   import Title from '../stage/Title.svelte';
   import TopStage from '../stage/TopStage.svelte';
   import Mark from './Mark.svelte';
-  import { areaPath, binXs, frameOf, heightY, linePath, notchCols, toRule } from './geometry';
-  import { factLine } from './words';
+  import { areaPath, binXs, frameOf, heightY, linePath, toRule } from './geometry';
+  import { factLines } from './words';
   import { drawnHeights, emptyLine, binOf, paintLine, pileCards, pileHeights, scoreDraw, strokeOf, type DrawScore, type Line, type ReadSetup } from '../../lib/rules/for-read';
   import type { StrokePoint } from '../../lib/rules/read';
 
@@ -88,15 +88,17 @@
 </script>
 
 <Stage label={res ? 'The graph read: how your drawing matched' : 'The graph read: draw the crowd'}>
-  <Tag label="STOP" gel="var(--stop)" />
+  <Tag label="REPEAT" gel="var(--repeat)" />
   {#if res}
-    <Title lines={[factLine(setup.pile)]} />
-    {#if res.crowdPoints !== null}<text x="24" y="116" class="t-body sub crowd">Everyone’s guess matched {res.crowdPoints}.</text>{/if}
+    <Title lines={factLines(setup.pile)} />
+    {#if res.crowdPoints !== null}<text x="24" y="138" class="t-body sub crowd">Everyone’s guess matched {res.crowdPoints}.</text>{/if}
   {:else}
-    <Title lines={['Draw the crowd.']} sub="Where did everyone stop?" />
+    <Title lines={['Draw the crowd.']} sub="How many rounds of Repeat did they clear?" />
   {/if}
   <TopStage />
-  <BulbBar y={204} states={xs.map(() => 'off')} {xs} notch={notchCols(bins)} />
+  <BulbBar y={204} states={xs.map(() => 'off')} {xs} />
+  <!-- the axis: how many rounds of Repeat were cleared, 0 to all of them -->
+  {#each xs as x, k (k)}<text {x} y={234} class="t-dots dots-s mid" style="fill:var(--num-dim)">{k}</text>{/each}
   <House counts={cards} {rows} {y0} {dy} {xs} seed={211} rise={!!res} />
 
   {#if res}
@@ -133,7 +135,7 @@
       fill="transparent"
       class="hit pad"
       role="application"
-      aria-label="The seats: drag across them to draw where everyone stopped"
+      aria-label="The seats: drag across them to draw how many rounds everyone cleared"
       data-pad="draw"
       onpointerdown={down}
       onpointermove={move}

@@ -2,9 +2,7 @@
 // and the screen. How a share becomes cards in a column, how a finger's line becomes the stroke
 // the rule scores, the fact line's number, and each form's score, which is always the signed
 // rule's own. Pure and seeded. Rulings 90 to 99 in tasks/G-14-read.md.
-import { values } from './field';
-import { fieldsFor, simulatedDrawings } from './fields';
-import { READ_SPAN, readForm, readPile, selectScore } from './for-day';
+import { readDrawings, readForm, readPile, selectScore } from './for-day';
 import type { ReadForm } from './for-screens';
 import { rules } from './params';
 import { adjustScore, adjustShift, averageDrawing, drawResult, selectPiles, strokeToBins, type StrokePoint } from './read';
@@ -13,7 +11,7 @@ export type Tier = 'up' | 'down';
 
 export interface ReadSetup {
   form: ReadForm;
-  /** The real pile: shares over the draw's bins, early on the left. */
+  /** The real pile: the share of the crowd that cleared 0, 1, 2 ... rounds of Repeat, fewest on the left. */
   pile: number[];
   /** Select: the two crowds. The rule's left pile is upstairs (ruling 92). */
   select?: { up: number[]; down: number[]; real: Tier };
@@ -66,12 +64,11 @@ export function shiftCols(cols: number[], by: number): number[] {
   return out;
 }
 
-/** The fact line's number: the share that stopped past the notch (the right half), or before it. */
-export function readFact(pile: number[]): { side: 'late' | 'early' | 'even'; share: number } {
-  const half = pile.length / 2;
-  const late = Math.round(pile.reduce((s, x, i) => s + (i >= half ? x : 0), 0));
-  if (late === 50) return { side: 'even', share: 50 };
-  return late > 50 ? { side: 'late', share: late } : { side: 'early', share: 100 - late };
+/** The fact line's number: the share that cleared `rounds` rounds or more, where `rounds` is the
+ *  first column of the pile's right half (4 of 0 to 7). */
+export function readFact(pile: number[]): { rounds: number; share: number } {
+  const rounds = Math.ceil(pile.length / 2);
+  return { rounds, share: Math.round(pile.reduce((s, x, i) => s + (i >= rounds ? x : 0), 0)) };
 }
 
 // ---- Draw ---------------------------------------------------------------------------------------
@@ -119,11 +116,8 @@ export function drawnHeights(stroke: StrokePoint[], bins = rules().draw.bins): n
   return pileHeights(shares, top);
 }
 
-/** Everyone's drawings, exactly as fieldDay scores the field's Draw (same axis, same count). */
-export function drawField(card: number): number[][] {
-  const offs = values(fieldsFor(card).stop.offs);
-  return simulatedDrawings(card, 'read', offs, -READ_SPAN, READ_SPAN, offs.length);
-}
+/** Everyone's drawings, exactly as fieldDay scores the field's Draw. */
+export const drawField = (card: number): number[][] => readDrawings(card);
 
 export interface DrawScore {
   mine: number[]; // your drawing as shares

@@ -152,6 +152,7 @@ export async function launch({ width = 390, height = 720, scale = 1, mobile = tr
       } catch {
         /* already closed */
       }
+      proc.stderr.destroy(); // or Node can wait on Chrome's pipe and the test never exits
       proc.kill();
       await sleep(100);
       rmSync(dir, { recursive: true, force: true });

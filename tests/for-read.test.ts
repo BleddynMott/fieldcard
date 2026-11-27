@@ -5,8 +5,9 @@ import { areaPath, binXs, frameOf, heightY, linePath, notchCols, toRule } from '
 import { factLine } from '../src/components/read/words';
 import { overlap } from '../src/lib/reads';
 import { values } from '../src/lib/rules/field';
-import { fieldsFor, simulatedDrawings } from '../src/lib/rules/fields';
-import { fieldDay, READ_SPAN, readForm, readPile, selectScore } from '../src/lib/rules/for-day';
+import { roundLengths } from '../src/lib/events/repeat';
+import { fieldsFor } from '../src/lib/rules/fields';
+import { fieldDay, readBins, readDrawings, readForm, readPile, readRounds, selectScore } from '../src/lib/rules/for-day';
 import {
   binOf,
   clampSlide,
@@ -30,7 +31,7 @@ import { rules } from '../src/lib/rules/params';
 import { adjustScore, adjustShift, drawResult, selectPiles, strokeToBins } from '../src/lib/rules/read';
 
 const cards = Array.from({ length: 60 }, (_, i) => i + 1);
-const BINS = rules().draw.bins;
+const BINS = readBins(); // one column a number of rounds cleared: 0 to all of them
 
 describe('twelve bins in the house (ruling 90)', () => {
   it('sit centred on the stage, a seat apart, inside the house', () => {
@@ -85,23 +86,40 @@ describe('a share becomes cards (ruling 91)', () => {
 });
 
 describe('the fact line', () => {
-  it('is the share past the notch, or before it', () => {
-    expect(readFact([10, 29, 30, 31])).toEqual({ side: 'late', share: 61 });
-    expect(readFact([40, 30, 20, 10])).toEqual({ side: 'early', share: 70 });
-    expect(readFact([20, 30, 30, 20])).toEqual({ side: 'even', share: 50 });
-    expect(factLine([10, 29, 30, 31])).toBe('61% stopped late.');
-    expect(factLine([40, 30, 20, 10])).toBe('70% stopped early.');
-    expect(factLine([20, 30, 30, 20])).toBe('Half stopped late.');
+  it('is the share that cleared the right half of the columns: 2 or more of 0 to 3', () => {
+    expect(readFact([10, 29, 30, 31])).toEqual({ rounds: 2, share: 61 });
+    expect(readFact([40, 30, 20, 10])).toEqual({ rounds: 2, share: 30 });
+    expect(factLine([10, 29, 30, 31])).toBe('61% cleared 2 rounds or more.');
   });
-  it('over 60 cards: 50 to 100, and it is the pile summed by hand', () => {
+  it('over 60 cards: it is the pile summed by hand, and the pile is Repeat\'s field counted by rounds', () => {
     for (const card of cards) {
       const pile = readPile(card)!;
+      expect(pile).toHaveLength(BINS);
+      expect(pile.reduce((a, b) => a + b, 0)).toBeCloseTo(100, 6);
       const f = readFact(pile);
-      expect(f.share).toBeGreaterThanOrEqual(50);
-      expect(f.share).toBeLessThanOrEqual(100);
-      const late = Math.round(pile.slice(BINS / 2).reduce((a, b) => a + b, 0));
-      expect(f.side === 'late' ? f.share : f.side === 'early' ? 100 - f.share : 50).toBe(late);
+      expect(f.rounds).toBe(BINS / 2);
+      expect(f.share).toBe(Math.round(pile.slice(BINS / 2).reduce((a, b) => a + b, 0)));
+      // by hand from the field: how many of the day's round lengths each player's longest run reaches
+      const lens = roundLengths();
+      const longest = values(fieldsFor(card).repeat.longest);
+      const rounds = longest.map((l) => lens.filter((x) => x <= l).length);
+      expect(readRounds(card)).toEqual(rounds);
+      const k = 3;
+      expect(pile[k]).toBeCloseTo((rounds.filter((r) => r === k).length / rounds.length) * 100, 6);
+      expect(readPile(card)).toEqual(pile);
     }
+  });
+  it('agrees with Repeat\'s own "in ten got this far": the share that cleared round 1 is the pile past column 0', () => {
+    for (const card of cards.slice(0, 20)) {
+      const pile = readPile(card)!;
+      const longest = values(fieldsFor(card).repeat.longest);
+      const cleared1 = longest.filter((l) => l >= roundLengths()[0]).length / longest.length;
+      expect(100 - pile[0]).toBeCloseTo(cleared1 * 100, 6);
+    }
+  });
+  it('eight columns sit wider, so the house stays full; twelve keep the house\'s own step', () => {
+    expect(binXs(8)).toEqual([69, 105, 141, 177, 213, 249, 285, 321]);
+    expect(frameOf(binXs(8), 300, 37, 9)).toEqual({ x0: 51, x1: 339, top: 260, depth: 333 });
   });
 });
 
@@ -174,8 +192,10 @@ describe('the three scores are the signed rules', () => {
   it('Draw: scoreDraw is drawResult on strokeToBins, against the field fieldDay scores', () => {
     for (const card of cards) {
       const real = readPile(card)!;
-      const offs = values(fieldsFor(card).stop.offs);
-      const everyone = simulatedDrawings(card, 'read', offs, -READ_SPAN, READ_SPAN, offs.length);
+      const everyone = readDrawings(card);
+      expect(everyone).toHaveLength(fieldsFor(card).repeat.longest.length);
+      everyone.forEach((d) => expect(d).toHaveLength(BINS));
+      expect(readDrawings(card)).toEqual(everyone);
       expect(drawField(card)).toEqual(everyone);
       // a hill drawn late of the notch
       let line = paintLine(emptyLine(BINS), null, { x: 0.3, y: 0.05 });
@@ -183,7 +203,7 @@ describe('the three scores are the signed rules', () => {
       line = paintLine(line, { x: 0.62, y: 0.9 }, { x: 0.95, y: 0.1 });
       const stroke = strokeOf(line);
       const s = scoreDraw(card, stroke, real)!;
-      const by = drawResult(strokeToBins(stroke)!, real, everyone);
+      const by = drawResult(strokeToBins(stroke, BINS)!, real, everyone);
       expect(s.score).toBe(by.score);
       expect(s.badge).toBe(by.badge);
       expect(s.crowdScore).toBe(by.crowdScore);

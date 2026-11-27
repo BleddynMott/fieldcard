@@ -19,8 +19,8 @@
   import Title from '../stage/Title.svelte';
   import TopStage from '../stage/TopStage.svelte';
   import Mark from './Mark.svelte';
-  import { binXs, frameOf, heightY, linePath, notchCols } from './geometry';
-  import { factLine } from './words';
+  import { binXs, frameOf, heightY, linePath } from './geometry';
+  import { factLines } from './words';
   import { clampSlide, pileCards, pileHeights, scoreAdjust, shiftCols, slideLimit, type ReadSetup } from '../../lib/rules/for-read';
 
   let { setup, onstart, onfinish, onnext }: { card: number; setup: ReadSetup; onstart: () => void; onfinish: (points: number, play: unknown) => number; onnext: () => void } = $props();
@@ -102,14 +102,16 @@
 </script>
 
 <Stage label={done ? 'The graph read: where the crowd really was' : 'The graph read: slide the crowd into place'}>
-  <Tag label="STOP" gel="var(--stop)" />
+  <Tag label="REPEAT" gel="var(--repeat)" />
   {#if done}
-    <Title lines={[factLine(setup.pile)]} sub={seats === 0 ? 'You put them spot on.' : `You were ${seats} ${seats === 1 ? 'seat' : 'seats'} out.`} subTone="you" />
+    <Title lines={factLines(setup.pile)} sub={seats === 0 ? 'You put them spot on.' : `You were ${seats} ${seats === 1 ? 'seat' : 'seats'} out.`} subTone="you" />
   {:else}
     <Title lines={['Slide the crowd', 'into place.']} y={92} />
   {/if}
   <TopStage />
-  <BulbBar y={204} states={xs.map(() => 'off')} {xs} notch={notchCols(bins)} />
+  <BulbBar y={204} states={xs.map(() => 'off')} {xs} />
+  <!-- the axis: how many rounds of Repeat were cleared, 0 to all of them -->
+  {#each xs as x, k (k)}<text {x} y={234} class="t-dots dots-s mid" style="fill:var(--num-dim)">{k}</text>{/each}
   <House counts={shown} {rows} {y0} {dy} {xs} seed={231} rise={done} />
 
   {#if done && saidYs}

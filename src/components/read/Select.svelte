@@ -18,8 +18,8 @@
   import Title from '../stage/Title.svelte';
   import TopStage from '../stage/TopStage.svelte';
   import Mark from './Mark.svelte';
-  import { binXs, notchCols } from './geometry';
-  import { factLine } from './words';
+  import { binXs } from './geometry';
+  import { factLines } from './words';
   import { pileCards, scoreSelect, sideOf, type ReadSetup, type Tier } from '../../lib/rules/for-read';
 
   let { setup, onstart, onfinish, onnext }: { card: number; setup: ReadSetup; onstart: () => void; onfinish: (points: number, play: unknown) => number; onnext: () => void } = $props();
@@ -65,16 +65,18 @@
 </script>
 
 <Stage label={done ? 'The graph read: which crowd was real' : 'The graph read: which crowd is real'}>
-  <Tag label="STOP" gel="var(--stop)" />
+  <Tag label="REPEAT" gel="var(--repeat)" />
   {#if done}
-    <Title lines={[factLine(setup.pile)]} sub={`${name(sel.real)} was the real crowd.`} y={84} />
+    <Title lines={factLines(setup.pile)} sub={`${name(sel.real)} was the real crowd.`} y={84} />
   {:else}
     <!-- the one title at s: at m this line would end at x 378, past the margin, and the bulb
          bar under it leaves no room for a second line (G-17 ruling 144) -->
     <Title lines={['Which crowd is real?']} y={84} size="s" />
   {/if}
   <TopStage y1={112} y2={190} line={false} />
-  <BulbBar y={150} r={7} states={xs.map(() => 'off')} {xs} notch={notchCols(bins)} />
+  <BulbBar y={150} r={7} states={xs.map(() => 'off')} {xs} />
+  <!-- the axis: how many rounds of Repeat were cleared, 0 to all of them -->
+  {#each xs as x, k (k)}<text {x} y={179} class="t-dots dots-s mid" style="fill:var(--num-dim)">{k}</text>{/each}
 
   <House counts={tiers[0].cards} {rows} y0={tiers[0].y0} dy={tiers[0].dy} {xs} seed={tiers[0].seed} />
   <!-- the balcony front -->
