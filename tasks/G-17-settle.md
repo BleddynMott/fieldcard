@@ -14,7 +14,7 @@ Size: project, and why: it merges scoring rules and changes which field the grap
 2. **One way of doing things, on all nine steps** (the whole-card review's findings 1 to 15):
    - how a step starts; where Next sits; how what a step paid is captioned after the lever; the sign on a number; how a loss is drawn; how SIMULATED CROWD is said; title sizes for the same kind of state; the lever's title; focus colour.
    - Each is settled once, written as a ruling, and applied to every screen.
-3. **The graph read: held for his ruling (see ruling 131).** It was to move to the open track the player just played. Not built.
+3. **The graph read is about how far everyone got in Repeat** (his ruling, 27 Nov: "Currently, easiest to do read:repeat"). Built after the consistency pass merges, since both touch the read's screens.
 4. **The lever's stake:** two or three options drawn on one page for him to pick. Nothing in the app changes for this until he picks.
 
 ## Named checks, fixed before work
@@ -22,7 +22,7 @@ Size: project, and why: it merges scoring rules and changes which field the grap
 1. `bash scripts/ci-checks.sh` ends `ci-checks: all passed`; `bash scripts/design-check.sh` ends `design-check: pass`; `bash scripts/play-checks.sh` ends `play-checks: 13 passed` (or more), after each of spec 1, 2 and 3.
 2. Spec 1: no function in `for-stop.ts`, `for-pair.ts` or `for-events.ts` duplicates a signed one (`grep` for the bodies); the tests that pinned the stand-ins now pin the signed functions.
 3. Spec 2: a table in the Log, one row per step, one column per item, read off the running screens, with every cell the same or its difference explained.
-4. Spec 3: held; no check.
+4. Spec 3: `readPile(card)` is built from `fieldsFor(card).repeat.longest`; a unit test over 60 cards and the read's play test assert it; the read's fact line and Repeat's own "N in 10 got this far" agree on the same card.
 5. One fresh-context review after spec 2 and 3, graded against this spec and `DESIGN.md`; CI first; told to report everything.
 6. He looks at it on a phone.
 
@@ -42,6 +42,7 @@ User can now: play the card on the rules session's real rules, with the worktree
   - Checks: `ci-checks`: see the next entry · `design-check: pass` · `play-checks: 13 passed` · 345 unit tests.
 - 27 Nov. **Spec 4, the lever's stake:** `design/directions/lever-g17.html`, one page, four phones on Count with ids: L0 as built (×1, ×2), L1 your number face down on the flaps with the lamps in words (Keep it, Twice it), L2 a dark dial with the line at 50, L3 points on the lamps as ranges (50–100, 100–200). Rendered in headless Chrome and read. Nothing in the app changes until he picks. My recommendation: L1 (the stake is a thing, and it turns over on the reveal). Not run: no review of the page; he judges it at a glance.
 - 27 Nov. **He picked the lever: L0, as built.** His words: "LO the rest are weurd and don't make sense immediately e.g. twice it". So the lever keeps ×1 IF RIGHT · WRONG 0 and ×2 IF RIGHT · WRONG −×1 under "Sure of 50?" / "Right is a score of 50 or more." (ruling 125 is now his). L1 to L3 are withdrawn; nothing in the app changes for spec 4.
+- 27 Nov. **He ruled on the graph read.** His words: "First of all, read will be integrated in a number of ways in the future. So in future, read: open track, just do it directly after you do yours, and is interesting task to find out. Currently, easiest to do read:repeat". So: now, the read is about Repeat's crowd (spec 3). Later, and not this task: the read is woven into games in several ways, first the open track directly after your own stops, before its reveal. Ruling 131 is settled by him.
 
 ## Rulings
 
