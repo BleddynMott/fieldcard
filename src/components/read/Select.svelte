@@ -77,6 +77,7 @@
   <BulbBar y={150} r={7} states={xs.map(() => 'off')} {xs} />
   <!-- the axis: how many rounds of Repeat were cleared, 0 to all of them -->
   {#each xs as x, k (k)}<text {x} y={179} class="t-dots dots-s mid" style="fill:var(--num-dim)">{k}</text>{/each}
+  <text x="195" y="124" class="t-dots dots-xs cap mid" style="fill:var(--mute)">ROUNDS OF REPEAT CLEARED</text>
 
   <House counts={tiers[0].cards} {rows} y0={tiers[0].y0} dy={tiers[0].dy} {xs} seed={tiers[0].seed} />
   <!-- the balcony front -->

@@ -1,4 +1,4 @@
-# G-17 Settle the card: the rules merged, one way of doing things, the read on the Stop you played
+# G-17 Settle the card: the rules merged, one way of doing things, the read on Repeat's crowd
 
 ## Restart point (update after every step)
 
@@ -108,6 +108,17 @@ User can now: play the card on the rules session's real rules, with the worktree
   - Looked at (one sheet, 390 by 720): Draw, Draw's reveal, Select, Adjust, Adjust's reveal. Fixed after looking: the fact line ran off the right edge on one line; Draw's teal line sat on the title's second line.
   - Tests: `tests/for-read.test.ts` checks the pile against Repeat's field counted by hand over 60 cards, and that the pile past column 0 equals Repeat's own share that cleared round 1; the play test recomputes all three forms from `readPile` and `readDrawings`.
 - 27 Nov. Checks after spec 2 and 3: `ci-checks: all passed` with `CI=1` (348 unit tests); plain `ci-checks.sh` stops again at the local-only hooks-path line, because making the consistency pass's worktree set the path to an absolute one once more (**he types** `git config core.hooksPath .githooks` again) · `design-check: pass` · `play-checks: 13 passed`.
+- 27 Nov. **K05 review, one round, fresh context, on `8903076`** (CI first, by the reviewer: `ci-checks: all passed` with `CI=1`, `design-check: pass`, `play-checks: 13 passed`). Graded against this file's spec and rulings 120 to 151, `DESIGN.md` and the signed rules. Told to report everything. **31 findings.** It found the scoring equal to the signed rules, rulings 122 to 130 true on the running screens, and no diff line without a Log entry.
+  - **Taken:** the read's axis is named on all three forms ("ROUNDS OF REPEAT CLEARED" over the bulbs), since Select and Adjust never said what 0 to 7 were (1); Draw's sub line says which way is more ("A deeper line means more people.") (2); Adjust speaks in rounds, not seats ("You were 1 round out.", "BY ROUNDS OUT") (24); this file's title and ruling 131 no longer talk about the open track (28).
+  - **Left, for him (the first two matter):**
+    - 3: **Repeat has already told the player most of the read's answer.** Its bank screen says "N in 10 cleared it" for each next round, and the read's fact line is one of those numbers. The pile is also much the same every day (it peaks at 3 rounds on two cards in three). His ruling called this the easiest for now; the read woven into a game, before that game's reveal, is the real answer.
+    - 4: on Adjust, 94 of 133 cards start with some of the crowd pushed off the side of the house (eight columns, a shift of up to three). The score is unaffected; the start picture misstates the crowd.
+    - 8, 9: **Count still runs keep-or-switch and its lever every day,** where the merged R-23 replaces keep-or-switch with the look at five and takes the lever away on look days. Rulings 17 and 121 hold it there until the look has a screen.
+    - 15, 16: "Sure of 50?" straight after locking a number on Count can read as "is the answer 50?"; Hide and Seek's base (the mean of its halves) is not explained on its reveal. He picked the lever as built; for his look on the phone.
+    - 22: Select's made-up crowd is the flatter one on most days and can be impossible against what Repeat said (people clearing all seven rounds).
+    - 6, 13, 14, 23, 25: `for-stop.ts` repeats the body of the signed `simPeekLine` to add you; Stop counts as started at the peek offer, not at "Tap to start"; the table script reads Sort's focus after a touch; `readDrawings` keeps an even pile where the signed function would drop one (unreachable); no test sets the read's fact against Repeat's own line.
+    - 26 to 31: stale words in older task files (G-06 rulings 13 and 19, G-12 ruling 79, G-14's spec, G-16's summary) and in comments and tests of the read ("notch", "twelve bins"). The task files are records of their day; G-16's summary now points here.
+  - **One round.** The fix is words on three screens; checked by the read's play test and looked at on one sheet.
 
 ## Rulings
 
@@ -124,7 +135,7 @@ Mine, under K03. Numbering runs on from the run (1 to 118).
 128. **SIMULATED CROWD** is said on every reveal by the shared `Score`, and on Repeat's bank screen, which shows the crowd's share. Not on other play states (the word budget).
 129. **The reveal follows the lever after `--dur-step`** on all four steps.
 130. **Long jump shows the crowd's take-off cards only once the light is running,** not on its start state, so nothing of the day shows before `onstart()`.
-131. **The graph read stays on plain Stop's notch for now; his to rule.** My recommendation in the run's summary was to move it to the open track. On building it I saw that Stop's own reveal already shows that exact crowd at step 1, so the read at step 8 would be a memory test of a picture the player has seen. Three ways: it stays as it is (a Stop nobody played today); it moves to the open track (already revealed); or it reads a game whose crowd is never drawn in full, such as how far everyone got in Repeat. I recommend the third.
+131. **(Settled by him, 27 Nov: the read is on Repeat's crowd; see the Log.)** As first written: the graph read stays on plain Stop's notch for now; his to rule. My recommendation in the run's summary was to move it to the open track. On building it I saw that Stop's own reveal already shows that exact crowd at step 1, so the read at step 8 would be a memory test of a picture the player has seen. Three ways: it stays as it is (a Stop nobody played today); it moves to the open track (already revealed); or it reads a game whose crowd is never drawn in full, such as how far everyone got in Repeat. I recommend the third.
 
 140. **A lost double is drawn in the loss paint even when it lost nothing.** A wrong tap on Pair doubled reads "0" in `--lose` over "0 · DOUBLE LOST". The paint follows the caption (`choice` is double and it was not right), the same test on all four steps, instead of "the number is below 0", which Count and Pair used and Sort and Hide and Seek did not.
 141. **The lever's two states are two small pieces of their own,** `src/components/lever/Ask.svelte` and `Paid.svelte`, used by all four steps. They only put shared pieces together (`Lever`, `Tag`, `Title`, `Score`) and call `leverCaption`. They are not in `src/components/stage/` because I may not change that folder; they belong there.

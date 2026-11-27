@@ -104,7 +104,7 @@
 <Stage label={done ? 'The graph read: where the crowd really was' : 'The graph read: slide the crowd into place'}>
   <Tag label="REPEAT" gel="var(--repeat)" />
   {#if done}
-    <Title lines={factLines(setup.pile)} sub={seats === 0 ? 'You put them spot on.' : `You were ${seats} ${seats === 1 ? 'seat' : 'seats'} out.`} subTone="you" />
+    <Title lines={factLines(setup.pile)} sub={seats === 0 ? 'You put them spot on.' : `You were ${seats} ${seats === 1 ? 'round' : 'rounds'} out.`} subTone="you" />
   {:else}
     <Title lines={['Slide the crowd', 'into place.']} y={92} />
   {/if}
@@ -112,6 +112,7 @@
   <BulbBar y={204} states={xs.map(() => 'off')} {xs} />
   <!-- the axis: how many rounds of Repeat were cleared, 0 to all of them -->
   {#each xs as x, k (k)}<text {x} y={234} class="t-dots dots-s mid" style="fill:var(--num-dim)">{k}</text>{/each}
+  <text x="195" y="176" class="t-dots dots-xs cap mid" style="fill:var(--mute)">ROUNDS OF REPEAT CLEARED</text>
   <House counts={shown} {rows} {y0} {dy} {xs} seed={231} rise={done} />
 
   {#if done && saidYs}
@@ -122,7 +123,7 @@
     </Mark>
     <Shade y={560} />
     <Mark n={2}>
-      <Score value={points} caption="OF 100 · BY SEATS OUT" />
+      <Score value={points} caption="OF 100 · BY ROUNDS OUT" />
     </Mark>
     <NextButton onclick={onnext} />
   {:else}
@@ -135,12 +136,12 @@
       {#if slide > -limit}<path d="M154 {ry - 9} l-10 9 l10 9" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".7" style="stroke:var(--cream)" />{/if}
     </g>
     {#if slide > -limit}
-      <g class="hit" role="button" tabindex="-1" aria-label="A seat earlier" data-btn="left" onclick={() => set(slide - 1)} onkeydown={tap(-1)}>
+      <g class="hit" role="button" tabindex="-1" aria-label="A round fewer" data-btn="left" onclick={() => set(slide - 1)} onkeydown={tap(-1)}>
         <rect x={kx - 72} y={ry - 26} width="44" height="52" fill="transparent" />
       </g>
     {/if}
     {#if slide < limit}
-      <g class="hit" role="button" tabindex="-1" aria-label="A seat later" data-btn="right" onclick={() => set(slide + 1)} onkeydown={tap(1)}>
+      <g class="hit" role="button" tabindex="-1" aria-label="A round more" data-btn="right" onclick={() => set(slide + 1)} onkeydown={tap(1)}>
         <rect x={kx + 28} y={ry - 26} width="44" height="52" fill="transparent" />
       </g>
     {/if}

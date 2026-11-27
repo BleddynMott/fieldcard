@@ -2,6 +2,8 @@
 
 ## Summary of the whole run, for him (27 Nov; read this first)
 
+**Since this was written (see `tasks/G-17-settle.md`):** the rules branch is merged; the worktrees are gone; the screens were made to start, end and word things one way; the graph read is about Repeat's crowd; he picked the lever as built. Where the summary below says otherwise, G-17 is the newer word.
+
 **The game is playable start to finish in the picked look on `g02-card`.** Nothing is pushed, no pull request, nothing merged into main. To play it: `VITE_PREVIEW=1 npx vite`, open the address it prints, press Play. One screen at a time: add `?card=43&at=count` (any of `stop count repeat jump hideseek pair sort read find scorecard`).
 
 ### What a player can now do, screen by screen

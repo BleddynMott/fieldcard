@@ -93,12 +93,13 @@
     <Title lines={factLines(setup.pile)} />
     {#if res.crowdPoints !== null}<text x="24" y="138" class="t-body sub crowd">Everyone’s guess matched {res.crowdPoints}.</text>{/if}
   {:else}
-    <Title lines={['Draw the crowd.']} sub="How many rounds of Repeat did they clear?" />
+    <Title lines={['Draw the crowd.']} sub="A deeper line means more people." />
   {/if}
   <TopStage />
   <BulbBar y={204} states={xs.map(() => 'off')} {xs} />
   <!-- the axis: how many rounds of Repeat were cleared, 0 to all of them -->
   {#each xs as x, k (k)}<text {x} y={234} class="t-dots dots-s mid" style="fill:var(--num-dim)">{k}</text>{/each}
+  <text x="195" y="176" class="t-dots dots-xs cap mid" style="fill:var(--mute)">ROUNDS OF REPEAT CLEARED</text>
   <House counts={cards} {rows} {y0} {dy} {xs} seed={211} rise={!!res} />
 
   {#if res}
