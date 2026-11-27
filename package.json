@@ -22,6 +22,8 @@
   },
   "dependencies": {
     "@fontsource/bowlby-one": "^5.3.0",
+    "@fontsource/bungee": "^5.3.0",
+    "@fontsource/doto": "^5.3.0",
     "@fontsource/outfit": "^5.3.0"
   }
 }

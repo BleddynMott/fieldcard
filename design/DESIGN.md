@@ -1,51 +1,60 @@
 # Fieldcard design
 
-**Pick:** B, Sports day (25 Nov 2026, `PICK.md`). Picked screens: `directions/b-final-run.html`, which loads `tokens.css`. Every value lives in `tokens.css`; build code uses `var(--…)` only.
+**Pick:** the studio, an old mechanical theatre (27 Nov 2026, `PICK.md`). Picked screens: `directions/look-g04-picked.html` (27 screens). Every value lives in `tokens.css`; build code uses `var(--…)` only. Shared pieces: `src/components/stage/`.
 
-**The look in one line:** a school sports day on warm paper: thick ink outlines, chunky display type, buttons with a hard bottom edge, the lawn, the track, wooden doors, a pinned team photo.
+**The look in one line:** dark first, and light is the picture. One big thing you touch on each screen, and it moves like a machine. You are yellow. The crowd is teal cards, one a person. Each game has its own stage light.
 
-## Names, marks, colours
+## The design language (G-04 ruling 26 and "the aim")
 
-| name | mark | colour token |
+1. You are in the house and the stage is ahead. The crowd is there in the dark, between you and it.
+2. Every new thing is a machine that stands on the stage floor, hangs in it or is set into the stage front. Never a flat panel.
+3. It casts a shadow, and its light falls on the floor, the back cloth and its neighbours. It behaves like a machine: lamps click on, flaps turn, a lamp slides on its rail, a lever throws.
+4. Nothing is on screen that is not used. Aim for the same thing as the screens he liked; do not copy their parts.
+
+## Names, marks, stage lights
+
+| game or step | its mark (the machine) | stage light |
 |---|---|---|
-| Fieldcard | the sign board | `--ink` on `--chalk` |
-| The Hot Seat | a figure on a chair | `--ink` |
-| Stop · Count · Repeat · Pair · Sort | notch on a line · three dots · looped arrow · two rings · rising bars | `--stop` · `--count` · `--repeat` · `--pair` · `--sort` |
-| Spot it | three doors | `--wood` |
-| Read of the day | the weekday strip | `--sand` |
-| Claim it | the flag | `--flag` |
-| Scorecard (Hands, Hunch, Flag) | the two score tiles | `--hunch-bg` |
-| Mirror Duel | the rope | `--rope` |
-| The Class Photo | the pinned print | `--lawn` |
+| Fieldcard · Home | the lit sign; your lamp on a podium in the spot | `--cream`, `--you` |
+| Stop (the open track) | one lit bulb running along the bulb bar; its beam down the seats | `--stop` rose |
+| The peek (on Stop) | yesterday's cards up, dimmed, and the word YESTERDAY | `--stop`, `--crowd` |
+| Count | your lamp on a rail of bulbs, and the flap number | `--count` blue |
+| Keep or switch (Count, Pair) | the crowd's ring on the rail or the screen; two buttons, keep is yellow | the game's |
+| Double or bank (Count, Pair, Sort, Hide and Seek) | one lever: one lamp to bank, two to double | the game's |
+| Repeat · bank or go on | a wall of nine lamps; one big flap number over the crowd | `--repeat` green |
+| Long jump | a light running down the stage to its lit edge | `--jump` red |
+| Hide · Seek | painted scenery on a dark stage; your light behind a piece; the follow spot | `--hide` indigo |
+| Pair · the four | a shadow screen of cut-outs on rods; your pick lit from behind | `--pair` orange |
+| Sort | five pools of light on a closed grey curtain | `--sort` violet |
+| The graph read: Draw · Select · Adjust | the house is the graph; your drawn line; upstairs and downstairs; a lamp that slides the crowd | the game it reads |
+| Find yourself | the meter: a dial of bulbs and your needle, LAST to BEST | `--find` cool white |
+| Scorecard | the curtain down, the sign's number, one footlight a game in its light | each game's |
 
 ## State marks
 
-- Right: ✓ on `--right` (also where your read matched the crowd). Wrong: ✗ on `--wrong`.
-- You: `--you`, always: your figure, your flag, the step you are on, today in the weekday strip.
-- Everyone else: `--crowd` in a reveal, `--figure` in the photo. Medals: `--gold`, `--silver`, `--bronze`.
-- Event results during the round are plain ink: no colour for good or bad.
-- Kits: `--kit-1` to `--kit-4` (navy, clay, teal, plum) dress Count's figures and Pair's shapes (G-02); never a state, a person or an event.
-- Share text is words and numbers only: "Hands 57 · Hunch 82", "Flag 70, finished 57 · −26".
+- You: `--you` yellow, always, and what you have won: your bulb, lamp, card, line, number. Nothing else is yellow.
+- Everyone else: `--crowd` teal cards, one a person; their answer is a teal ring. Never a number in a caption only.
+- The truth: `--truth`, a white ring or a white beam. A loss: `--lose`, always with its number ("WRONG −10"). A game's stage light is its wash, its tag and its footlight, never a state or a person.
+- Where you said and where you came: a dashed ghost marked SAID, and the needle where it rests.
+- Every reveal that uses the simulated field says SIMULATED CROWD under its score. Share text is words and numbers only.
 
 ## Do
 
 1. One job per screen: one question, one gesture, one reveal, one fact line.
-2. Build every fact line from the day's numbers ("61% stopped late"). One line of why may follow it ("People wait to see the marker arrive"), in the "Why?" chip (G-00d).
+2. Build every fact line from the day's numbers ("61% stopped late"). One line of why may follow it.
 3. Call other players "everyone" or "the crowd".
-4. Outline cards, buttons, boards, doors and chips in `--line`; beads, bib dots and small marks in `--line-thin`; hard shadows from `--shadow-*`.
-5. Show the step bar after the events, so the player knows which of the three reads they are on.
+4. Show the stake as a thing (lamps that would light, a flap number that would go), and reveal on the picture the player answered on.
+5. Keep to the word budget: 20 words on a play screen, 25 on a reveal, 50 on the scorecard. Numbers and the game's name do not count.
 
 ## Don't
 
 1. Don't use the word "readers", or show any score without a sentence saying what it means.
-2. Don't show more than four marks in one reveal: the truth, everyone's play, everyone's guesses, and you (your guess and your result). Build them in that order (G-00d).
-3. Don't use an event colour for a state or a person, or `--right`, `--wrong` and `--you` for anything but their meaning.
-4. Don't add a colour, typeface, size, radius, spacing, shadow, line or duration outside `tokens.css`.
-5. Don't restyle a screen outside the task that owns it.
+2. Don't show more than four marks in one reveal: the truth, everyone's play, everyone's guesses, and you (your guess and your result). Build them in that order.
+3. Don't use a stage light for a state or a person, or `--you`, `--crowd`, `--truth` and `--lose` for anything but their meaning.
+4. Don't add a colour, typeface, size, line or duration outside `tokens.css`.
+5. Don't add props (stands, wires, cabinets) or a panel inside a panel. Don't restyle a screen outside the task that owns it.
 
 ## Notes
 
-- The mock-ups may write values literally. Every colour they use is in `tokens.css`; their sizes, radii and line widths round to the nearest token in the build, halfway values up. The token rule binds build code, checked by `design-check.sh` from G-01, which must skip `design/directions/`.
-- Bowlby One and Outfit (400, 600, 800) are loaded from Google Fonts in the mock-ups; the build self-hosts them (G-02).
-- Motion tokens were set by the agent, not taken from the still mock-ups; they are checked at the G-02 phone step.
-- Figures, marks, doors and the photo are inline SVG. No image files.
+- A screen is one drawing, 390 by 720, scaled to the phone. Where a lamp stands in it is geometry and lives in its component; type sizes round to the nearest token, halfway up.
+- Bungee (titles, buttons), Outfit 600 and 800 (sentences) and Doto 900 (numbers, tags) are self-hosted. Motion tokens were set by the agent, not taken from the still mock-ups. Everything is inline SVG; no image files.

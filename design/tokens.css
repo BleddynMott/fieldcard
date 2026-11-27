@@ -1,12 +1,223 @@
-/* Fieldcard design tokens. Sports day, picked 25 Nov 2026 (design/PICK.md).
-   The only place a colour, typeface, size, radius, spacing, shadow, line or duration value may appear.
-   Build code uses var(--...) only; scripts/design-check.sh enforces it from G-01.
-   The mock-up directions/b-final-run.html loads this file and may also write values literally.
-   Every colour it uses is listed here; its sizes, radii and line widths round to the nearest
-   token in the build, a value exactly halfway rounding up (DESIGN.md). */
+/* Fieldcard design tokens. The studio: an old mechanical theatre, picked 27 Nov 2026 (design/PICK.md,
+   design/directions/look-g04-picked.html). The only place a colour, typeface, size, radius, spacing,
+   shadow, line or duration value may appear. Build code uses var(--...) only; scripts/design-check.sh
+   enforces it. Named by job. Where a lamp stands in the 390 by 720 drawing is geometry, not a token
+   (G-05 ruling 4). Type sizes in the mock-ups round to the nearest token here, halfway up. */
 
 :root {
-  /* surfaces and ink */
+  /* ---- you, and what you have won: yellow, and nothing else is yellow ---- */
+  --you: #f5c518;
+  --you-hot: #fffbe0;        /* the middle of your lit lamp */
+  --you-deep: #c8900a;       /* its edge */
+  --you-pale: #fff3b0;       /* your card's face, your lamp's rays */
+  --you-beam: #fff6c8;       /* the core of your beam */
+  --you-dim: #e9c34a;        /* numbers on the rail you have passed, "if right" */
+
+  /* ---- the crowd: teal cards, one a person ---- */
+  --crowd: #73e0e6;
+  --crowd-pale: #c9f7f8;     /* a card's face */
+  --crowd-mid: #a8eef2;      /* the crowd's lamp, middle */
+  --crowd-deep: #3aa8b3;     /* the crowd's lamp, edge */
+
+  /* ---- each game's stage light: its wash, its tag, its footlight on the scorecard; never a state ---- */
+  --stop: #e8557a;           /* rose */
+  --count: #5a7cf0;          /* blue */
+  --repeat: #49c28a;         /* green */
+  --pair: #f08a3c;           /* orange */
+  --sort: #b06ae0;           /* violet */
+  --jump: #e04a3a;           /* red */
+  --hide: #7a6af0;           /* indigo; Hide, Seek and their reveal */
+  --find: #9fb0c8;           /* cool white; Find yourself */
+
+  /* ---- states ---- */
+  --truth: #ffffff;          /* the true answer: a white ring, a white beam */
+  --lose: #ff8a7a;           /* what a wrong double costs */
+
+  /* ---- light ---- */
+  --white: #ffffff;
+  --black: #000000;
+  --cream: #ffe9cf;          /* titles, buttons, the notch */
+  --sub: #e7c4b4;            /* the line under a title, notes */
+  --amber: #ffb884;          /* dot-matrix captions */
+  --mute: #b9929f;           /* quiet captions: "simulated crowd", LAST */
+  --beam: #fff2dc;           /* a white stage beam, the follow spot */
+  --edge-hot: #ffd9c9;       /* the lit edge of the stage (Long jump) */
+  --ray: #eafff4;            /* rays round a lit lens */
+  --rim-light: #ffc9b0;      /* light on a head from the stage */
+  --rim-light-2: #ffb69a;    /* light on a shoulder */
+  --wall-ring: #ff9f6b;      /* rings of light on Home's back wall */
+
+  /* ---- bulbs ---- */
+  --bulb-hot: #fffaf0;
+  --bulb: #ffd9b0;           /* a lit bulb; footlight glow */
+  --bulb-edge: #e88f5a;
+  --bulb-off: #6a4a48;
+  --bulb-off-edge: #2e1a20;
+
+  /* ---- brass ---- */
+  --brass-light: #e6c079;
+  --brass: #a87c3a;
+  --brass-deep: #5a3c18;
+  --brass-dark: #3a2410;     /* a pivot, a screw slot */
+
+  /* ---- curtains ---- */
+  --curtain-dark: #5a0d1e;
+  --curtain: #b3243a;
+  --curtain-light: #d23a4c;
+  --curtain-shade: #8a1528;
+  --drape-dark: #150c14;     /* the grey curtain (Sort) */
+  --drape: #4a3a48;
+  --drape-light: #6a586a;
+  --drape-shade: #2e2230;
+
+  /* ---- the house: seats and the people in them ---- */
+  --seat: #b3243a;
+  --seat-deep: #4f0b1a;
+  --seat-rim: #ff9a9a;
+  --person-dark: #25131f;    /* someone not holding a card */
+  --hair-dark: #1a0c16;
+  --top-1: #6b3a5a;
+  --top-2: #4a3a6b;
+  --top-3: #7a3340;
+  --top-4: #3d4a66;
+  --top-5: #5a5040;
+  --top-6: #7a5a3a;
+  --hair-1: #3a2418;
+  --hair-2: #7a4a22;
+  --hair-3: #b98a4a;
+  --hair-4: #1c1418;
+  --hair-5: #8a3a2a;
+  --hair-6: #c9c0b4;
+  --head: #1c0e18;           /* heads in the pit, seen from behind */
+  --head-2: #211020;
+  --rim-off: #6a4a58;        /* a head the light does not reach */
+
+  /* ---- the dark: surfaces, nearest the eye last ---- */
+  --house: #1b0e17;          /* the page */
+  --house-glow: #7a3350;     /* light at the top of the house */
+  --house-glow-mid: #3a1a2c;
+  --house-floor: #160912;    /* under the seats */
+  --row: #0e050b;            /* the shadow behind a row */
+  --dark: #0c040a;           /* dark laid over things: the top fade, far rows, hems */
+  --stage-dark: #0d050c;     /* an unlit stage */
+  --backcloth: #190a13;
+  --boards: #2c1622;         /* the stage floor */
+  --floor-near: #4a2238;     /* the top stage, lit */
+  --floor-far: #120810;
+  --floor-line: #7b3d4a;     /* the edge of a floor, a sign's edge */
+  --apron: #1d0d18;          /* the stage front the machines are set into */
+  --balcony: #241320;
+  --socket: #12070f;         /* a bulb bar, a lamp's housing, the sign's back */
+  --rail: #0f050c;           /* the channel a lamp slides in */
+  --rail-edge: #5a2a3c;
+  --pit: #07020a;            /* the deepest black: a flap's window, a lever's slot */
+  --hard: #0b0409;           /* a button's hard shadow, a lens's hood */
+  --lens-glass: #120a14;
+  --flap: #1c0e15;           /* a split-flap card */
+  --sign: #2a1220;           /* the sign's face; ink on a cream button */
+  --podium: #3a1a2c;
+  --podium-top: #532640;
+  --num-off: #7b5060;        /* a rail number not reached */
+  --num-dim: #8a6272;
+
+  /* ---- games' own paint (one game each; never a state) ---- */
+  --troupe-1: #dfe4f5;       /* Count's figures */
+  --troupe-2: #b9c4ee;
+  --troupe-3: #93a4e0;
+  --pool: #efe2ff;           /* Sort's pools of light */
+  --pool-label: #cdb8e6;
+  --scrim-1: #ffe2b0;        /* Pair's shadow screen, lit from below */
+  --scrim-2: #f0a060;
+  --scrim-3: #9a4038;
+  --scrim-4: #3a1424;
+  --scrim-fold: #5a1a1a;
+  --shadow-ink: #1a0810;     /* Pair's cut-outs */
+  --pair-rim: #ffb070;
+  --flat-dark: #1c1436;      /* Hide and Seek's scenery, unlit */
+  --flat-edge: #8f8ae0;
+  --flat-line: #a9a4ff;
+  --hide-dark: #07030f;
+  --flat-shed: #b5654a;
+  --flat-tree: #4f9a68;
+  --flat-bench: #a8794a;
+  --flat-bin: #7d8a96;
+  --flat-hedge: #3f8a58;
+  --flat-goal: #e9e2d6;
+  --flat-slide: #c9584a;
+  --flat-wall: #b07a5a;
+  --flat-bush: #5aa06a;
+  --flat-cones: #e88a3c;
+  --flat-van: #d9c9a8;
+  --flat-steps: #9a8aa6;
+
+  /* ---- type ---- */
+  --font-display: "Bungee", "Arial Black", sans-serif;   /* titles, buttons */
+  --font-body: "Outfit", sans-serif;                      /* sentences */
+  --font-dots: "Doto", monospace;                         /* numbers, tags, captions: the dot matrix */
+  --w-regular: 400;
+  --w-semi: 600;
+  --w-bold: 800;
+  --w-black: 900;            /* Doto, always */
+  --size-note: 14px;         /* a note above buttons */
+  --size-sub: 16px;          /* the line under a title */
+  --size-line: 17px;         /* a reveal's sentence */
+  --size-say: 19px;          /* a sentence that carries the screen */
+  --size-button: 19px;
+  --size-button-s: 16px;     /* a long label on a half-width button */
+  --size-lever: 21px;
+  --size-title-s: 25px;
+  --size-title: 28px;
+  --size-title-l: 31px;
+  --size-call: 30px;         /* "Tap to stop" */
+  --size-word: 34px;         /* the personality word; the sign's name */
+  --dots-xs: 11px;           /* captions */
+  --dots-s: 13px;            /* labels, rail numbers */
+  --dots-m: 15px;            /* tags, a marked rail number */
+  --dots-l: 22px;            /* a number over a bulb */
+  --dots-xl: 30px;           /* a footlight's number */
+  --dots-2xl: 46px;          /* a second score, a stake */
+  --dots-score: 60px;        /* a reveal's score */
+  --dots-sign: 104px;        /* the scorecard's number */
+  --lh-tight: 1.05;
+  --lh-body: 1.35;
+  --track-tight: 1px;
+  --track-dots: 2px;
+  --track-tag: 3px;
+  --track-wide: 6px;
+
+  /* ---- lines of the things a finger touches (corner radii are the drawing's geometry) ---- */
+  --line-hair: 1.5px;        /* a rail's edge, a socket's edge */
+  --line-brass: 2.4px;       /* the brass lip of the stage */
+  --line-ring: 2.5px;        /* the notch, the crowd's ring */
+  --line-truth: 3px;         /* the truth's ring; the seek spot */
+  --line-mark: 3.5px;        /* your drawn line */
+  --line-draw: 5px;          /* your line while you draw it */
+  --button-drop: 7px;        /* a button's hard shadow; how far it sinks when pressed */
+
+  /* ---- layout ---- */
+  --page-max: 480px;         /* the widest the drawing grows on a wide screen */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 18px;
+  --space-6: 24px;
+  --space-8: 48px;
+
+  /* ---- motion: machines click, flip and slide (set by the agent; the mock-ups are still) ---- */
+  --dur-tap: 120ms;          /* a button sinks */
+  --dur-click: 90ms;         /* a lamp clicks on */
+  --dur-flap: 180ms;         /* a flap turns */
+  --dur-slide: 240ms;        /* a lamp slides on its rail, a needle swings */
+  --dur-step: 400ms;         /* between a reveal's marks */
+  --dur-reveal: 600ms;       /* cards go up, a needle falls back */
+  --dur-note: 1000ms;        /* how long a short note shows */
+  --stagger: 30ms;           /* between one card and the next */
+  --ease-drop: cubic-bezier(.2, .9, .3, 1.2);
+  --ease-machine: cubic-bezier(.3, 1.4, .5, 1);
+
+  /* ==== Sports day (picked 25 Nov, replaced 27 Nov). Used only by the old card's screens in
+     src/screens/; this block is deleted with them in G-06. ==== */
   --paper: #f6f0e4;          /* page */
   --chalk: #fffdf7;          /* cards, boards, buttons at rest */
   --ink: #22201c;            /* text, outlines, hard shadows */
@@ -15,13 +226,10 @@
   --ghost: #b7ad9c;          /* where everyone planted; dashed starting guess */
   --rule: #d8cfbe;           /* dashed separators */
   --bead-empty: #e2d9c8;     /* beads before the reveal */
-  --white: #ffffff;
   --white-60: #ffffff60;     /* runner trail */
   --white-70: #ffffff70;     /* step bar, not yet */
   --white-90: #ffffff90;     /* runner trail */
   --tap-ring: #22201c22;     /* where the finger is */
-
-  /* the field */
   --lawn: #4f8f4a;           /* header band, primary button */
   --lawn-2: #5e9e56;         /* lawn stripe */
   --track: #c8643b;          /* running track */
@@ -31,92 +239,49 @@
   --sky: #cfe3f5;            /* photo sky */
   --rope: #c9a26b;           /* Mirror Duel rope */
   --rope-2: #a9824e;         /* rope twist */
-
-  /* the five events: one each, never used for a state */
-  --stop: #e5484d;
-  --count: #3b82f6;
-  --repeat: #8b5cf6;
-  --pair: #ec4899;
-  --sort: #f97316;
-
-  /* kits: figures in Count and shapes in Pair (G-02); never a state, a person or an event */
   --kit-1: #1e3f7a;          /* navy */
   --kit-2: #c8643b;          /* clay */
   --kit-3: #2f8f86;          /* teal */
   --kit-4: #8e4f8f;          /* plum */
-
-  /* states and people */
   --right: #1fa85a;          /* right, made it, where your read matched the crowd */
   --wrong: #b42318;          /* wrong, fell short; always with the ✗ mark */
-  --you: #f5c518;            /* you, always; your flag */
   --flag: var(--you);
-  --crowd: #4f6d8f;          /* everyone else in a reveal */
   --crowd-fill: #4f6d8fcc;   /* the crowd's sand */
   --figure: #efe6d4;         /* everyone in the class photo */
   --sand: #e9c98f;           /* Read of the day: its weekday strip and the sand you pour */
   --sand-2: #c99a52;
   --hunch-bg: #e4f5ea;
   --flag-bg: #fde3e1;
-
-  /* medals */
   --gold: #e8b100;
   --silver: #a9b1bb;
   --bronze: #c27c4a;
-
-  /* teams (each team gets one colour; these two are the mock-up's) */
   --team-a: #1e3a8a;
   --team-b: #4aa3d8;
   --team-b-text: #2b7fb0;    /* team-b on chalk, for contrast */
-
-  /* type */
-  --font-display: "Bowlby One", "Arial Black", sans-serif;
-  --font-body: "Outfit", sans-serif;
-  --w-regular: 400;
-  --w-semi: 600;
-  --w-bold: 800;             /* Outfit is loaded at 400, 600, 800; no 700 */
   --size-xs: 11px;
   --size-s: 13px;
   --size-m: 15px;
   --size-l: 18px;
   --size-xl: 22px;
-  --size-title: 27px;
   --size-big: 40px;
   --size-score: 44px;
-  --lh-tight: 1.05;
-  --lh-body: 1.35;
   --tracking-label: 2px;
   --tracking-sign: 1px;
-
-  /* shape */
   --line: 3px;               /* cards, buttons, boards, doors, chips */
   --line-thin: 2px;          /* beads, bib dots, small marks */
   --r-xs: 4px;
   --r-s: 8px;
   --r-m: 12px;
   --r-l: 16px;
-  --r-card: 20px;
   --r-pill: 99px;
   --r-round: 50%;
   --r-door: 60px 60px 10px 10px;
   --r-pile: 40px 40px 8px 8px;
-  --r-panel: 46px 46px 6px 6px;  /* door panel */
   --r-slot: 0 0 12px 12px;       /* sand box */
   --shadow-s: 0 4px 0 var(--ink);
   --shadow-m: 0 6px 0 var(--ink);
   --shadow-l: 0 10px 0 var(--ink);
   --ring-you: 0 0 0 4px var(--you);
-
-  /* space */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 18px;           /* screen side margin */
-  --space-6: 24px;
-  --space-8: 48px;
-
-  /* component sizes: the mock-up wrote these literally and no token is near (G-02 R7) */
-  --page-max: 480px;         /* the card column on wide screens */
   --lawn-stripe: 39px;       /* one mown stripe */
   --ev-lawn-h: 140px;        /* lawn band above an event */
   --bib-w: 56px;             /* event bib */
@@ -154,12 +319,4 @@
   --fig-stroke: 1.6;         /* a figure's outline, in its 20-unit drawing */
   --shape-stroke: 5;         /* a Pair shape's outline, in its 100-unit drawing */
   --shape-stroke-bold: 12;   /* an outline-style Pair shape */
-
-  /* motion: set by the agent (the mock-ups are still); checked at the G-02 phone step */
-  --dur-tap: 120ms;
-  --dur-reveal: 600ms;       /* doors open, sand pours, beads drop */
-  --dur-step: 400ms;         /* between reveal items */
-  --dur-note: 1000ms;        /* how long a short note shows ("Not a pair") */
-  --stagger: 30ms;           /* between one figure or bead and the next in a reveal */
-  --ease-drop: cubic-bezier(.2, .9, .3, 1.2);
 }
