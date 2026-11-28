@@ -93,16 +93,15 @@ try {
       await b.sleep(450); // a tap on the heels of the answer is the answer's own, not a start
     }
     await b.tapStage(195, 640);
-    for (let go = 1; go <= 3; go++) {
-      await b.waitFor(`${st('running')} && document.querySelector('[data-state]').dataset.go === '${go}'`, 8000, `go ${go} to run`);
-      await b.sleep(c.stopAfter[go - 1]);
-      await b.press('tap');
-    }
+    // one go since G-20 (ruling 180)
+    await b.waitFor(`${st('running')} && document.querySelector('[data-state]').dataset.go === '1'`, 8000, 'the go to run');
+    await b.sleep(c.stopAfter);
+    await b.press('tap');
     await b.waitFor(st('reveal'), 8000, "Stop's reveal");
     const d = await b.eval('({ ...document.querySelector("[data-state=reveal]").dataset })');
     const places = JSON.parse(d.places);
     const peeked = d.peeked === 'true';
-    expect(places.length === 3 && peeked === (offered && c.peek), `Stop to store three places and peeked ${offered && c.peek}, got ${d.places}, ${d.peeked}`);
+    expect(places.length === 1 && peeked === (offered && c.peek), `Stop to store one place and peeked ${offered && c.peek}, got ${d.places}, ${d.peeked}`);
     // Stop shows its result in parts (points, places, peeked), not as one JSON: put together here
     // the way the screen builds it
     return { result: D.stepResult('stop', Number(d.points), { play: { places, peeked } }), did: `${offered ? (peeked ? 'peeked' : 'blind') : 'no peek offered'}, stopped at ${places.join(' ')}` };
@@ -407,12 +406,12 @@ try {
   const key = Array.from({ length: 400 }, (_, i) => `card-play-key-${i}`).find((k) => disagree(A, k) && disagree(B, k)) ?? 'card-play-key-0';
   expect(D.readForm(A) !== D.readForm(B), `cards ${A} and ${B} to take different forms of the graph read`);
 
-  const a = await playCard(A, { key, peek: true, stopAfter: [450, 700, 350], countOff: 0, meet: 'keep', lever: 'double', goOn: 1, jumpAt: 25, hide: 'best', order: [0, 1, 2, 3, 4], form: 'draw', guess: 70 });
+  const a = await playCard(A, { key, peek: true, stopAfter: 450, countOff: 0, meet: 'keep', lever: 'double', goOn: 1, jumpAt: 25, hide: 'best', order: [0, 1, 2, 3, 4], form: 'draw', guess: 70 });
   // the lever on Pair, and Repeat's offers after rounds 1 and 2 (it banks after 2): three chances, two taken
   expect(same(a.score.dares, { taken: 2, offered: 3, cameOff: a.score.dares.cameOff }) && a.keeps >= 1, `card ${A} to take a go-on and the one double of three chances, and to keep once, got ${JSON.stringify(a.score.dares)}, ${a.keeps} kept`);
   expect(a.who !== null, `card ${A}: a day with dares to have a personality word`);
 
-  const c = await playCard(B, { key, peek: false, stopAfter: [600, 300, 800], countOff: 3, meet: 'switch', lever: 'bank', goOn: 0, jumpAt: null, hide: 'worst', order: [0, 1, 3, 2, 4], form: 'select', select: 'up', guess: 30 });
+  const c = await playCard(B, { key, peek: false, stopAfter: 600, countOff: 3, meet: 'switch', lever: 'bank', goOn: 0, jumpAt: null, hide: 'worst', order: [0, 1, 3, 2, 4], form: 'select', select: 'up', guess: 30 });
   expect(c.switches >= 1, `card ${B} to switch at least once, got ${c.switches}`);
   // banked on the lever and banked Repeat after round 1: two chances, none taken, and still a word
   expect(same(c.score.dares, { taken: 0, offered: 2, cameOff: 0 }), `card ${B} to take neither of its two chances, got ${JSON.stringify(c.score.dares)}`);

@@ -1,7 +1,7 @@
 <script lang="ts">
   // Stop on the open track (picked screens 2 and 3, and the peek, u2p and u2q; tasks/G-07-stop.md).
   // No notch. One lit bulb, yours, runs back and forth along the bar of thirteen; its beam falls
-  // down the seats under it. Tap to stop it where nobody else does. Three goes; the crowd stays
+  // down the seats under it. Tap to stop it where nobody else does. One go (G-20 ruling 180; it was three); the crowd stays
   // dark until the reveal. G-18 S1: it opens on its sign over the bar, the light runs once by
   // itself, and one line sits above your thumb; nine small footlights on the stage's edge say where
   // you are in the card. From card 2 on, the free look at yesterday is asked second, by its
@@ -76,6 +76,8 @@
   const demoBar = $derived(CX.map((_, c): BulbKind => (c === demoCol ? 'on' : demoCol >= 0 && (c === demoCol - demoTrail || c === demoCol - 2 * demoTrail) ? 'dim' : 'off')));
   let peeked = $state(false);
   let go = $state(0);
+  // how many goes, said under the call: one since G-20 ruling 180
+  const goesNote = $derived(goes.length === 1 ? 'ONE GO' : `${goes.length} GOES`);
   let pos = $state(0);
   let dir: 1 | -1 = $state(1);
   let places: number[] = $state([]);
@@ -259,7 +261,7 @@
       <text x="195" y="596" class="t-body line cream mid" data-line>{LINE}</text>
       <g bind:this={tapEl} class="hit" role="button" tabindex="0" aria-label={yesterday ? 'Begin: first, a look at yesterday is offered' : 'Start'} data-btn="tap" onpointerdown={press} onclick={click} onkeydown={key}>
         <rect width="390" height="720" fill="transparent" />
-        <Call text="Tap to start" note="{goes.length} GOES" y={652} />
+        <Call text="Tap to start" note={goesNote} y={652} />
       </g>
     </g>
   </Stage>
@@ -315,7 +317,7 @@
       <g bind:this={tapEl} class="hit" role="button" tabindex="0" aria-label={phase === 'ready' ? 'Start' : 'Stop the light'} aria-disabled={phase === 'between'} data-btn="tap" onpointerdown={press} onclick={click} onkeydown={key}>
         <rect width="390" height="720" fill="transparent" />
         <g opacity={phase === 'between' ? 0.35 : 1}>
-          <Call text={phase === 'ready' ? 'Tap to start' : 'Tap to stop'} note="GO {go + 1} OF {goes.length}" />
+          <Call text={phase === 'ready' ? 'Tap to start' : 'Tap to stop'} note={goes.length === 1 ? goesNote : `GO ${go + 1} OF ${goes.length}`} />
         </g>
       </g>
     </g>

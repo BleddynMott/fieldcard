@@ -10,7 +10,7 @@
       "colour": "var(--stop)",
       "how": "Press Stop when the marker is on the notch. Three goes.",
       "params": {
-        "goes": 3,
+        "goes": 1,
         "notchFrom": 0.2,
         "notchTo": 0.8,
         "notchApartMin": 0.15,

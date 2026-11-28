@@ -2,9 +2,9 @@
 
 ## Restart point (update after every step)
 
-- **Done:** his words recorded; spec and rulings. Part A (the lever on Pair, Pair harder), on `g20-eight`. Part G's page is being drawn alongside (not committed yet).
-- **Next:** part B.
-- **Rulings:** 177 to 187, at the bottom. G-19's are 170 to 176.
+- **Done:** his words recorded; spec and rulings. Part A (the lever on Pair, Pair harder), part B (Stop one go), on `g20-eight`. Part G's page is being drawn alongside (not committed yet).
+- **Next:** part C.
+- **Rulings:** 177 to 189, at the bottom (188 is INK's Hunch, written with F). G-19's are 170 to 176.
 
 Size: project, and why: it removes two games (Sort, the graph read on Repeat) and builds a new one (INK) with three guess forms, moves the one lever, changes three signed parts of `config/games.json` on his word (Stop's goes, Count's and Pair's difficulty), reshapes the acts to eight games, and redesigns the sound. The interview is his words below; my readings are marked as mine.
 
@@ -92,6 +92,24 @@ User can now:
   - **Pinned fingerprint moved on purpose:** `ba47a9f8` → `b1afde55`.
   - Looked at, 390 by 720, card 25: the sixteen shadows, the lever (100 / IF RIGHT / WRONG 0 and 200 / IF RIGHT / WRONG −100), the reveal of a lost double ("49 in 100 found it.", −100, DOUBLE LOST · SIMULATED CROWD). All draw whole; three beads on the bottom row end inside the screen.
   - Checks: `ci-checks: all passed` · `design-check: pass` · `play-checks: FAIL (11 passed, 2 failed)` on the full run: `card.play.mjs` (it waited for twelve cut-outs and Sort's lever) and `scorecard.play.mjs` (its lost double was Sort's); both fixed in their own words, then `play-checks: 2 passed` (card, scorecard). The other eleven passed on the full run with the same code.
+- 28 Nov. **Part B, Stop is one go** (rulings 180, 189). `config/games.json` Stop `goes` 3 → 1, nothing else in Stop's entry (its `how` still says "Three goes."; it is not shown anywhere, and I may change only `goes`). The peek stays. The score is `openStopPoints` over one place; the simulated open-track field is built per go, so it plays one go too. Stop's call says ONE GO (it said 3 GOES, then GO n OF 3).
+  - **The field's Stop scores by weekday** (cards 1 to 70, ten of each; each player scored against the rest, so the average is 50 by construction and the spread is what moves):
+
+    | | Mon | Tue | Wed | Thu | Fri | Sat | Sun |
+    |---|---|---|---|---|---|---|---|
+    | middle half, before (25th to 75th) | 37–63 | 37–63 | 38–63 | 37–63 | 37–63 | 38–63 | 37–63 |
+    | middle half, after | 25–75 | 25–75 | 24–75 | 25–75 | 26–75 | 25–75 | 25–75 |
+    | 80 or more, before / after (in 100) | 5 / 21 | 5 / 20 | 5 / 20 | 5 / 20 | 4 / 21 | 5 / 20 | 5 / 20 |
+    | 20 or less, before / after | 5 / 21 | 5 / 21 | 6 / 21 | 6 / 21 | 6 / 21 | 6 / 21 | 6 / 21 |
+
+    One go is not averaged with two others, so a Stop pays more and less: a fifth of the crowd now scores 80 or more, a fifth 20 or less (it was one in twenty each).
+  - **Knock-on, on purpose:** the old crowd model draws one random number a go for Stop, so with one go every later draw moves, and every game's simulated crowd changes a little (no number in `config/games.json`'s crowd moved). Worked examples that named crowd numbers were redone: Count card 43 (14 kept pays 93, was 94; 12 is 52, was 50), Count card 45 (the crowd now says 10, not 11: say 10, Switch offers 11, keep pays 40 and −1, switch 67 and 0), Sort card 47 (P at 6 s 88, was 90). Part C's "before" numbers are taken after this.
+  - **Ruling 189:** with one go, Stop alone is one speed and one ease, and repeats within a year (card 18 repeated card 17 to the nearest 50 ms); the harness's "no two cards share Stop within 365 days" is now "Stop is one go", and the whole card, Stop included, is still checked unique over 365 days (`card.test.ts`).
+  - Tests: `day.test.ts`, `layers.test.ts`, `pick.test.ts` (one field, one place); `harness.test.ts` (ruling 189); `stop.play.mjs` plays one go on cards 43 (peek), 44 (blind) and 1 (no offer), hears the stop and the result on the one tap, checks ONE GO and recomputes the stored points in Node; `card.play.mjs` one go.
+  - **Pinned fingerprint moved on purpose:** `b1afde55` → `cc45aef9`.
+  - Looked at, 390 by 720, card 44: the opening (ONE GO under Tap to start) and the reveal (one number over its bulb, 96).
+  - **What Stop pays on the play test's cards:** card 43 (peeked) 19, card 44 (blind) 65, card 1 (no offer) 76; each recomputed in Node from the one stored place.
+  - Checks: `ci-checks: all passed` · `design-check: pass` · `play-checks: FAIL (12 passed, 1 failed)` on the full run: `count.play.mjs` said 11 on card 45 as the crowd's number, and the crowd now says 10; it now says whatever the crowd says that day, then `play-checks: 1 passed` (count).
 
 ## Rulings
 
@@ -108,3 +126,4 @@ Mine, under K03. Numbering runs on from G-19 (170 to 176).
 185. **INK pays Hands for the play and Hunch for the guess**, like Count's keep or switch. To overrule: "INK all Hunch".
 186. **The sound is redesigned from a listening page first.** His words say the design language matters; a page he can hear beats a build he has to undo. No sound files or dependency without his word.
 187. **Pair's simulated crowd reads the board** (found building A). The old crowd model misses Pair at one rate whatever the board, so 75 in 100 found the twin every day and no change to Pair's params could make the crowd find it less often. Each near-twin on today's board is now a 0.055 chance a player taps it (`sim.pairNearFool`, made up, in `config/screens.json`; `config/games.json`'s crowd numbers are untouched). To overrule: give the share, or "keep the old crowd" (then Pair is harder for you and not for the crowd).
+189. **Stop alone may repeat; the card may not** (found building B). One go is one speed and ease, a few dozen days a weekday apart. The whole card is still unique over a year. To overrule: "Stop never repeats" (then a second number has to vary, a notch the open track does not show, or the speed finer than 50 ms).

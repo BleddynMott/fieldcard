@@ -187,7 +187,7 @@ describe('the simulated fields (until G-03)', () => {
       expect(snap).toBeGreaterThan(1);
       expect(snap).toBeLessThanOrEqual(ladder[ladder.length - 1] + rules().rope.step);
       expect(f.stop.notchHalf).toBeCloseTo((rules().dareStop.notchWidth * 100) / 2, 9); // R-14
-      expect(f.openStop.places.length).toBe(3); // R-15: one field per go
+      expect(f.openStop.places.length).toBe(1); // R-15: one field per go; one go since G-20 ruling 180
       for (const go of f.openStop.places) {
         expect(go.length).toBe(config.crowd.size);
         expect(go.every((e) => e.modelled && e.value.place >= 0 && e.value.place <= 1)).toBe(true);

@@ -171,19 +171,20 @@ describe('over 60 cards', () => {
 });
 
 describe('the stake by hand (G-19 ruling 171)', () => {
-  it('card 47 at 6 s: P is 90; in order pays 90 or 180; one pair out (48) pays 0 or -90', () => {
-    expect(sortStake(47, 6000)).toBe(90);
+  it('card 47 at 6 s: P is 88; in order pays 88 or 176; one pair out (50) pays 0 or -88', () => {
+    // the crowd moved when Stop went to one go (G-20 ruling 180): P at 6 s was 90, one pair out 48
+    expect(sortStake(47, 6000)).toBe(88);
     const inOrder = sortResult([0, 1, 2, 3, 4], 6000);
-    expect(sortOutcome(47, inOrder, 'bank', STAKED)).toMatchObject({ base: 90, right: true, stake: 90, paid: 90 });
-    expect(sortOutcome(47, inOrder, 'double', STAKED)).toMatchObject({ base: 90, right: true, stake: 90, paid: 180 });
+    expect(sortOutcome(47, inOrder, 'bank', STAKED)).toMatchObject({ base: 88, right: true, stake: 88, paid: 88 });
+    expect(sortOutcome(47, inOrder, 'double', STAKED)).toMatchObject({ base: 88, right: true, stake: 88, paid: 176 });
     const onePair = sortResult([1, 0, 2, 3, 4], 6000);
-    expect(sortOutcome(47, onePair, 'bank', STAKED)).toMatchObject({ base: 48, right: false, stake: 90, paid: 0 });
-    expect(sortOutcome(47, onePair, 'double', STAKED)).toMatchObject({ base: 48, right: false, stake: 90, paid: -90 });
+    expect(sortOutcome(47, onePair, 'bank', STAKED)).toMatchObject({ base: 50, right: false, stake: 88, paid: 0 });
+    expect(sortOutcome(47, onePair, 'double', STAKED)).toMatchObject({ base: 50, right: false, stake: 88, paid: -88 });
     // backwards scores 0, and a wrong double still costs P
-    expect(sortOutcome(47, sortResult([4, 3, 2, 1, 0], 6000), 'double', STAKED)).toMatchObject({ base: 0, stake: 90, paid: -90 });
+    expect(sortOutcome(47, sortResult([4, 3, 2, 1, 0], 6000), 'double', STAKED)).toMatchObject({ base: 0, stake: 88, paid: -88 });
     // a slower perfect order is worth less: P falls with time, to the floor of all the perfect
-    expect(sortStake(47, 10000)).toBe(63);
-    expect(sortStake(47, 60000)).toBe(59);
+    expect(sortStake(47, 10000)).toBe(66);
+    expect(sortStake(47, 60000)).toBe(60);
     expect(() => sortStake(47, -1)).toThrow();
   });
 });

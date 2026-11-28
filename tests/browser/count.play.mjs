@@ -18,7 +18,7 @@ const { fieldsFor } = await load('/src/lib/rules/fields.ts');
 const { values } = await load('/src/lib/rules/field.ts');
 const { countScore } = await load('/src/lib/rules/for-events.ts');
 const { doubles, PLAIN_CAPTION, stepResult } = await load('/src/lib/rules/for-day.ts');
-expect(!doubles('count'), 'Count to offer no lever by the rules (G-18 ruling 163)');
+expect(!doubles('count'), 'Count to offer no lever by the rules (G-20 ruling 178: it is on Pair)');
 const { countPeak, meetHunch, numberDistance } = await load('/src/lib/rules/read.ts');
 
 const MAX = countParams().guessMax;
@@ -43,6 +43,8 @@ async function play(b, card, blind, meet, sure) {
   const truth = game.target;
   const answers = values(fieldsFor(card).count.answers);
   const crowd = countPeak(answers);
+  // 'crowd': say what the crowd says, whatever today's field makes that (it moved with G-20 B and C)
+  if (blind === 'crowd') blind = crowd;
   // what Switch offers, worked out here from the answers: the crowd's, or the next most said
   const offer = crowd !== blind ? crowd : countPeak(answers.filter((a) => a !== blind));
   // the branch this play is here for: fails if the day's field ever moves from under it
@@ -112,7 +114,7 @@ async function play(b, card, blind, meet, sure) {
   const p = stored.play;
   deepStrictEqual(p, { blind, crowd, offer, final, kept: meet === 'keep', choice: null, truth });
   const base = countScore(p.final, truth, answers);
-  expect(base >= 50 === sure.over, `card ${card}: a base of ${base} to be ${sure.over ? '50 or more' : 'under 50'}`);
+  if (sure.over !== null) expect(base >= 50 === sure.over, `card ${card}: a base of ${base} to be ${sure.over ? '50 or more' : 'under 50'}`);
   const points = base; // with no lever the step pays its score as it is, under 50 or not
   const hunch = meetHunch(p.blind, p.offer, p.kept ? 'keep' : 'switch', truth, numberDistance) + 0;
   const want = stepResult('count', points, { extraHunch: hunch, play: p });
@@ -137,11 +139,11 @@ async function play(b, card, blind, meet, sure) {
 const b = await launch();
 try {
   const lines = [];
-  // card 43: truth 14, crowd 12. Card 44: truth 10, crowd 9. Card 45: truth 12, crowd 11, then 12.
+  // cards 43 and 44: a number that differs from the crowd's; card 45: the crowd's own number
   lines.push(await play(b, 43, 14, 'keep', { agreed: false, over: true, focus: true }));
   lines.push(await play(b, 44, 13, 'switch', { agreed: false, over: true }));
-  lines.push(await play(b, 45, 11, 'switch', { agreed: true, over: true }));
-  lines.push(await play(b, 45, 11, 'keep', { agreed: true, over: true }));
+  lines.push(await play(b, 45, 'crowd', 'switch', { agreed: true, over: null }));
+  lines.push(await play(b, 45, 'crowd', 'keep', { agreed: true, over: null }));
   lines.push(await play(b, 43, 9, 'keep', { agreed: false, over: false }));
   expect(b.errors.length === 0, 'no page errors, got: ' + b.errors.join('; '));
   console.log('count: no lever; five plays on three cards from Ready to Next (kept, switched, agreed and switched to the next most said, agreed and kept, kept under 50), every one meeting the crowd, each paying its score as it is; results and captions equal the rules (' + lines.join(' | ') + ')');

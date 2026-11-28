@@ -101,47 +101,47 @@ describe('Count\'s result is the rules\'', () => {
   it('worked example, card 43: the truth is 14 and the crowd says 12', () => {
     const d = countDay(43);
     expect([d.truth, d.crowd]).toEqual([14, 12]);
-    // countScore is the share of the field beaten on distance, ties half: 94 for 14, 50 for 12, 9 for 9
-    expect([countScore(14, 14, d.answers), countScore(12, 14, d.answers), countScore(9, 14, d.answers)]).toEqual([94, 50, 9]);
-    // you said 14, kept it against the crowd's 12, and doubled. 94 is 50 or more, so right: twice
+    // countScore is the share of the field beaten on distance, ties half: 93 for 14, 52 for 12, 10 for 9
+    expect([countScore(14, 14, d.answers), countScore(12, 14, d.answers), countScore(9, 14, d.answers)]).toEqual([93, 52, 10]);
+    // you said 14, kept it against the crowd's 12, and doubled. 93 is 50 or more, so right: twice
     // the base. Keeping the closer number is the signed +2 Hunch
     const a = countOutcome(43, 14, 'keep', 'double');
     expect(a.play).toEqual({ blind: 14, crowd: 12, offer: 12, final: 14, kept: true, choice: 'double', truth: 14 });
-    expect([a.base, a.right, a.points, a.hunch]).toEqual([94, true, 188, 2]);
-    expect(a.result).toEqual({ hands: 188, hunch: 2, dares: { taken: 1, offered: 1, cameOff: 1 }, play: a.play });
-    // you said 14 and switched to the crowd's 12, then banked: 50 is right, so the base whole;
+    expect([a.base, a.right, a.points, a.hunch]).toEqual([93, true, 186, 2]);
+    expect(a.result).toEqual({ hands: 186, hunch: 2, dares: { taken: 1, offered: 1, cameOff: 1 }, play: a.play });
+    // you said 14 and switched to the crowd's 12, then banked: 52 is right, so the base whole;
     // switching is 0 Hunch as signed
     const b = countOutcome(43, 14, 'switch', 'bank');
     expect(b.play).toEqual({ blind: 14, crowd: 12, offer: 12, final: 12, kept: false, choice: 'bank', truth: 14 });
-    expect([b.base, b.right, b.points, b.hunch]).toEqual([50, true, 50, 0]);
-    expect(b.result).toEqual({ hands: 50, hunch: 0, dares: { taken: 0, offered: 1, cameOff: 0 }, play: b.play });
+    expect([b.base, b.right, b.points, b.hunch]).toEqual([52, true, 52, 0]);
+    expect(b.result).toEqual({ hands: 52, hunch: 0, dares: { taken: 0, offered: 1, cameOff: 0 }, play: b.play });
     // you said 9 and kept it (further than the crowd): 9 is under 50, so wrong. Banked pays 0;
     // doubled costs the base. Either way -1 Hunch
     const c = countOutcome(43, 9, 'keep', 'bank');
-    expect([c.base, c.right, c.points, c.hunch]).toEqual([9, false, 0, -1]);
+    expect([c.base, c.right, c.points, c.hunch]).toEqual([10, false, 0, -1]);
     expect(c.result).toEqual({ hands: 0, hunch: -1, dares: { taken: 0, offered: 1, cameOff: 0 }, play: c.play });
     const c2 = countOutcome(43, 9, 'keep', 'double');
-    expect([c2.base, c2.right, c2.points, c2.hunch]).toEqual([9, false, -9, -1]);
+    expect([c2.base, c2.right, c2.points, c2.hunch]).toEqual([10, false, -10, -1]);
     expect(c2.result.dares).toEqual({ taken: 1, offered: 1, cameOff: 0 });
-    // you said what the crowd said: Switch offers the next most said, 13 (60 of 400; 12 has 79):
+    // you said what the crowd said: Switch offers the next most said, 13 (66 of 400; 12 has 67):
     // switching to it is 13, one closer to the truth's 14, and switching is 0 Hunch (G-19 ruling 170)
     const e = countOutcome(43, 12, 'switch', 'bank');
     expect(e.play).toEqual({ blind: 12, crowd: 12, offer: 13, final: 13, kept: false, choice: 'bank', truth: 14 });
     expect(e.hunch).toBe(0);
   });
 
-  it('with no lever (G-18 ruling 163: the one lever is on Sort), Count pays its score as it is', () => {
+  it('with no lever (G-20 ruling 178: the one lever is on Pair), Count pays its score as it is', () => {
     expect(doubles('count')).toBe(false);
-    // card 43 again, by hand: 14 kept pays its 94 whole; 9 kept pays its 9 (a bank paid 0, a
-    // double cost 9); 12 switched to pays its 50. Keep or switch's Hunch is as before
+    // card 43 again, by hand: 14 kept pays its 93 whole; 9 kept pays its 10 (a bank paid 0, a
+    // double cost 10); 12 switched to pays its 52. Keep or switch's Hunch is as before
     const a = countOutcome(43, 14, 'keep', null);
     expect(a.play).toEqual({ blind: 14, crowd: 12, offer: 12, final: 14, kept: true, choice: null, truth: 14 });
-    expect([a.base, a.points, a.hunch]).toEqual([94, 94, 2]);
-    expect(a.result).toEqual({ hands: 94, hunch: 2, play: a.play });
+    expect([a.base, a.points, a.hunch]).toEqual([93, 93, 2]);
+    expect(a.result).toEqual({ hands: 93, hunch: 2, play: a.play });
     const c = countOutcome(43, 9, 'keep', null);
-    expect([c.base, c.points, c.hunch]).toEqual([9, 9, -1]);
-    expect(c.result).toEqual({ hands: 9, hunch: -1, play: c.play });
-    expect(countOutcome(43, 14, 'switch', null).result).toEqual({ hands: 50, hunch: 0, play: { blind: 14, crowd: 12, offer: 12, final: 12, kept: false, choice: null, truth: 14 } });
+    expect([c.base, c.points, c.hunch]).toEqual([10, 10, -1]);
+    expect(c.result).toEqual({ hands: 10, hunch: -1, play: c.play });
+    expect(countOutcome(43, 14, 'switch', null).result).toEqual({ hands: 52, hunch: 0, play: { blind: 14, crowd: 12, offer: 12, final: 12, kept: false, choice: null, truth: 14 } });
     // over 60 cards: the base, whole, no dare, and never -0
     for (const card of cards) {
       const d = countDay(card);
@@ -173,24 +173,23 @@ describe('Count\'s result is the rules\'', () => {
     expect(countFinal({ ...day, crowd: null, answers: [] }, 14, 'switch')).toEqual({ agreed: false, offer: null, kept: true, final: 14 });
   });
 
-  it('G-19 ruling 170, by hand: card 45, where the crowd says 11 too, still meets the crowd', () => {
-    // card 45: truth 12; of 400 answers 11 has 73, 12 has 71, 10 has 67. Say 11: the crowd says
-    // 11 too, and Switch offers 12
+  it('G-19 ruling 170, by hand: card 45, where the crowd says 10 too, still meets the crowd', () => {
+    // card 45: truth 12; of 400 answers 10 has 79, 11 has 76, 12 has 73. Say 10: the crowd says
+    // 10 too, and Switch offers 11
     const d = countDay(45);
-    expect([d.truth, d.crowd, d.answers.length]).toEqual([12, 11, 400]);
-    expect([d.answers.filter((a) => a === 11).length, d.answers.filter((a) => a === 12).length]).toEqual([73, 71]);
-    expect(countOffer(d, 11)).toBe(12);
-    // keep 11: further from 12 than the offer, the signed -1 Hunch. countScore(11) is 66
-    const k = countOutcome(45, 11, 'keep', null);
-    expect(k.play).toEqual({ blind: 11, crowd: 11, offer: 12, final: 11, kept: true, choice: null, truth: 12 });
-    expect([k.points, k.hunch]).toEqual([countScore(11, 12, d.answers), -1]);
-    // switch to 12: the truth; switching is 0 Hunch as signed, and the score is the truth's
-    const s = countOutcome(45, 11, 'switch', null);
-    expect(s.play).toEqual({ blind: 11, crowd: 11, offer: 12, final: 12, kept: false, choice: null, truth: 12 });
-    expect([s.points, s.hunch]).toEqual([countScore(12, 12, d.answers), 0]);
-    expect(s.points).toBeGreaterThan(k.points);
-    // the reveal's rail is the one met on: 11 and 12, the truth on it
-    expect(revealRail(s.play, 60)).toEqual(meetRail(11, 12, 60));
+    expect([d.truth, d.crowd, d.answers.length]).toEqual([12, 10, 400]);
+    expect([10, 11, 12].map((v) => d.answers.filter((a) => a === v).length)).toEqual([79, 76, 73]);
+    expect(countOffer(d, 10)).toBe(11);
+    // keep 10: further from 12 than the offer, the signed -1 Hunch. countScore(10) is 40
+    const k = countOutcome(45, 10, 'keep', null);
+    expect(k.play).toEqual({ blind: 10, crowd: 10, offer: 11, final: 10, kept: true, choice: null, truth: 12 });
+    expect([k.points, k.hunch]).toEqual([40, -1]);
+    // switch to 11: one from the truth; switching is 0 Hunch as signed, and the score is 11's, 67
+    const s = countOutcome(45, 10, 'switch', null);
+    expect(s.play).toEqual({ blind: 10, crowd: 10, offer: 11, final: 11, kept: false, choice: null, truth: 12 });
+    expect([s.points, s.hunch]).toEqual([67, 0]);
+    // the reveal's rail is the one met on: 10 and 11
+    expect(revealRail(s.play, 60)).toEqual(meetRail(10, 11, 60));
   });
 
   it('over 60 cards, every play meets the crowd: an offer on any number the field has', () => {

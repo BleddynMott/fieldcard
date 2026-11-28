@@ -1,4 +1,5 @@
-// G-07: Stop on the open track, played by tap from its first state to Next: card 43 peeking,
+// G-07: Stop on the open track, played by tap from its first state to Next, one go since G-20
+// (ruling 180; it was three): card 43 peeking,
 // card 44 blind, card 1 where no peek is offered. Taps land at arbitrary moments (any place is a
 // valid stop). The result the screen handed over is read from the page, and its points are
 // recomputed here in Node, by the rules' own functions, from the stored play record: the screen
@@ -17,6 +18,8 @@ try {
   const { goScores, crowdedThird, stopColumn } = await vite.ssrLoadModule('/src/lib/rules/for-stop-reveal.ts');
   const { fieldsFor } = await vite.ssrLoadModule('/src/lib/rules/fields.ts');
   const { values } = await vite.ssrLoadModule('/src/lib/rules/field.ts');
+  const { stopParams } = await vite.ssrLoadModule('/src/lib/config.ts');
+  expect(stopParams().goes === 1, 'Stop to be one go (G-20 ruling 180)');
 
   async function play(card, mode) {
     await b.goto(`${process.env.BASE}/?card=${card}&at=stop`);
@@ -59,6 +62,7 @@ try {
     expect((await b.text()).includes('YESTERDAY') === (mode === 'peek'), `YESTERDAY to show only having peeked (${mode})`);
 
     expect((await b.text()).includes('Tap to start'), 'Stop to start on a tap anywhere (ruling 122)');
+    expect((await b.text()).includes('ONE GO') && !/GO 1 OF|GOES/.test(await b.text()), 'the call to say ONE GO, not a count of goes');
     if (mode === 'none') await focusIsWhite(b, 'Stop', '[data-btn=tap]', 'text.call:not([filter])', 'fill');
     if (mode === 'blind') {
       // a click with no finger behind it, as a screen reader sends, starts the light too
@@ -70,24 +74,20 @@ try {
       await b.tapAt(x, y);
       expect(await b.eval(state('running')), 'a double tap on start to leave go 1 running');
     }
-    for (let go = 1; go <= 3; go++) {
-      await b.waitFor(`${state('running')} && document.querySelector('[data-state]').dataset.go === '${go}'`, 8000, `go ${go} to run`);
-      await b.sleep(300 + Math.floor(Math.random() * 600));
-      // the stop clicks on the tap itself (G-19 part D); the third also sounds the result
-      await heard(b, 'Stop', go === 3 ? ['lamp', 'result'] : ['lamp'], () => b.press('tap'));
-      if (go === 1) {
-        await b.press('tap'); // a tap while the bulb rests is not a stop
-        expect(await b.eval(state('between')), 'the bulb to rest where it stopped');
-      }
-      expect((await b.text()).includes('YESTERDAY') === (mode === 'peek'), `yesterday to stay up for go ${go} only having peeked`);
-    }
+    await b.waitFor(`${state('running')} && document.querySelector('[data-state]').dataset.go === '1'`, 8000, 'the go to run');
+    await b.sleep(300 + Math.floor(Math.random() * 600));
+    // the stop clicks on the tap itself (G-19 part D), and with one go it also sounds the result
+    await heard(b, 'Stop', ['lamp', 'result'], () => b.press('tap'));
+    await b.press('tap'); // a tap while the bulb rests is not a second stop
+    expect(await b.eval(state('between')), 'the bulb to rest where it stopped');
+    expect((await b.text()).includes('YESTERDAY') === (mode === 'peek'), 'yesterday to stay up for the go only having peeked');
     await b.waitFor(state('reveal'), 8000, 'the reveal');
 
     const d = await data();
     const places = JSON.parse(d.places);
     const points = Number(d.points);
     const peeked = d.peeked === 'true';
-    expect(places.length === 3 && places.every((x) => x >= 0 && x <= 1), 'three places on the track, got ' + d.places);
+    expect(places.length === 1 && places.every((x) => x >= 0 && x <= 1), 'one place on the track, got ' + d.places);
     expect(peeked === (mode === 'peek'), `peeked to be stored as ${mode === 'peek'}`);
 
     // the score is the rules': recomputed here from the play record
@@ -120,7 +120,7 @@ try {
   const c = await play(44, 'blind');
   const e = await play(1, 'none');
   expect(b.errors.length === 0, 'no page errors, got: ' + b.errors.join('; '));
-  console.log(`stop: three goes by tap on cards 43 (peeked, ${a.points}), 44 (blind, ${c.points}) and 1 (no offer, ${e.points}); stored points equal openStopPoints recomputed in Node`);
+  console.log(`stop: one go by tap on cards 43 (peeked, ${a.points}), 44 (blind, ${c.points}) and 1 (no offer, ${e.points}); stored points equal openStopPoints recomputed in Node`);
 } finally {
   await b?.close();
   await vite.close();

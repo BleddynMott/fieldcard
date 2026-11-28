@@ -69,14 +69,11 @@ describe('same card for a date', () => {
 });
 
 describe('no repeat', () => {
-  it(`no two cards share Stop within ${REPEAT_WINDOW} days`, () => {
-    const seen = new Map<string, number>();
-    for (let n = 1; n <= REPEAT_WINDOW; n++) {
-      // what the player sees (round-2 a3): each notch to the nearest 1% of the track, each speed to 50 ms
-      const key = canonical(generateStop(n).goes.map((g) => [Math.round(g.notch * 100), Math.round(g.sweepMs / 50)]));
-      expect(seen.get(key), `card ${n} repeats card ${seen.get(key)}`).toBeUndefined();
-      seen.set(key, n);
-    }
+  it('Stop is one go (G-20 ruling 180), so Stop alone may repeat; the whole card does not (ruling 189)', () => {
+    // one go is one sweep speed and one ease, to the nearest 50 ms and hundredth: a few dozen
+    // days a weekday can tell apart, so Stop alone repeats within a year. What a day is, is the
+    // whole card: card.test.ts checks no two cards share it, Stop included, within 365 days
+    for (let n = 1; n <= REPEAT_WINDOW; n++) expect(generateStop(n).goes).toHaveLength(1);
   });
 
   it('a record kept under another launch date is not this card (review 6)', () => {

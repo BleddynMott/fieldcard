@@ -142,7 +142,7 @@ describe('R-21: the simulated peek', () => {
     for (const c of cards) {
       const f = fieldsFor(c);
       const gos = f.openStop.places.map((g) => values(g).map((e) => e.place));
-      for (const at of [[0, 0.5, 1], [0.2, 0.4, 0.95]]) {
+      for (const at of [[0], [0.5], [1], [0.95]]) { // one go since G-20 ruling 180
         const pts = openStopPoints(at, gos);
         expect(pts >= 0 && pts <= 100).toBe(true);
         expect(openStopPoints(at, gos)).toBe(pts);

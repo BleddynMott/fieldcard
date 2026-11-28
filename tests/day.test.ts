@@ -51,10 +51,13 @@ describe('the open track, most to least (R-19)', () => {
   it('over 60 cards: scores are 0 to 100 and the same twice', () => {
     for (const c of cards) {
       const fields = stopFields(c);
-      const pts = openStopPoints([0.1, 0.5, 0.9], fields);
+      // one go since G-20 ruling 180: one place, one field
+      expect(fields).toHaveLength(1);
+      const pts = openStopPoints([0.5], fields);
       expect(pts).toBeGreaterThanOrEqual(0);
       expect(pts).toBeLessThanOrEqual(100);
-      expect(openStopPoints([0.1, 0.5, 0.9], fields)).toBe(pts);
+      expect(openStopPoints([0.5], fields)).toBe(pts);
+      expect(pts).toBe(Math.round(openStopScore(0.5, fields[0])));
       for (const s of simStopPoints(c)) expect(s >= 0 && s <= 100).toBe(true);
     }
   });
