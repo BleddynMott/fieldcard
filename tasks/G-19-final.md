@@ -2,8 +2,8 @@
 
 ## Restart point (update after every step)
 
-- **Done:** his words recorded and read (below). Nothing built. Branch to work on: `g19-final`, made from `g18-flow` (FL3 is his pick, so `g18-flow` is the base now).
-- **Next:** part A.
+- **Done:** his words recorded and read (below). Branch `g19-final`, made from `g18-flow` (FL3 is his pick, so `g18-flow` is the base now). Part A committed.
+- **Next:** part B.
 - **Rulings:** from 170, at the bottom.
 
 Size: project, and why: it changes two scores (Count's Hunch when the crowd agrees, Sort's lost double), three numbers in `config/games.json` (Repeat's rounds, on his word), the graph read's columns, adds sound and vibration to every screen, and draws a new game. The interview is his words below; my readings are marked as mine, for him to correct.
@@ -57,6 +57,11 @@ User can now:
 ## Log
 
 - 28 Nov. His words recorded on `g18-flow`; nothing built. The preview server on the home network serves `g18-flow`.
+- 28 Nov. **Part A, Count always meets the crowd** (ruling 170), on `g19-final`. New rule `countOffer` in `for-count.ts`: Switch offers the crowd's answer, or, when that is yours, the peak of every answer but yours (countPeak's own tie rule). `countFinal` returns the offer; `countOutcome` pays Hunch by `meetHunch` against the offer; the stored play gains `offer` (the crowd's answer is still `crowd`). Nothing is offered only with an empty field or a field that all said your number (cannot happen on cards 1 to 60). The reveal keeps the rail met on when the truth and the crowd's answer are both on it.
+  - **What it does to points:** a player who says the crowd's number now meets a choice. Card 45 (truth 12; 11 said by 73 of 400, 12 by 71): say 11, "The crowd says 11 too.", "Next most said: 12."; keep pays 66 and −1 Hunch (it was 66 and 0); switch pays 91 and 0 Hunch. Players who differ from the crowd: unchanged.
+  - Tests: `count.test.ts` (countFinal by hand on a made-up field; card 45 by hand; over 60 cards every number offered something, the crowd's or the next most said; the 60-card loop through the offer); `count.play.mjs` five plays: card 45 agreed and switched, card 45 agreed and kept, as well as the three before; the offer recomputed in Node from the answers; the stored play and Hunch recomputed.
+  - Looked at, 390 by 720, card 45: the meet screen ("THE CROWD SAYS 11 TOO.", 12 in teal on the rail, Keep 11 / Switch to 12) and the reveal. **Fixed after looking:** the reveal said "You and the crowd said 12" after switching away from 11; it says "You switched to 12. The crowd was 1 under." and the play test checks it.
+  - Checks: `ci-checks: all passed` · `design-check: pass` · `play-checks: 13 passed`.
 
 ## Rulings
 

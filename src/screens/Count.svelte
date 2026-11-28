@@ -1,7 +1,7 @@
 <script lang="ts">
   // Count (picked screens 4 to 7). The signed game's figures cross the boards once; the lit ones
   // are the ones to count. You slide your lamp along the arc rail to your number and lock it in,
-  // meet the crowd's answer (keep or switch), throw the lever on a day Count offers it (double or
+  // meet the crowd's answer (keep or switch, every day: G-19 ruling 170), throw the lever on a day Count offers it (double or
   // bank; one lever a day, on Sort since G-18 ruling 163), and see the truth.
   // Every score comes from src/lib/rules/for-count.ts, which calls the rules; this file draws.
   // G-18 FL1: it opens on its sign with its rule by the thumb; nine footlights on the stage edge.
@@ -82,7 +82,7 @@
 
   function lock() {
     if (phase !== 'answer') return;
-    if (mine.agreed) toLever();
+    if (mine.offer === null) toLever();
     else phase = 'meet';
   }
 
@@ -120,8 +120,9 @@
     timers.forEach(clearTimeout);
   });
 
-  // keep or switch: the rail laid straight, and the crowd's hill under it
-  const meetNumbers = $derived(day.crowd === null ? [] : meetRail(n, day.crowd, day.max));
+  // keep or switch: the rail laid straight, and the crowd's hill under it. When the crowd's answer
+  // is yours, Switch offers its next most-said answer (countOffer)
+  const meetNumbers = $derived(mine.offer === null ? [] : meetRail(n, mine.offer, day.max));
   const meetHill = $derived(hill(day.answers, meetNumbers));
 
   // the reveal
@@ -135,7 +136,7 @@
     if (crowd === null) return `You said ${f}.`;
     const off = crowdOff(crowd, truth);
     const how = off === 0 ? 'spot on' : `${Math.abs(off)} ${off > 0 ? 'over' : 'under'}`;
-    if (crowd === blind) return off === 0 ? `You and the crowd said ${f}.` : `You and the crowd said ${f}: ${how}.`;
+    if (crowd === blind && f === blind) return off === 0 ? `You and the crowd said ${f}.` : `You and the crowd said ${f}: ${how}.`;
     return `${f === blind ? `You kept ${f}` : `You switched to ${f}`}. The crowd was ${how}.`;
   });
 </script>
@@ -179,16 +180,16 @@
   </Stage>
 {:else if phase === 'meet'}
   <Stage label="Count: keep or switch">
-    <g data-count data-state={phase} data-value={n} data-crowd={day.crowd}>
+    <g data-count data-state={phase} data-value={n} data-crowd={day.crowd} data-offer={mine.offer}>
       <Wash {gel} />
       <Tag label="COUNT" {gel} />
-      <Title lines={[`The crowd says ${day.crowd}.`]} sub={`You said ${n}.`} subTone="you" />
+      <Title lines={[mine.agreed ? `The crowd says ${n} too.` : `The crowd says ${day.crowd}.`]} sub={mine.agreed ? `Next most said: ${mine.offer}.` : `You said ${n}.`} subTone={mine.agreed ? 'sub' : 'you'} />
       <TopStage />
-      <Rail y={192} numbers={meetNumbers} you={n} crowd={day.crowd} />
+      <Rail y={192} numbers={meetNumbers} you={n} crowd={day.crowd} offer={mine.agreed ? mine.offer : null} />
       <House counts={meetHill} seed={181} />
       <Footlights y={250} {results} at="count" />
       <Shade y={540} />
-      <TwoButtons y={606} a={`Keep ${n}`} b={`Switch to ${day.crowd}`} ona={() => met('keep')} onb={() => met('switch')} />
+      <TwoButtons y={606} a={`Keep ${n}`} b={`Switch to ${mine.offer}`} ona={() => met('keep')} onb={() => met('switch')} />
     </g>
   </Stage>
 {:else if phase === 'dare'}

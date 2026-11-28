@@ -90,10 +90,14 @@ export function hill(answers: number[], numbers: number[], rows = 8): number[] {
   return bins.map((n) => (n === 0 ? 0 : Math.max(1, Math.round((n / top) * rows))));
 }
 
-/** What Count stores of the play. kept is true when you kept your number or the crowd said the same. */
+/** What Count stores of the play. crowd is the crowd's answer (the hill's peak); offer is the
+ *  number Switch offered: the crowd's answer, or, when that is yours, its next most-said answer
+ *  (G-19 ruling 170); null when there was nothing to switch to. kept is true when you kept your
+ *  number or nothing was offered. */
 export interface CountPlay {
   blind: number;
   crowd: number | null;
+  offer: number | null;
   final: number;
   kept: boolean;
   /** The lever, or null on a day Count offers none (G-18: one lever a day, on Sort since ruling 163). */
@@ -110,34 +114,47 @@ export interface CountOutcome {
   right: boolean;
   /** What the step pays in Hands: after the dare, or the base as it is with no lever (paidFor). */
   points: number;
-  /** Keep or switch's Hunch (meetHunch); 0 when you and the crowd said the same. */
+  /** Keep or switch's Hunch (meetHunch against the number offered); 0 when nothing was offered. */
   hunch: number;
   result: StepResult;
 }
 
-/** Your number after meeting the crowd. agreed: the crowd said the same (or there is no crowd),
- *  so there was nothing to meet and you are taken to have kept. */
-export function countFinal(day: CountDay, blind: number, meet: Meet): { agreed: boolean; kept: boolean; final: number } {
-  const agreed = day.crowd === null || day.crowd === blind;
-  const kept = agreed || meet === 'keep';
-  return { agreed, kept, final: kept ? blind : (day.crowd as number) };
+/**
+ * The number Switch offers when you meet the crowd (G-19 ruling 170: keep or switch every day).
+ * The crowd's answer, the hill's peak, when it is not yours; when it is yours, the crowd's next
+ * most-said answer: the peak of every answer but yours, by countPeak's own tie rule. Null when
+ * there is no crowd, or when everyone said your number.
+ */
+export function countOffer(day: CountDay, blind: number): number | null {
+  if (day.crowd === null) return null;
+  if (day.crowd !== blind) return day.crowd;
+  return countPeak(day.answers.filter((a) => a !== blind)) ?? null;
+}
+
+/** Your number after meeting the crowd. agreed: the crowd's answer is yours (keep or switch is
+ *  still asked, against offer). With nothing offered you are taken to have kept. */
+export function countFinal(day: CountDay, blind: number, meet: Meet): { agreed: boolean; offer: number | null; kept: boolean; final: number } {
+  const agreed = day.crowd === blind;
+  const offer = countOffer(day, blind);
+  const kept = offer === null || meet === 'keep';
+  return { agreed, offer, kept, final: kept ? blind : (offer as number) };
 }
 
 /**
  * Count's result, from the rules. blind: the number you locked in. meet: what you did when you
- * met the crowd (ignored when the crowd said the same, or there is no crowd). choice: the lever,
+ * met the crowd, against countOffer's number (ignored when nothing is offered). choice: the lever,
  * or null where Count offers none (doubles('count') is false): then the base is paid as it is
  * and no dare is stored.
  */
 export function countOutcome(card: number, blind: number, meet: Meet, choice: DareChoice | null): CountOutcome {
   const day = countDay(card);
   if (!Number.isInteger(blind) || blind < 0 || blind > day.max) throw new Error('countOutcome: blind must be a whole number on the rail');
-  const { agreed, kept, final } = countFinal(day, blind, meet);
-  const hunch = agreed ? 0 : meetHunch(blind, day.crowd as number, meet, day.truth, numberDistance);
+  const { offer, kept, final } = countFinal(day, blind, meet);
+  const hunch = offer === null ? 0 : meetHunch(blind, offer, meet, day.truth, numberDistance) + 0;
   const base = countScore(final, day.truth, day.answers);
   const right = rightFor('count', { exact: final === day.truth, base });
   const points = paidFor(base, right, choice) + 0; // + 0: a lost double of nothing is 0, not -0
-  const play: CountPlay = { blind, crowd: day.crowd, final, kept, choice, truth: day.truth };
+  const play: CountPlay = { blind, crowd: day.crowd, offer, final, kept, choice, truth: day.truth };
   const result = stepResult('count', points, {
     extraHunch: hunch,
     ...(choice ? { dares: { taken: choice === 'double' ? 1 : 0, offered: 1, cameOff: choice === 'double' && right ? 1 : 0 } } : {}),
@@ -149,13 +166,14 @@ export function countOutcome(card: number, blind: number, meet: Meet, choice: Da
 /** The numbers under the rail when you meet the crowd: yours and theirs, never the truth's. */
 export const meetRail = (blind: number, crowd: number, max?: number): number[] => railNumbers([blind, crowd], max);
 
-/** The numbers under the reveal's rail: the ones you met the crowd on if the truth is among them
- *  (the reveal is on the picture you answered on); otherwise a rail that holds all three. */
+/** The numbers under the reveal's rail: the ones you met the crowd on if the truth and the crowd's
+ *  answer are among them (the reveal is on the picture you answered on); otherwise a rail that
+ *  holds your final number, the crowd's and the truth (the number offered may drop off). */
 export function revealRail(play: CountPlay, max?: number): number[] {
   if (play.crowd === null) return railNumbers([play.final, play.truth], max);
-  if (play.crowd !== play.blind) {
-    const met = meetRail(play.blind, play.crowd, max);
-    if (met.includes(play.truth)) return met;
+  if (play.offer !== null) {
+    const met = meetRail(play.blind, play.offer, max);
+    if (met.includes(play.truth) && met.includes(play.crowd)) return met;
   }
   return railNumbers([play.final, play.crowd, play.truth], max);
 }
