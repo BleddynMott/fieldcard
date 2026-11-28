@@ -241,6 +241,7 @@ User can now: close the share text; play Repeat in rounds of 3, 6 and 9; sort cl
     - 8: the unit test of the Next guard uses a 260 ms hold of its own; the screens use `--dur-step`.
     - 22: a long press held past 400 ms on the intro might answer the offer in a browser that sends its click to the button that appears under it; Chrome does not; not checked on an iPhone.
     - 27, 28: the result's minus sign repeats `Score`'s; the faint cards copy House's card geometry. 32: no word-count test on Stop's intro and offer or Long jump (the reviewer counted 16, 10, 13 and about 15, within budget). 33: plates would say 50 on a day nobody played (cannot happen while the crowd is simulated).
+- 28 Nov. **Checks after the review's fixes, on `0e639ec`:** `ci-checks: all passed` (361 unit tests) · `design-check: pass` · `play-checks: 13 passed`. One round of review: the fixes are tests, words, colours and three small guards, each checked by the play tests named above.
 
 ## Rulings
 
