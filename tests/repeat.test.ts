@@ -160,9 +160,25 @@ describe('the simulated crowd plays rounds of 3, 6 and 9 (G-18)', () => {
     for (const card of cards) {
       const field = repeatField(card);
       const shares = lengths.map((l) => field.filter((x) => x >= l).length / field.length);
-      expect(shares[0]).toBeGreaterThan(0.9);
+      // 0.85: since ruling 166 a player holding two lamps misses round 1; the lowest is card 53, 0.8975
+      expect(shares[0]).toBeGreaterThan(0.85);
       expect(shares[1]).toBeLessThan(shares[0]);
       expect(shares[2]).toBeLessThan(shares[1]);
     }
+  });
+
+  it('a player who holds fewer lamps than round 1 misses it, so the read has players at 2 lamps (ruling 166)', () => {
+    const pile = Array(10).fill(0);
+    for (const card of cards) {
+      for (const p of crowdFor(card).players) {
+        const r = p.results.repeat;
+        // nobody clears a round they could not hold, and a miss of round 1 is a run of 0
+        if (r.reach! < lengths[0]) expect(r.longest).toBe(0);
+        if (r.longest >= lengths[0]) expect(r.reach!).toBeGreaterThanOrEqual(r.longest);
+        pile[r.reach!]++;
+      }
+    }
+    // over 60 cards every number of lamps from 0 to 9 has somebody: no empty column in the read
+    for (const n of pile) expect(n).toBeGreaterThan(0);
   });
 });

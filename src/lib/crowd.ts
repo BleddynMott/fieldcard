@@ -84,10 +84,12 @@ function simulate(card: number): Crowd {
     );
     // wanted: how many lamps in a row this player can hold. A run is 0 (the first round missed) or
     // one of the lengths played (review 24): the longest round that fits in it (G-18: 3, 6, 9).
+    // A player who holds fewer lamps than round 1 has misses it (G-18 ruling 166: it rounded one
+    // who held two up to clearing three, which left the read's pile empty at 2 lamps).
     // reach: the lamps they pressed right in their best go, which is the run or the part of the
     // next round they got through.
     const wanted = Math.round(C.repeat.mean + C.repeat.skillEffect * e.repeat - C.repeat.stepPenalty * repeat.step + C.repeat.noise * gauss(rng));
-    const longest = wanted < lengths[0] ? (wanted < lengths[0] / 2 ? 0 : lengths[0]) : lengths.filter((l) => l <= wanted).pop()!;
+    const longest = wanted < lengths[0] ? 0 : lengths.filter((l) => l <= wanted).pop()!;
     const reach = Math.max(longest, Math.min(rp.maxLength, Math.max(0, wanted)));
     // time as the player's is counted: every tap of every round completed, plus the tap that missed
     const taps = lengths.filter((l) => l <= longest).reduce((a, b) => a + b, 0) + (longest < rp.maxLength ? 1 : 0);
