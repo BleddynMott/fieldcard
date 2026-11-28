@@ -4,7 +4,7 @@
 // in Node, from the rules' own functions and the stored `play` record, and must be the same: the
 // screen did not compute the score. The rules are loaded through Vite (they are TypeScript).
 import { expect, launch } from './cdp.mjs';
-import { focusIsWhite, noLever, paidSays, rulesServer } from './same.mjs';
+import { doubleTapStays, focusIsWhite, noLever, paidSays, rulesServer } from './same.mjs';
 
 const vite = await rulesServer('hideseek');
 const load = (p) => vite.ssrLoadModule(p);
@@ -76,7 +76,8 @@ async function play(b, card, kind) {
   // the pieces that show their paint are the ones the rule finds from there
   expect(put.found === spotsFound({ x: put.x, y: put.y }, F.playground).join(' '), 'the lit pieces to be the rule\'s spotsFound');
   expect(await b.eval(sealed), 'nothing of the crowd until Seek is locked');
-  await b.press('look-here');
+  // Look here, double-tapped where Next will be (G-18: Next is deaf for a moment)
+  await doubleTapStays(b, 284, 648, 'hideseek', 'Hide and Seek, Look here');
   // no lever: the reveal is the very next state
   await b.waitFor('document.querySelector("[data-state]").dataset.state !== "seek"', 3000, 'Seek to be left');
   expect((await b.eval('document.querySelector("[data-state]").dataset.state')) === 'reveal', 'the reveal straight after Seek is locked');

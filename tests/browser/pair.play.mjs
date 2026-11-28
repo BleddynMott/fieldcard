@@ -4,7 +4,7 @@
 // from the rules (loaded through Vite, no browser), and the stored result must equal them: the
 // screen asks and shows, it does not score.
 import { expect, launch } from './cdp.mjs';
-import { focusIsWhite, noLever, paidSays, readyInPlace, rulesServer } from './same.mjs';
+import { doubleTapStays, focusIsWhite, noLever, paidSays, readyInPlace, rulesServer } from './same.mjs';
 
 const KEY = 'play-test-key';
 const vite = await rulesServer('pair');
@@ -88,10 +88,12 @@ try {
     const t = P.fourTally(meet.four, tap);
     expect(t.others === 0 ? /All four chose \| yours\./.test(said) : t.others === 4 ? /All four chose \| another one\./.test(said) : said.includes(`${t.others} of 4 chose | another one.`), 'the title to be a fact from the four, got: ' + said.slice(0, 160));
     expect((await out('result')) === '', 'nothing stored before keep or switch is settled');
-    if (c.offered) await b.press(c.meet === 'switch' ? 'b' : 'a');
+    // Switch and Carry on are double-tapped where Next will be (G-18: Next is deaf for a moment)
+    if (c.offered && c.meet !== 'switch') await b.press('a');
+    else if (c.offered) await doubleTapStays(b, 284, 645, 'pair', 'Pair, Switch');
     else {
       expect((await b.eval('!!document.querySelector("[data-btn=a]")')) === false, 'no keep or switch when the four agree with you');
-      await b.press('on');
+      await doubleTapStays(b, 284, 645, 'pair', 'Pair, Carry on');
     }
     // no lever: the reveal is the very next state
     await b.waitFor('document.querySelector("output").dataset.state !== "four"', 4000, 'the four to be left');

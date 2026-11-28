@@ -27,6 +27,7 @@
   import { hideSeekOutcome, hideSeekReveal, type HideSeekOutcome, type HideSeekReveal } from '../lib/rules/for-hideseek';
   import { generatePlayground, spotsFound, type Point } from '../lib/rules/hideseek';
   import { rules } from '../lib/rules/params';
+  import { heldNext } from '../lib/press';
   import { tokenMs } from '../lib/tokens';
 
   import { onMount } from 'svelte';
@@ -155,9 +156,16 @@
     reveal = hideSeekReveal(card);
     thrown = choice;
     onresult(outcome.result);
-    if (!choice) return void (phase = 'reveal');
+    if (!choice) return void showReveal();
     // let the lever land before the curtain of the reveal
-    timer = setTimeout(() => (phase = 'reveal'), tokenMs('--dur-step'));
+    timer = setTimeout(showReveal, tokenMs('--dur-step'));
+  }
+
+  // Next is deaf for a moment after the reveal: a double tap on Look here lands on it
+  const held = heldNext(() => onnext(), () => tokenMs('--dur-step'));
+  function showReveal() {
+    held.open();
+    phase = 'reveal';
   }
   $effect(() => () => clearTimeout(timer));
 
@@ -266,7 +274,7 @@
         <text x="28" y="590" class="t-dots dots-l num" data-seek={outcome.seek}>{outcome.seek}</text>
         <Dots x={36 + String(outcome.seek).length * 13} y={588} text="IN 100 YOU FOUND" anchor="start" />
         <Paid step="hideseek" paid={outcome.result.hunch} base={outcome.base} right={outcome.right} choice={thrown} />
-        <NextButton onclick={onnext} />
+        <NextButton onclick={held.next} />
       {/if}
     </g>
   </Stage>

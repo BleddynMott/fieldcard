@@ -113,3 +113,14 @@ export async function focusIsWhite(b, who, control, mark, prop = 'stroke') {
   expect(got.visible, `${who}: ${control} to take a keyboard's focus`);
   expect(got.paint === (await paintOf(b, 'white')) && got.opacity !== '0', `${who}: the focus mark to be white (ruling 127), got ${got.paint}`);
 }
+
+/** A double tap at a stage point (G-18): the second tap lands where Next is drawn once the reveal
+ *  follows at once, and must not press it. who: the screen, for the message. */
+export async function doubleTapStays(b, x, y, screen, who) {
+  await b.tapStage(x, y);
+  await b.sleep(80);
+  await b.tapStage(x, y);
+  await b.sleep(300);
+  const on = await b.eval('document.querySelector("[data-screen]")?.dataset.screen');
+  expect(on === screen, `${who}: a double tap to leave the reveal up, not press Next (still on ${screen}), got ${on}`);
+}

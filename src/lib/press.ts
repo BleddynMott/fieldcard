@@ -14,3 +14,18 @@ export function pressOrClick() {
     },
   };
 }
+
+/** Next on a reveal that follows a button at once (G-18: one lever a day). The second tap of a
+ *  double tap lands where Next is drawn, so Next is deaf for --dur-step after the reveal shows,
+ *  as Repeat's end is after Bank. Call open() as the reveal shows, next() from Next. */
+export function heldNext(onnext: () => void, ms: () => number) {
+  let at = Infinity;
+  return {
+    open() {
+      at = performance.now();
+    },
+    next() {
+      if (performance.now() - at >= ms()) onnext();
+    },
+  };
+}

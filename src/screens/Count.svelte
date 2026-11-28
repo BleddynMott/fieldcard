@@ -32,6 +32,7 @@
   import { doubles, type StepId, type StepResult } from '../lib/rules/for-day';
   import type { Meet } from '../lib/rules/read';
   import { CX } from '../lib/stage';
+  import { heldNext } from '../lib/press';
   import { tokenMs } from '../lib/tokens';
 
   let { card, onstart, onresult, onnext }: { card: number; results: Partial<Record<StepId, StepResult>>; onstart: () => void; onresult: (r: StepResult) => void; onnext: () => void } = $props();
@@ -59,7 +60,6 @@
   let meet = $state<Meet>('keep');
   let outcome = $state<CountOutcome | null>(null);
   let frame = 0;
-  let revealAt = 0;
   let timers: ReturnType<typeof setTimeout>[] = [];
 
   const mine = $derived(countFinal(day, n, meet)); // what the rules take your number to be
@@ -105,15 +105,11 @@
     timers.push(setTimeout(reveal, tokenMs('--dur-step')));
   }
 
+  // Next is deaf for a moment after the reveal: a double tap on Switch or Lock in lands on it
+  const held = heldNext(() => onnext(), () => tokenMs('--dur-step'));
   function reveal() {
-    revealAt = performance.now();
+    held.open();
     phase = 'reveal';
-  }
-
-  /** Next, but not from the second tap of a double tap on Switch or Lock in, which lands where
-   *  Next is drawn now that the reveal follows them at once (as Repeat guards Bank). */
-  function next() {
-    if (phase === 'reveal' && performance.now() - revealAt >= tokenMs('--dur-step')) onnext();
   }
 
   $effect(() => () => {
@@ -207,7 +203,7 @@
       {#if truthColumn >= 0}<Beam x={CX[truthColumn]} y1={204} truth />{/if}
       <Shade y={560} />
       <Paid step="count" paid={outcome.result.hands} base={outcome.base} right={outcome.right} choice={outcome.play.choice} hunch={outcome.result.hunch} />
-      <NextButton onclick={next} />
+      <NextButton onclick={held.next} />
     </g>
   </Stage>
 {/if}

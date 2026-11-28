@@ -25,6 +25,7 @@
   import { fourTally, pairDares, pairField, pairFound, pairLook, pairMeet, pairPickCard, pairPickScore, type PairMeet } from '../lib/rules/for-pair';
   import { meetHunch, pickDistance } from '../lib/rules/read';
   import { CX10 } from '../lib/stage';
+  import { heldNext } from '../lib/press';
   import { tokenMs } from '../lib/tokens';
 
   let { card, onstart, onresult, onnext }: { card: number; results: Partial<Record<StepId, StepResult>>; onstart: () => void; onresult: (r: StepResult) => void; onnext: () => void } = $props();
@@ -105,8 +106,15 @@
       play: { blind, ms, four: meet.four, crowd: meet.crowd ?? null, offered, kept, ...(c ? { choice: c } : {}) },
     });
     onresult(stored);
-    if (!c) return void (phase = 'reveal');
-    timer = setTimeout(() => (phase = 'reveal'), tokenMs('--dur-step'));
+    if (!c) return void reveal();
+    timer = setTimeout(reveal, tokenMs('--dur-step'));
+  }
+
+  // Next is deaf for a moment after the reveal: a double tap on Switch or Lock in lands on it
+  const held = heldNext(() => onnext(), () => tokenMs('--dur-step'));
+  function reveal() {
+    held.open();
+    phase = 'reveal';
   }
 
   $effect(() => () => clearTimeout(timer));
@@ -158,7 +166,7 @@
       <Heads rows={[[560, 1.7, 13], [610, 2.2, 10], [676, 2.8, 8]]} rim="var(--pair-rim)" seed={191} />
       <Shade y={560} />
       <Paid step="pair" paid={stored.hands} {base} {right} {choice} hunch={stored.hunch} />
-      <NextButton onclick={onnext} />
+      <NextButton onclick={held.next} />
     {:else}
       <Title lines={['Find the twin.']} sub="One shadow is lit. Tap its twin." />
       <Heads rows={[[560, 1.7, 13], [610, 2.2, 10], [676, 2.8, 8]]} rim="var(--pair-rim)" seed={191} />
