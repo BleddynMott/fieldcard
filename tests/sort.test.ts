@@ -114,7 +114,7 @@ describe('over 60 cards', () => {
         expect(base).toBeGreaterThanOrEqual(0);
         expect(base).toBeLessThanOrEqual(100);
         const right = rightFor('sort', { perfect: r.pairsOut === 0, base });
-        expect(right).toBe(base >= 50);
+        expect(right).toBe(r.pairsOut === 0); // all five in order (G-18 ruling 164)
         expect(dared(base, right, 'bank')).toBe(right ? base : 0);
         const doubled = dared(base, right, 'double');
         expect(doubled === (right ? 2 * base : -base) || (doubled === 0 && base === 0)).toBe(true);

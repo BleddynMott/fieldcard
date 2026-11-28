@@ -4,7 +4,7 @@ import { nextMove, resultsOf, STEPS } from '../src/lib/run';
 import { doubleOrBank } from '../src/lib/rules/dare';
 import { fieldsFor } from '../src/lib/rules/fields';
 import { countScore, hideSeekPoints, jumpRun, jumpScore, lightAt, lightOf, repeatScore, sortScore, takeoffAt } from '../src/lib/rules/for-events';
-import { abandonedStep, betterThan, BUCKET, dared, dayPersonality, dayRecord, dayScore, doubles, fieldDay, handsTruth, leverCaption, paidFor, PLAIN_CAPTION, readForm, rightFor, selectScore, stepResult } from '../src/lib/rules/for-day';
+import { abandonedStep, betterThan, BUCKET, dared, dayPersonality, dayRecord, dayScore, doubles, fieldDay, handsTruth, leverAsk, leverCaption, paidFor, PLAIN_CAPTION, readForm, rightFor, selectScore, stepResult } from '../src/lib/rules/for-day';
 import { pairField, pairPickCard, pairPickScore } from '../src/lib/rules/for-pair';
 import { openStopPoints, openStopScore, openStopScoresWithin, peekField, peekLine, simPeekLine, simStopPoints, stopFields } from '../src/lib/rules/for-stop';
 import { AttemptStore, MemoryKV } from '../src/lib/store';
@@ -197,7 +197,9 @@ describe('double or bank on 0 to 100 (ruling 11)', () => {
     expect(rightFor('count', { exact: true, base: 49 })).toBe(false);
     expect(rightFor('pair', { twin: true, base: 49 })).toBe(false); // found, but slower than most
     expect(rightFor('pair', { twin: true, base: 80 })).toBe(true);
-    expect(rightFor('sort', { perfect: false, base: 70 })).toBe(true);
+    // Sort's right is all five in order, whatever the base (G-18 ruling 164)
+    expect(rightFor('sort', { perfect: false, base: 70 })).toBe(false);
+    expect(rightFor('sort', { perfect: true, base: 30 })).toBe(true);
     expect(() => rightFor('count', { exact: true })).toThrow();
     expect(rightFor('hideseek', { base: 50 })).toBe(true);
     expect(rightFor('hideseek', { base: 49 })).toBe(false);
@@ -212,10 +214,20 @@ describe('double or bank on 0 to 100 (ruling 11)', () => {
 
 describe('the words under the number after the lever (G-17 ruling 124)', () => {
   it('always tells the base, and says what happened to it', () => {
-    expect(leverCaption(56, true, 'bank')).toBe('56 BANKED');
-    expect(leverCaption(56, true, 'double')).toBe('56 DOUBLED');
-    expect(leverCaption(43, false, 'bank')).toBe('43 · UNDER 50');
-    expect(leverCaption(43, false, 'double')).toBe('43 · DOUBLE LOST');
+    expect(leverCaption(56, true, 'bank', 'count')).toBe('56 BANKED');
+    expect(leverCaption(56, true, 'double', 'count')).toBe('56 DOUBLED');
+    expect(leverCaption(43, false, 'bank', 'count')).toBe('43 · UNDER 50');
+    expect(leverCaption(43, false, 'double', 'count')).toBe('43 · DOUBLE LOST');
+    // Sort (ruling 164): a wrong bank says the order was not all right, not a score under 50
+    expect(leverCaption(80, false, 'bank', 'sort')).toBe('80 · NOT ALL IN ORDER');
+    expect(leverCaption(80, false, 'double', 'sort')).toBe('80 · DOUBLE LOST');
+    expect(leverCaption(96, true, 'double', 'sort')).toBe('96 DOUBLED');
+  });
+
+  it('what the lever asks follows what right means (ruling 164)', () => {
+    expect(leverAsk('sort')).toEqual({ title: 'All in order?', sub: 'Right is all five in order.' });
+    expect(leverAsk('count')).toEqual({ title: 'Sure of 50?', sub: 'Right is a score of 50 or more.' });
+    expect(() => leverAsk('stop')).toThrow();
   });
 });
 

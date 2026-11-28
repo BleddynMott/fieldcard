@@ -107,15 +107,27 @@ export function paidFor(base: number, right: boolean, choice: DareChoice | null)
   return (choice ? dared(base, right, choice) : whole(base, 'paidFor')) + 0; // + 0: a lost double of nothing is 0, not -0
 }
 
+/** What the lever asks, from what "right" means on the step (G-17 ruling 125 kept one question for
+ *  every step while all were 'half'; G-18 ruling 164 makes Sort's 'perfect'). */
+export function leverAsk(step: StepId, p = screens().dares): { title: string; sub: string } {
+  const kind = p.right[step];
+  if (!kind) throw new Error(`leverAsk: ${step} has no double`);
+  if (kind === 'perfect') return { title: 'All in order?', sub: 'Right is all five in order.' };
+  if (kind === 'half') return { title: `Sure of ${p.halfAt}?`, sub: `Right is a score of ${p.halfAt} or more.` };
+  throw new Error(`leverAsk: no words for '${kind}'`);
+}
+
 /** What a step that offers no lever says under its number: its 0-to-100 score as it is, as
  *  Repeat and Long jump say it (G-18 spec 4). */
 export const PLAIN_CAPTION = 'OF 100';
 
 /** What the reveal says under the number after the lever, the same words on every step
- *  (G-17 ruling 124): the base is always told, so the player can see what was doubled or lost. */
-export function leverCaption(base: number, right: boolean, choice: DareChoice, p = screens().dares): string {
+ *  (G-17 ruling 124): the base is always told, so the player can see what was doubled or lost.
+ *  A wrong bank says why it paid nothing, in the step's own "right" (ruling 164). */
+export function leverCaption(base: number, right: boolean, choice: DareChoice, step: StepId, p = screens().dares): string {
   const b = whole(base, 'leverCaption');
-  if (choice === 'bank') return right ? `${b} BANKED` : `${b} · UNDER ${p.halfAt}`;
+  const short = p.right[step] === 'perfect' ? 'NOT ALL IN ORDER' : `UNDER ${p.halfAt}`;
+  if (choice === 'bank') return right ? `${b} BANKED` : `${b} · ${short}`;
   return right ? `${b} DOUBLED` : `${b} · DOUBLE LOST`;
 }
 

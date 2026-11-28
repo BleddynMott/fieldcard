@@ -1,9 +1,10 @@
 // G-13: Sort, played by finger from the pools to Next on two cards, and by arrow keys on a third.
 // The true order is read here in Node from generateSort(card), never from the page: a pool in the
 // page only says where it stood at the start (data-pool) and where it stands now (data-at).
-// Card 43 is put in order and banked; card 44 is left with one pair swapped and doubled; cards 46
-// and 47 are left under half the crowd, one banked and one doubled. Sort carries the one lever
-// (G-18 ruling 163). The
+// Sort carries the one lever (G-18 ruling 163), and right is all five in order (ruling 164).
+// Card 43 is put in order and banked; card 48 in order and doubled; card 44 is left with one
+// pair swapped and banked (it beats half the crowd and still pays 0); card 46 backwards and
+// doubled (a base of 0: pays 0, not -0); card 47 a few pairs out and doubled (loses its base). The
 // stored result is then recomputed in Node from its `play` record alone (pairsOut, sortScore,
 // rightFor, dared, stepResult), to prove the screen did not compute the score. The rules are loaded
 // through Vite (already a dev dependency), so Node runs the same TypeScript the app does.
@@ -19,7 +20,7 @@ const b = await launch();
 try {
   const { generateSort, pairsOut, sortResult } = await vite.ssrLoadModule('/src/lib/events/sort.ts');
   const { sortScore } = await vite.ssrLoadModule('/src/lib/rules/for-events.ts');
-  const { dared, doubles, leverCaption, rightFor, stepResult } = await vite.ssrLoadModule('/src/lib/rules/for-day.ts');
+  const { dared, doubles, leverAsk, leverCaption, rightFor, stepResult } = await vite.ssrLoadModule('/src/lib/rules/for-day.ts');
   expect(doubles('sort'), 'Sort to offer the lever by the rules (G-18 ruling 163)');
   const { sortField, perfectShare, outOfPlace, truePlaces } = await vite.ssrLoadModule('/src/lib/rules/for-sort.ts');
 
@@ -72,7 +73,7 @@ try {
     const sorting = Date.now() - readyAt;
     await b.waitFor('document.querySelector("[data-sort=dare]")', 4000, 'the lever');
     expect((await b.text()).includes('SORT'), 'the lever to carry Sort\'s tag');
-    await leverAsks(b, 'Sort');
+    await leverAsks(b, 'Sort', leverAsk('sort'));
     await watchTimers(b);
     if (choice === 'double') {
       // throw the lever by hand
@@ -93,7 +94,7 @@ try {
     const field = sortField(card);
     const base = sortScore(sortResult(p.order, p.timeMs), field);
     const right = rightFor('sort', { perfect: pairsOut(p.order) === 0, base });
-    const points = dared(base, right, p.choice);
+    const points = dared(base, right, p.choice) + 0; // the stored result went through JSON, which has no -0
     // the dare's tally written out by hand for the four cases, not by the screen's own function
     const dares = { 'bank:true': [0, 0], 'bank:false': [0, 0], 'double:true': [1, 1], 'double:false': [1, 0] }[`${choice}:${right}`];
     const again = stepResult('sort', points, { dares: { taken: dares[0], offered: 1, cameOff: dares[1] }, play: p });
@@ -101,7 +102,7 @@ try {
     expect(stored.hunch === 0 && stored.hands === points, 'Sort to pay into Hands');
 
     // the reveal says what the rules say
-    await paidSays(b, 'Sort', { paid: stored.hands, caption: leverCaption(base, right, p.choice), choice: p.choice, right });
+    await paidSays(b, 'Sort', { paid: stored.hands, caption: leverCaption(base, right, p.choice, 'sort'), choice: p.choice, right });
     const text = await b.text();
     const share = perfectShare(field);
     expect(text.includes(share === 0 ? 'Nobody got' : `${share} in 100`), `the fact line to say ${share} in 100`);
@@ -118,12 +119,14 @@ try {
 
   const a = await play(43, [0, 1, 2, 3, 4], 'bank');
   expect(a.pairs === 0 && a.right && a.points === a.base, 'card 43 in order and banked to keep its base, got ' + a.points);
-  const d = await play(44, [0, 1, 3, 2, 4], 'double');
-  // one pair out still beats half the crowd on card 44, so the double comes off (G-18 ruling 163)
-  expect(d.pairs === 1 && d.right && d.points === 2 * d.base, 'card 44, one pair out and doubled, to beat half the crowd and pay twice its base, got ' + d.points + ' on ' + d.base);
-  // everything backwards and banked: under half, so the bank pays 0
-  const e = await play(46, [4, 3, 2, 1, 0], 'bank');
-  expect(!e.right && e.points === 0, 'card 46 backwards and banked to pay 0, got ' + e.points);
+  const g = await play(48, [0, 1, 2, 3, 4], 'double');
+  expect(g.pairs === 0 && g.right && g.points === 2 * g.base, 'card 48 in order and doubled to pay twice its base, got ' + g.points + ' on ' + g.base);
+  // one pair out: it beats half the crowd, but right is all five in order, so the bank pays 0
+  const d = await play(44, [0, 1, 3, 2, 4], 'bank');
+  expect(d.pairs === 1 && !d.right && d.base >= 50 && d.points === 0, 'card 44, one pair out and banked, to pay 0 on a base of ' + d.base + ', got ' + d.points);
+  // everything backwards and doubled: a base of 0, so the lost double pays 0 (-0 is unit-tested)
+  const e = await play(46, [4, 3, 2, 1, 0], 'double');
+  expect(!e.right && e.base === 0 && e.points === 0, 'card 46 backwards and doubled to pay 0, got ' + e.points);
   // a wrong double that costs something: an order, chosen here from the rules, that beats some of
   // the crowd but under half
   const mid = [[1, 0, 3, 2, 4], [2, 1, 0, 3, 4], [2, 1, 0, 4, 3], [3, 2, 1, 0, 4], [4, 3, 2, 0, 1], [3, 4, 2, 1, 0]].find((o) => {
@@ -132,7 +135,7 @@ try {
   });
   expect(mid, 'an order on card 47 that scores between 5 and 45');
   const f = await play(47, mid, 'double');
-  expect(!f.right && f.base > 0 && f.points === -f.base, 'card 47 under half and doubled to lose its base, got ' + f.points + ' on ' + f.base);
+  expect(!f.right && f.base > 0 && f.points === -f.base, 'card 47 out of order and doubled to lose its base, got ' + f.points + ' on ' + f.base);
 
   // the keyboard: focus the first pool and move it right, then back
   const c = generateSort(45);
@@ -169,7 +172,7 @@ try {
   await focusIsWhite(b, 'Sort', '[data-pool="0"]', '[data-edge]');
 
   expect(b.errors.length === 0, 'no page errors, got: ' + b.errors.join('; '));
-  console.log(`sort: the one lever; card 43 in order and banked ${a.points}; card 44 one pair out and doubled ${d.points}${d.right ? ' (right)' : ' (lost)'}; card 46 backwards and banked ${e.points}; card 47 under half and doubled ${f.points}; arrow keys move a pool; stored results equal the rules'`);
+  console.log(`sort: the one lever, right is all in order; card 43 in order and banked ${a.points}; card 48 in order and doubled ${g.points}; card 44 one pair out and banked ${d.points} (base ${d.base}); card 46 backwards and doubled ${e.points}; card 47 out of order and doubled ${f.points}; arrow keys move a pool; stored results equal the rules'`);
 } finally {
   await b.close();
   await vite.close();

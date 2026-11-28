@@ -56,14 +56,15 @@ export async function revealInPlace(b, who) {
  *  words, on whatever state it is called on. */
 export async function noLever(b, who) {
   const got = await b.eval(`({ levers: document.querySelectorAll('[data-btn=bank], [data-btn=double]').length, text: document.querySelector('svg.stage').textContent })`);
-  expect(got.levers === 0 && !got.text.includes('Sure of 50?') && !/BANKED|DOUBLED|UNDER 50|DOUBLE LOST/.test(got.text), `${who}: no lever and none of its words (one lever a day, on Sort)`);
+  expect(got.levers === 0 && !got.text.includes('Sure of 50?') && !got.text.includes('All in order?') && !/BANKED|DOUBLED|UNDER 50|NOT ALL IN ORDER|DOUBLE LOST/.test(got.text), `${who}: no lever and none of its words (one lever a day, on Sort)`);
 }
 
-/** Ruling 125: the lever asks the same thing on every step that has one, at the same size. */
-export async function leverAsks(b, who) {
+/** Ruling 125: the lever asks at the same size and place on every step that has one; the words
+ *  are the rules' leverAsk(step), worked out by the caller in Node (G-18 ruling 164). */
+export async function leverAsks(b, who, ask = { title: 'Sure of 50?', sub: 'Right is a score of 50 or more.' }) {
   const t = await b.eval(`({ titles: [...document.querySelectorAll('svg.stage text.t-title')].filter((t) => /title-/.test(t.getAttribute('class'))).map((t) => [t.textContent, /title-(\\w)/.exec(t.getAttribute('class'))[1], Number(t.getAttribute('x')), Number(t.getAttribute('y'))]), subs: [...document.querySelectorAll('svg.stage text.t-body.sub')].map((t) => t.textContent) })`);
-  expect(same(t.titles, [['Sure of 50?', 'm', 24, 88]]), `${who}: the lever's title to be "Sure of 50?" at m, at (24, 88), got ${JSON.stringify(t.titles)}`);
-  expect(same(t.subs, ['Right is a score of 50 or more.']), `${who}: the lever's sub line, got ${JSON.stringify(t.subs)}`);
+  expect(same(t.titles, [[ask.title, 'm', 24, 88]]), `${who}: the lever's title to be "${ask.title}" at m, at (24, 88), got ${JSON.stringify(t.titles)}`);
+  expect(same(t.subs, [ask.sub]), `${who}: the lever's sub line, got ${JSON.stringify(t.subs)}`);
   const words = await b.eval(`['bank', 'double'].map((c) => { const x = document.querySelector('[data-btn=' + c + '] text'); return [x.textContent, Number(x.getAttribute('x')), Number(x.getAttribute('y'))]; })`);
   expect(same(words, [['Bank', 103, 608], ['Double', 287, 608]]), `${who}: the shared lever at its own place, got ${JSON.stringify(words)}`);
 }

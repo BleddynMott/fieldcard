@@ -54,7 +54,7 @@
   let base = $state(0);
   let stored = $state(null as StepResult | null);
   let choice = $state(null as DareChoice | null);
-  let right = $state(false); // what the rules said: did you beat half the crowd?
+  let right = $state(false); // what the rules said: were all five in order? (ruling 164)
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   function ready() {
@@ -150,7 +150,7 @@
 {#if phase === 'dare'}
   <Stage label="Sort: double or bank">
     <g data-sort="dare">
-      <Ask tag="SORT" gel={GEL} onchoose={choose} />
+      <Ask step="sort" tag="SORT" gel={GEL} onchoose={choose} />
     </g>
   </Stage>
 {:else if phase === 'reveal' && mine && stored}
@@ -179,7 +179,7 @@
       <Heads rows={ROWS} rim="var(--pool-label)" seed={SEED} />
       <Cards row={ROWS[0]} up={cardsUp(perfect, ROWS[0][2])} seed={SEED} />
       <Shade y={590} />
-      <Paid paid={stored.hands} {base} {right} {choice} />
+      <Paid step="sort" paid={stored.hands} {base} {right} {choice} />
       <NextButton onclick={onnext} />
     </g>
   </Stage>

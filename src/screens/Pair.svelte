@@ -124,7 +124,7 @@
 
 <Stage {label}>
   {#if phase === 'lever'}
-    <Ask tag="PAIR" {gel} onchoose={choose} />
+    <Ask step="pair" tag="PAIR" {gel} onchoose={choose} />
   {:else}
     <Cutouts
       {looks}
@@ -157,7 +157,7 @@
       <Title lines={[found === null ? 'The twin.' : `${found} in 100 found it.`]} sub={told} />
       <Heads rows={[[560, 1.7, 13], [610, 2.2, 10], [676, 2.8, 8]]} rim="var(--pair-rim)" seed={191} />
       <Shade y={560} />
-      <Paid paid={stored.hands} {base} {right} {choice} hunch={stored.hunch} />
+      <Paid step="pair" paid={stored.hands} {base} {right} {choice} hunch={stored.hunch} />
       <NextButton onclick={onnext} />
     {:else}
       <Title lines={['Find the twin.']} sub="One shadow is lit. Tap its twin." />

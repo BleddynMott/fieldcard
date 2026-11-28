@@ -2,17 +2,20 @@
 
 <script lang="ts">
   // Double or bank as every step asks it (G-17 ruling 125): the shared lever at its own size and
-  // place, the step's tag, and one question with one line saying what "right" means. Count, Pair,
+  // place, the step's tag, and one question with one line saying what "right" means, from the
+  // rules' leverAsk (G-18 ruling 164: Sort's right is all in order). Count, Pair,
   // Sort and Hide and Seek all draw this and nothing else on their lever state, on whichever of
   // them config/screens.json puts on the lever (one a day since G-18: Count, then Sort, ruling 163).
   import Lever from '../stage/Lever.svelte';
   import Tag from '../stage/Tag.svelte';
   import Title from '../stage/Title.svelte';
   import type { DareChoice } from '../../lib/rules/dare';
+  import { leverAsk, type StepId } from '../../lib/rules/for-day';
 
-  let { tag, gel, onchoose }: { tag: string; gel: string; onchoose: (c: DareChoice) => void } = $props();
+  let { step, tag, gel, onchoose }: { step: StepId; tag: string; gel: string; onchoose: (c: DareChoice) => void } = $props();
+  const ask = $derived(leverAsk(step));
 </script>
 
 <Lever {gel} {onchoose} />
 <Tag label={tag} {gel} />
-<Title lines={['Sure of 50?']} sub="Right is a score of 50 or more." />
+<Title lines={[ask.title]} sub={ask.sub} />

@@ -192,7 +192,7 @@
 {:else if phase === 'dare'}
   <Stage label="Count: double or bank">
     <g data-count data-state={phase} data-value={mine.final} data-crowd={day.crowd}>
-      <Ask tag="COUNT" {gel} onchoose={choose} />
+      <Ask step="count" tag="COUNT" {gel} onchoose={choose} />
     </g>
   </Stage>
 {:else if outcome}
@@ -206,7 +206,7 @@
       <House counts={crowdHill} you={yourColumn >= 0 ? [yourColumn] : []} seed={181} />
       {#if truthColumn >= 0}<Beam x={CX[truthColumn]} y1={204} truth />{/if}
       <Shade y={560} />
-      <Paid paid={outcome.result.hands} base={outcome.base} right={outcome.right} choice={outcome.play.choice} hunch={outcome.result.hunch} />
+      <Paid step="count" paid={outcome.result.hands} base={outcome.base} right={outcome.right} choice={outcome.play.choice} hunch={outcome.result.hunch} />
       <NextButton onclick={next} />
     </g>
   </Stage>

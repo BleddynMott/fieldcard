@@ -8,12 +8,12 @@
   // one lever a day), so the number is its 0-to-100 score as it is, captioned as Repeat's is.
   import Score from '../stage/Score.svelte';
   import type { DareChoice } from '../../lib/rules/dare';
-  import { leverCaption, PLAIN_CAPTION } from '../../lib/rules/for-day';
+  import { leverCaption, PLAIN_CAPTION, type StepId } from '../../lib/rules/for-day';
 
-  let { paid, base, right, choice, hunch = 0 }: { paid: number; base: number; right: boolean; choice: DareChoice | null; hunch?: number } = $props();
+  let { step, paid, base, right, choice, hunch = 0 }: { step: StepId; paid: number; base: number; right: boolean; choice: DareChoice | null; hunch?: number } = $props();
 </script>
 
-<Score value={paid} lose={choice === 'double' && !right} caption={choice ? leverCaption(base, right, choice) : PLAIN_CAPTION} />
+<Score value={paid} lose={choice === 'double' && !right} caption={choice ? leverCaption(base, right, choice, step) : PLAIN_CAPTION} />
 {#if hunch !== 0}
   <text x="30" y="702" class="t-dots dots-xs cap hunch" data-hunch-line>KEEP OR SWITCH · HUNCH {hunch > 0 ? '+' : '−'}{Math.abs(hunch)}</text>
 {/if}

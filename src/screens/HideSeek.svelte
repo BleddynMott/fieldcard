@@ -168,7 +168,7 @@
 {#if phase === 'dare'}
   <Stage label={labels.dare}>
     <g data-state="dare" data-hidden={hidden} data-seek-x={seek.x} data-seek-y={seek.y}>
-      <Ask tag="HIDE AND SEEK" {gel} onchoose={choose} />
+      <Ask step="hideseek" tag="HIDE AND SEEK" {gel} onchoose={choose} />
     </g>
   </Stage>
 {:else}
@@ -265,7 +265,7 @@
         <Dots x={36 + String(outcome.hide).length * 13} y={564} text="IN 100 MISSED YOU" anchor="start" />
         <text x="28" y="590" class="t-dots dots-l num" data-seek={outcome.seek}>{outcome.seek}</text>
         <Dots x={36 + String(outcome.seek).length * 13} y={588} text="IN 100 YOU FOUND" anchor="start" />
-        <Paid paid={outcome.result.hunch} base={outcome.base} right={outcome.right} choice={thrown} />
+        <Paid step="hideseek" paid={outcome.result.hunch} base={outcome.base} right={outcome.right} choice={thrown} />
         <NextButton onclick={onnext} />
       {/if}
     </g>
