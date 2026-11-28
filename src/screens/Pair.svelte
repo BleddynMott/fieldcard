@@ -26,9 +26,11 @@
   import { meetHunch, pickDistance } from '../lib/rules/read';
   import { CX10 } from '../lib/stage';
   import { heldNext } from '../lib/press';
+  import Footlights from '../components/understood/Footlights.svelte';
+  import Opening from '../components/understood/Opening.svelte';
   import { tokenMs } from '../lib/tokens';
 
-  let { card, onstart, onresult, onnext }: { card: number; results: Partial<Record<StepId, StepResult>>; onstart: () => void; onresult: (r: StepResult) => void; onnext: () => void } = $props();
+  let { card, results, onstart, onresult, onnext }: { card: number; results: Partial<Record<StepId, StepResult>>; onstart: () => void; onresult: (r: StepResult) => void; onnext: () => void } = $props();
 
   const gel = 'var(--pair)';
   const board = $derived(pairPickCard(card));
@@ -151,7 +153,9 @@
     <Curtains w={38} y2={484} />
     <Apron y={478} />
     <ellipse cx="195" cy="504" rx="170" ry="24" opacity=".28" filter="url(#fc-blur14)" style:fill={gel} />
-    <Tag label="PAIR" {gel} />
+    <Footlights y={478} {results} at="pair" />
+    <!-- G-18 FL1: it opens on its sign; after that, the tag -->
+    {#if phase !== 'ready'}<Tag label="PAIR" {gel} />{/if}
     {#if phase === 'four'}
       <Title lines={fourTitle} />
       <House counts={holding} xs={CX10} rows={3} y0={568} dy={40} seed={191} />
@@ -168,9 +172,13 @@
       <Paid step="pair" paid={stored.hands} {base} {right} {choice} hunch={stored.hunch} />
       <NextButton onclick={held.next} />
     {:else}
-      <Title lines={['Find the twin.']} sub="One shadow is lit. Tap its twin." />
       <Heads rows={[[560, 1.7, 13], [610, 2.2, 10], [676, 2.8, 8]]} rim="var(--pair-rim)" seed={191} />
       <Shade y={590} />
+      {#if phase === 'ready'}
+        <Opening step="pair" line="One shadow is lit. Tap its twin." y={614} />
+      {:else}
+        <text x="195" y="614" class="t-body line cream mid" data-line>Tap the lit shadow's twin.</text>
+      {/if}
       {#if phase === 'ready'}
         <Button y={630} label="Ready" onclick={ready} id="ready" />
       {:else}

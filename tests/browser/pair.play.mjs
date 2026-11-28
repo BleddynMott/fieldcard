@@ -4,7 +4,7 @@
 // from the rules (loaded through Vite, no browser), and the stored result must equal them: the
 // screen asks and shows, it does not score.
 import { expect, launch } from './cdp.mjs';
-import { doubleTapStays, focusIsWhite, noLever, paidSays, readyInPlace, rulesServer } from './same.mjs';
+import { doubleTapStays, focusIsWhite, noLever, openingSays, paidSays, readyInPlace, rulesServer } from './same.mjs';
 
 const KEY = 'play-test-key';
 const vite = await rulesServer('pair');
@@ -59,6 +59,7 @@ try {
     expect((await out('state')) === 'ready', 'Pair to open on Ready, shapes not yet shown');
     expect((await b.eval('document.querySelectorAll("[data-btn^=shape-]").length')) === 0, 'no cut-outs before Ready');
     await readyInPlace(b, 'Pair', 'One shadow is lit. Tap its twin.');
+    await openingSays(b, 'Pair', 'PAIR', 6); // G-18 FL1
     await b.press('ready');
     await b.waitFor('document.querySelectorAll("[data-btn^=shape-]").length === 12', 4000, 'twelve cut-outs');
     expect((await b.eval('[...document.querySelectorAll("[data-btn^=shape-]")].findIndex((e) => e.hasAttribute("data-lit"))')) === board.lit, 'the lit shape to be the board\'s');
