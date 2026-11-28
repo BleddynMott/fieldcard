@@ -4,7 +4,7 @@
 // in Node, from the rules' own functions and the stored `play` record, and must be the same: the
 // screen did not compute the score. The rules are loaded through Vite (they are TypeScript).
 import { expect, launch } from './cdp.mjs';
-import { doubleTapStays, focusIsWhite, noLever, railOf, resultSays, rulesServer } from './same.mjs';
+import { doubleTapStays, focusIsWhite, noLever, openingSays, railOf, resultSays, rulesServer } from './same.mjs';
 
 const vite = await rulesServer('hideseek');
 const load = (p) => vite.ssrLoadModule(p);
@@ -44,6 +44,7 @@ async function play(b, card, kind) {
   expect((await b.eval('document.querySelectorAll("[data-btn^=spot-]").length')) === F.playground.length, 'twelve pieces to tap');
   expect(await b.eval(sealed), 'nothing of the crowd on Hide');
   expect(words(await b.eval(svgText), 'HIDE') <= 20, 'Hide to keep to 20 words');
+  await openingSays(b, 'Hide and Seek', 'HIDE', 5); // G-18 FL1
 
   if (kind === 'best') await focusIsWhite(b, 'Hide', `[data-btn=spot-${spot}]`, 'circle');
   // "Hide here" does nothing until a piece is picked

@@ -23,6 +23,7 @@
   import Flat from '../components/hideseek/Flat.svelte';
   import FollowSpot from '../components/hideseek/FollowSpot.svelte';
   import Footlights from '../components/understood/Footlights.svelte';
+  import Opening from '../components/understood/Opening.svelte';
   import Plate from '../components/understood/Plate.svelte';
   import Result from '../components/understood/Result.svelte';
   import { FLATS } from '../components/hideseek/flats';
@@ -274,14 +275,16 @@
       <Heads rows={[[606, 1.7, 13], [650, 2.2, 10], [704, 2.8, 8]]} rim="var(--flat-line)" seed={161} />
 
       {#if phase === 'hide'}
-        <Tag label="HIDE" {gel} />
-        <Title lines={['Hide.']} sub="Where will nobody look?" />
+        <!-- G-18 FL1: it opens on its sign, the rule by the thumb, footlights on the stage edge -->
+        <Footlights y={FRONT} {results} at="hideseek" />
         <Shade y={590} />
+        <Opening step="hideseek" line="Hide: tap where nobody will look." y={616} />
         <Button y={632} label="Hide here" onclick={lockHide} disabled={picked === null} id="hide-here" />
       {:else if phase === 'seek'}
         <Tag label="SEEK" {gel} />
-        <Title lines={['Seek.']} sub="Where did most people hide?" />
+        <Footlights y={FRONT} {results} at="hideseek" />
         <Shade y={590} />
+        <text x="195" y="616" class="t-body line cream mid" data-line>Seek: drag the spot to the crowd.</text>
         <Button y={632} label="Look here" onclick={lockSeek} disabled={!moved} id="look-here" />
       {:else if outcome}
         <Tag label="HIDE AND SEEK" {gel} />

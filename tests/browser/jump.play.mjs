@@ -5,7 +5,7 @@
 // edge is marked and the rule is by the thumb; the crowd comes with the result, which is in H2's
 // form (points, the dial at your place at Long jump, one line), with nine footlights.
 import { expect, launch } from './cdp.mjs';
-import { focusIsWhite, railOf, resultSays, rulesServer } from './same.mjs';
+import { focusIsWhite, openingSays, railOf, resultSays, rulesServer } from './same.mjs';
 
 const vite = await rulesServer('jump');
 const b = await launch();
@@ -19,7 +19,8 @@ async function open(card) {
   expect((await state()) === 'ready', 'the screen to wait for a tap');
   expect((await light()) === 100, 'the light to wait at the back of the stage');
   const words = await b.text();
-  expect(words.includes('Tap to start') && words.includes('LONG JUMP'), 'the first call to say Tap to start');
+  expect(words.includes('Tap to start'), 'the first call to say Tap to start');
+  await openingSays(b, 'Long jump', 'JUMP', 4); // G-18 FL1
   await b.sleep(400);
   expect((await state()) === 'ready' && (await light()) === 100, 'the light not to start on its own');
   // nothing of the day shows before the tap: the crowd's take-off cards come with the light (ruling 130)

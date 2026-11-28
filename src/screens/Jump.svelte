@@ -14,6 +14,8 @@
   import Curtains from '../components/stage/Curtains.svelte';
   import Footlights from '../components/understood/Footlights.svelte';
   import Plate from '../components/understood/Plate.svelte';
+  import StepSign from '../components/understood/StepSign.svelte';
+  import { SHORT, signSub } from '../lib/rules/for-scorecard';
   import Result from '../components/understood/Result.svelte';
   import Heads from '../components/stage/Heads.svelte';
   import NextButton from '../components/stage/NextButton.svelte';
@@ -236,7 +238,8 @@
     {/if}
     <Heads rows={[[612, 1.7, 13], [652, 2.2, 10], [700, 2.8, 8]]} rim={gel} seed={151} />
 
-    <Tag label="LONG JUMP" {gel} />
+    <!-- G-18 FL1: it opens on its sign; once the light runs, the tag -->
+    {#if phase === 'ready'}<StepSign y={34} h={98} name={SHORT.jump} sub={signSub('jump')} />{:else}<Tag label="LONG JUMP" {gel} />{/if}
     {#if phase === 'reveal'}
       <Title lines={[title]} {sub} />
       {#if crowdMark}<g data-mark="crowd"><Plate x={crowdMark.x} y={crowdMark.y} text="EVERYONE ELSE" paint="var(--crowd)" lead={crowdMark.lead} /></g>{/if}
