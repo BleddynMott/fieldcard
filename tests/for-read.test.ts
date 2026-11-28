@@ -13,6 +13,7 @@ import {
   binOf,
   clampSlide,
   drawField,
+  drawnCards,
   drawnHeights,
   emptyLine,
   paintLine,
@@ -268,5 +269,13 @@ describe('the day’s read, over 60 cards', () => {
   });
   it('cards 43, 44 and 45 are Draw, Select and Adjust (the play test uses them)', () => {
     expect([43, 44, 45, 46].map((c) => readSetup(c)!.form)).toEqual(['draw', 'select', 'adjust', 'draw']);
+  });
+});
+
+describe('D2: the faint cards under your line (G-18)', () => {
+  it('one per row the line reaches, by hand, never past the house', () => {
+    expect(drawnCards([0, 0.5, 1, 0.06, 0.95], 9)).toEqual([0, 5, 9, 1, 9]); // 4.5 rounds up, 0.54 to 1, 8.55 to 9
+    expect(drawnCards([1.4, -0.2], 9)).toEqual([9, 0]);
+    expect(drawnCards(null, 9)).toBeNull();
   });
 });

@@ -3,8 +3,10 @@
   // you draw where the cards will be: the further down the house your line runs, the more people
   // there. On the reveal the cards go up (the truth), everyone's average drawing is the faint
   // teal line, and yours is dashed. The score is the signed drawResult (lib/rules/for-read.ts).
+  // While you draw, faint cards rise in the seats your line covers (G-18 D2): deeper, more people.
   import BulbBar from '../stage/BulbBar.svelte';
   import Button from '../stage/Button.svelte';
+  import Card from '../stage/Card.svelte';
   import House from '../stage/House.svelte';
   import NextButton from '../stage/NextButton.svelte';
   import Score from '../stage/Score.svelte';
@@ -16,7 +18,7 @@
   import Mark from './Mark.svelte';
   import { areaPath, binXs, frameOf, heightY, linePath, toRule } from './geometry';
   import { factLines } from './words';
-  import { drawnHeights, emptyLine, binOf, paintLine, pileCards, pileHeights, scoreDraw, strokeOf, type DrawScore, type Line, type ReadSetup } from '../../lib/rules/for-read';
+  import { drawnCards, drawnHeights, emptyLine, binOf, paintLine, pileCards, pileHeights, scoreDraw, strokeOf, type DrawScore, type Line, type ReadSetup } from '../../lib/rules/for-read';
   import type { StrokePoint } from '../../lib/rules/read';
 
   let { card, setup, onstart, onfinish, onnext }: { card: number; setup: ReadSetup; onstart: () => void; onfinish: (points: number, play: unknown) => number; onnext: () => void } = $props();
@@ -39,6 +41,7 @@
 
   const stroke = $derived(strokeOf(line));
   const drawn = $derived(drawnHeights(stroke, bins));
+  const faint = $derived(drawnCards(drawn, rows));
   const cards = $derived(res ? pileCards(setup.pile, rows) : setup.pile.map(() => 0));
   // on the reveal every line is on the cards' own scale: a share as rows (ruling 95)
   const scaled = (shares: number[]) => pileHeights(shares, rows, top).map((h) => heightY(frame, h / rows));
@@ -118,6 +121,16 @@
     </Mark>
     <NextButton onclick={onnext} />
   {:else}
+    {#if faint}
+      <!-- D2: a faint card in each seat the line covers, as House stands its cards -->
+      <g opacity=".5" data-faint={faint.join(' ')}>
+        {#each faint as n, c (c)}
+          {#each Array.from({ length: n }, (_, i) => i) as i (i)}
+            <Card x={xs[c] + 0.3} y={y0 + i * dy - 29.1} w={11.4} h={13.5} />
+          {/each}
+        {/each}
+      </g>
+    {/if}
     {#if mineYs}
       <path d={areaPath(xs, mineYs, frame.top)} opacity=".13" filter="url(#fc-blur3)" style="fill:var(--you)" />
       <path d={linePath(xs, mineYs)} fill="none" stroke-width="10" opacity=".5" filter="url(#fc-blur6)" style="stroke:var(--you)" />

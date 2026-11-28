@@ -12,6 +12,7 @@ try {
   const R = await vite.ssrLoadModule('/src/lib/rules/read.ts');
   const F = await vite.ssrLoadModule('/src/lib/rules/fields.ts');
   const D = await vite.ssrLoadModule('/src/lib/rules/for-day.ts');
+  const FR = await vite.ssrLoadModule('/src/lib/rules/for-read.ts');
   // the read is about Repeat's crowd: how many lamps in a row each got (his ruling, G-17; lamps since G-18 ruling 162)
   const realOf = (card) => D.readPile(card);
   const BINS = D.readBins();
@@ -66,8 +67,14 @@ try {
     await b.drag(pts);
     expect((await disabled()) === 'false', 'Done to come on again once the line is redrawn');
     expect(await b.eval('!!document.querySelector("[data-line=you]")'), 'your line to be drawn');
+    // D2 (G-18): faint cards under the line, one per row it reaches in each column
+    const faint = await b.eval('(() => { const g = document.querySelector("[data-faint]"); return g ? { said: g.dataset.faint, cards: g.querySelectorAll("rect").length / 2 } : null; })()');
+    expect(faint && faint.cards > 0, 'faint cards to rise under the line while drawing, got ' + JSON.stringify(faint));
     await b.press('done');
     const { points, play } = await stored();
+    const wantFaint = FR.drawnCards(FR.drawnHeights(play.stroke, BINS), 9);
+    expect(faint.said === wantFaint.join(' ') && faint.cards === wantFaint.reduce((a, n) => a + n, 0), `the faint cards to be drawnCards of the stored stroke (${wantFaint.join(' ')}), got ${JSON.stringify(faint)}`);
+    expect(!(await b.eval('!!document.querySelector("[data-faint]")')), 'the faint cards to go on the reveal, where the real ones rise');
     expect(play.form === 'draw' && Array.isArray(play.stroke) && play.stroke.length >= 8, 'the stroke to be stored, a point a column, got ' + JSON.stringify(play).slice(0, 120));
     const deepest = play.stroke.reduce((a, p) => (p.y > a.y ? p : a));
     const want = card === 43 ? 4 : 5; // the columns under x = 190 and x = 200 (ten columns, 36 apart, from 33)

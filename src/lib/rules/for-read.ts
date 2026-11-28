@@ -116,6 +116,13 @@ export function drawnHeights(stroke: StrokePoint[], bins = rules().draw.bins): n
   return pileHeights(shares, top);
 }
 
+/** D2 (G-18): the faint cards under your line while you draw, one per row it reaches in that
+ *  column. drawn is drawnHeights' 0 to 1 per column (how far down the house the line runs). Not a
+ *  score: it only shows the line in people. */
+export function drawnCards(drawn: number[] | null, rows: number): number[] | null {
+  return drawn ? drawn.map((h) => Math.min(rows, Math.max(0, Math.round(h * rows)))) : null;
+}
+
 /** Everyone's drawings, exactly as fieldDay scores the field's Draw. */
 export const drawField = (card: number): number[][] => readDrawings(card);
 
