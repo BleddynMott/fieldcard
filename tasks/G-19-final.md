@@ -3,7 +3,7 @@
 ## Restart point (update after every step)
 
 - **Done:** his words recorded and read (below). Branch `g19-final`, made from `g18-flow` (FL3 is his pick, so `g18-flow` is the base now). Parts A to D committed; reviewed once, fixes committed; part E drawn and committed (`design/directions/stroop-g19.html`).
-- **Next:** his pick on the Stroop page (E1/E2/E3, P1/P2, G1/G2/G3) and his rulings on what the review left; nothing is built for E.
+- **Next:** his picks are recorded below (INK in Sort's place, P1, the read asks about INK rotating G1-G2-G3). Waiting on two answers before building: does the read at game 8 become INK's guess, and where does the lever go now Sort is gone. `g19-final` is served on the home network at http://192.168.1.78:5173/.
 - **Rulings:** from 170, at the bottom.
 
 Size: project, and why: it changes two scores (Count's Hunch when the crowd agrees, Sort's lost double), three numbers in `config/games.json` (Repeat's rounds, on his word), the graph read's columns, adds sound and vibration to every screen, and draws a new game. The interview is his words below; my readings are marked as mine, for him to correct.
@@ -13,6 +13,12 @@ Size: project, and why: it changes two scores (Count's Hunch when the crowd agre
 > Yeah the three acts works for me. I want to try the g18-flow actually. Banking short pays 0, the key is double means more risk more reeward as you could get negative points. Make it actually worth itwith the number of negative points to be interesting. I take your rcommendations, but wnat you to add the clicks and stuff now and try everythign to get clsoer to the final app properly. The crowd count one didn't ask me today what the crowd said, which i would hav eliked the option of keep or switch is good. Also the read for sliding crowd in place for lamp in a row. 1) Doesn't make sense as can only get 3, 6, 9 now. So unless we change to 5,6,7,8 like that, or do 4,6,8,10. Because even the distribution doesn'ty make any sense. But also don't want it being too boring by just doing loads of rounds of the thing. We could add a stroop effect game and guess people's reaction times/changes due to colour thing
 
 > if you are going to do a lot of coding to make the final thing, we will do in new chat so give me prompt to paste
+
+## His words on the Stroop page, 28 Nov (as written)
+
+> I like it rotating between the G options, starting with the G1 for the fist day. It can replace the sort game. I think it replaces the the read on the repeat game. And do P1. how can I play g19 final
+
+My reading, asked back before building: INK takes Sort's place (act III, game 7), played as P1; the graph read at game 8 stops reading Repeat and asks about INK instead, rotating G1, G2, G3 by day, G1 on card 1. Nine games and three acts stay. Open: the one lever is on Sort, so it needs a new home.
 
 ## What that settles (my reading, for him to correct)
 
