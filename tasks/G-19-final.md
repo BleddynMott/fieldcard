@@ -1,0 +1,68 @@
+# G-19 Towards the final card: keep or switch every day, a double worth the risk, Repeat in 4-6-8-10, clicks, and a Stroop game drawn
+
+## Restart point (update after every step)
+
+- **Done:** his words recorded and read (below). Nothing built. Branch to work on: `g19-final`, made from `g18-flow` (FL3 is his pick, so `g18-flow` is the base now).
+- **Next:** part A.
+- **Rulings:** from 170, at the bottom.
+
+Size: project, and why: it changes two scores (Count's Hunch when the crowd agrees, Sort's lost double), three numbers in `config/games.json` (Repeat's rounds, on his word), the graph read's columns, adds sound and vibration to every screen, and draws a new game. The interview is his words below; my readings are marked as mine, for him to correct.
+
+## His words, 28 Nov (as written)
+
+> Yeah the three acts works for me. I want to try the g18-flow actually. Banking short pays 0, the key is double means more risk more reeward as you could get negative points. Make it actually worth itwith the number of negative points to be interesting. I take your rcommendations, but wnat you to add the clicks and stuff now and try everythign to get clsoer to the final app properly. The crowd count one didn't ask me today what the crowd said, which i would hav eliked the option of keep or switch is good. Also the read for sliding crowd in place for lamp in a row. 1) Doesn't make sense as can only get 3, 6, 9 now. So unless we change to 5,6,7,8 like that, or do 4,6,8,10. Because even the distribution doesn'ty make any sense. But also don't want it being too boring by just doing loads of rounds of the thing. We could add a stroop effect game and guess people's reaction times/changes due to colour thing
+
+> if you are going to do a lot of coding to make the final thing, we will do in new chat so give me prompt to paste
+
+## What that settles (my reading, for him to correct)
+
+- **FL3 stays** (three acts, two intervals). `g18-flow` is the base; `g02-card` is history.
+- **His other answers to my last list:** a bank of anything short of all five in order keeps paying 0 (he declined my "bank pays its score"); "rank the whole day" not taken (ruling 165 stands); "real cards on the offer" not taken (167 stands); clicks: build them now, card-wide, not as a three-screen trial.
+
+## Spec
+
+**Part A. Count always meets the crowd.** Today Count skips keep-or-switch whenever the crowd's answer (the hill's peak, `countDay().crowd`) is the number you locked (`countFinal`'s `agreed`), so he never saw what the crowd said. My reading (ruling 170): keep or switch is shown every day. When the crowd's peak is your number, the screen says "The crowd says N too." and the other choice is the crowd's next most-said answer ("Switch to M"), so it is still a real choice. Hunch is `meetHunch` against whichever answer was offered, as now. When there is no crowd at all (an empty field) nothing changes. Tests by hand on a card where the peak agrees, and over 60 cards: every play meets the crowd; the stored result is the rules'.
+
+**Part B. The double is worth the risk** (his: "more risk more reward ... make it actually worth it with the number of negative points to be interesting"; a wrong bank still pays 0). Today a wrong double pays minus *your* base, and an out-of-order sort has a low base, so a wrong double costs little (card 47: −21) and doubling nearly always beats banking. My reading (ruling 171): **you stake what a perfect order pays today.** Call it P (Sort's score for all five in order on that card). Bank: P if all in order, 0 if not. Double: 2P if all in order, **−P** if not. So doubling is an even bet: worth it exactly when you are more than half sure. The lever shows the four numbers before you choose ("Bank 90 or 0 · Double 180 or −90"), worked out from the card, which gives nothing away about your own order. The signed `doubleOrBank` and `config/games.json`'s `double` multipliers are not changed: the stake is a setting in `config/screens.json` (`dares`) applied in `for-day.ts` `dared`, for Sort's "perfect" kind only. The Log gives P by weekday and, for the play test's cards, old and new pay. The simulated field still banks (unchanged).
+
+**Part C. Repeat is rounds of 4, 6, 8 and 10** (his offer: "5,6,7,8 ... or 4,6,8,10"; "don't want it being too boring by just doing loads of rounds"). My reading (ruling 172): 4, 6, 8, 10, because 5-6-7-8 is the +1 a round he called boring, and four rounds is one more than now, not "loads". **This changes three numbers in `config/games.json` on his word:** Repeat's `startLength` 3 → 4, `maxLength` 9 → 10, `lengthStep` 3 → 2. Three bank-or-go-on offers a day instead of two (so a day offers four dares; check `dares.minChances` and the personality tallies still agree). The 3 by 3 grid stays (the sequence never repeats a square twice running, so 10 is fine). Wherever "nine lamps" or nine bulbs is drawn for Repeat's rounds, check it fits ten. The Log gives the simulated crowd's clear-4/6/8/10 by weekday.
+
+**Part C2. The read on Repeat makes sense** (his: "can only get 3, 6, 9 ... even the distribution doesn't make any sense"). My reading (ruling 173): the graph read stops counting lamps in a row and counts **the longest round each person cleared**: five columns, NONE, 4, 6, 8, 10, the same numbers the player has just played. This is the interim read until the Stroop game (part E) takes the read's place, if he picks that. Known cost, already in ruling 162: Repeat's bank screens tell you some of these shares before the read asks. Draw, Select and Adjust all work on five columns; Adjust's slide range shrinks to fit.
+
+**Part D. Clicks and vibration, card-wide** (his: "add the clicks and stuff now"). As the G-18 Log's clicks entry plans it: one module, `src/lib/click.ts`, Web Audio only (no sound files, no dependency): a lamp's click, a lever and curtain thud, a flap tick, a result's rising pair. `navigator.vibrate` beside each where the phone has it. Every sound fires on the touch itself, never at an animation's end. A mute lamp on Home, remembered on the device; sound starts on (my default, his to change). Every game's main gesture clicks (Stop's tap, Count's rail and lock, Repeat's lamps, Long jump's tap, Hide and Seek's pick and spot, Pair's pick, Sort's drag and drop, the read's draw, slide and pick, Find's needle), and the lever, the curtains, the signs and every result. Durations and levels live in `design/tokens.css`. Tests with a stand-in audio context: the right sound by name, silent when muted, no throw where audio or vibration is missing. How it sounds is his ear on his phone. Known limit: an iPhone has no web vibration, so on his phone it will be sound only.
+
+**Part E. A Stroop game, drawn, not built** (his: "We could add a stroop effect game and guess people's reaction times/changes due to colour thing"). One page, `design/directions/stroop-g19.html`, options with ids side by side, by screen, in the studio look. What it must answer:
+1. **Where it sits.** At least: (E1) it takes the graph read's place in act III, game 8: you play it, then guess the crowd before your own result (as the read memory says, a read straight after your own play); (E2) a tenth game, which breaks three acts of three; (E3) it replaces another game. My leaning: E1, which keeps nine games, three acts, and moves the read off Repeat.
+2. **The play.** A colour word in a clashing or matching ink; tap the ink's colour from the event colours' lamps; about a dozen words, under 20 seconds; your score is speed and accuracy against the simulated crowd.
+3. **The guess.** One gut question that passes the read filters (doable, grounds, seconds, one question per reveal): for example "How much slower was everyone when the colour clashed?" on a dial, or the crowd's reaction times as a graph read.
+4. **The crowd.** Simulated, said on every reveal; the page says what numbers it would draw on (a typical phone Stroop slow-down) and that they are made up until there are real players.
+
+Then stop for his pick.
+
+**Throughout.** Scoring from `src/lib/rules/` only; every reveal says SIMULATED CROWD; every colour, typeface, size, line, duration and sound level is a token.
+
+## Named checks, fixed before work
+
+1. A: `tests/count.test.ts` (the agreeing card by hand; 60 cards); `tests/browser/count.play.mjs` meets the crowd on a card where it agrees and on one where it does not, and recomputes the stored result.
+2. B: `tests/day.test.ts` (`dared` for Sort by hand: right bank, right double, wrong bank 0, wrong double −P; other kinds unchanged); `tests/browser/sort.play.mjs` reads the four numbers on the lever and recomputes what was paid; `card.play.mjs` still passes.
+3. C and C2: `tests/repeat.test.ts` (`roundLengths()` is `[4, 6, 8, 10]`; every simulated run is 0, 4, 6, 8 or 10); `tests/for-read.test.ts` (the five columns by hand from the crowd); `repeat.play.mjs` plays all four rounds; `read.play.mjs` on all three forms. The pinned fingerprint moves on purpose; say from what to what.
+4. D: `tests/click.test.ts` as above; each play test still passes with sound on.
+5. E: the page rendered in headless Chrome and read; the Log says what I saw.
+6. After A to D: `bash scripts/ci-checks.sh` → `ci-checks: all passed`; `bash scripts/design-check.sh` → `design-check: pass`; `bash scripts/play-checks.sh` → `play-checks: 13 passed`. Each changed screen looked at, 390 by 720. One fresh-context review, graded against this file and his words, told to report everything, CI first. Taken and left in the Log.
+
+Signed:
+Merge:
+User can now:
+
+## Log
+
+- 28 Nov. His words recorded on `g18-flow`; nothing built. The preview server on the home network serves `g18-flow`.
+
+## Rulings
+
+Mine, under K03. Numbering runs on from G-18 (160 to 169).
+
+170. **Keep or switch every day; when the crowd agrees, the switch is to its next most-said answer.** His word: he wanted to be asked. To overrule: "show the crowd but no switch" (one button, Keep).
+171. **A wrong double costs what a perfect order pays today (−P), not minus your own base.** So the double is an even bet, and the loss is big enough to matter. To overrule: "double pays 3x" (a bigger reward, same −P) or "keep the signed loss".
+172. **Repeat is 4, 6, 8, 10.** To overrule: "rounds 5 6 7 8".
+173. **The read on Repeat counts the longest round cleared (NONE, 4, 6, 8, 10) until the Stroop decision.** To overrule: "read on lamps in a row".
