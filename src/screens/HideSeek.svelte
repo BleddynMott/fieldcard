@@ -8,6 +8,7 @@
   // line; nine small footlights stand on the stage's edge.
   // Every score comes from src/lib/rules/ (for-hideseek.ts hideSeekOutcome); the screen only
   // says which piece and where the spot was put.
+  import { click } from '../lib/click';
   import Apron from '../components/stage/Apron.svelte';
   import Boards from '../components/stage/Boards.svelte';
   import Button from '../components/stage/Button.svelte';
@@ -105,13 +106,18 @@
         best = p.id;
       }
     }
-    if (best !== null) picked = best;
+    if (best !== null) pickPiece(best);
+  }
+  /** A hiding place picked: it clicks on the tap itself (G-19 part D). */
+  function pickPiece(id: number) {
+    click('lamp');
+    picked = id;
   }
   function pickKey(id: number) {
     return (e: KeyboardEvent) => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
-        picked = id;
+        pickPiece(id);
       }
     };
   }
@@ -129,6 +135,7 @@
   }
   function down(e: PointerEvent) {
     if (phase !== 'seek') return;
+    click('lamp'); // the spot lands where the finger does (G-19 part D)
     dragging = true;
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
     put(e);
@@ -243,7 +250,7 @@
         <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
         <rect x="0" y="150" width="390" height={FRONT - 150} fill="transparent" class="hit" data-floor onclick={tapHide} />
         {#each pieces as p (p.id)}
-          <g class="spot" role="button" tabindex="0" aria-label="Hide behind the {p.kind}" aria-pressed={picked === p.id} data-btn="spot-{p.id}" data-kind={p.kind} pointer-events="none" onclick={() => (picked = p.id)} onkeydown={pickKey(p.id)}>
+          <g class="spot" role="button" tabindex="0" aria-label="Hide behind the {p.kind}" aria-pressed={picked === p.id} data-btn="spot-{p.id}" data-kind={p.kind} pointer-events="none" onclick={() => pickPiece(p.id)} onkeydown={pickKey(p.id)}>
             <circle cx={p.x} cy={p.midY} r="14" fill="transparent" />
           </g>
         {/each}

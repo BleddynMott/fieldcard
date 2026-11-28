@@ -5,6 +5,7 @@
   // are the signed game (lib/events/repeat.ts, config/games.json); every number shown is from
   // lib/rules/for-repeat.ts, on repeatScore. Rulings 40 to 49 in tasks/G-09-repeat.md.
   // G-18 FL1: it opens on its sign with its rule by the thumb; nine footlights on its stage.
+  import { click } from '../lib/click';
   import Apron from '../components/stage/Apron.svelte';
   import Bulb from '../components/stage/Bulb.svelte';
   import Button from '../components/stage/Button.svelte';
@@ -118,15 +119,23 @@
     }, p.pauseBeforeMs + n * each);
   }
 
-  function finish(outcome: RepeatOutcome) {
-    const e = repeatEnd(card, cleared, outcome);
+  /** The result is decided and stored on the press that decides it (its sound with it: G-19
+   *  part D); the end shows after the pause, so the last lamps stay lit. */
+  function settle(outcome: RepeatOutcome, done = cleared) {
+    const e = repeatEnd(card, done, outcome);
     const r = stepResult('repeat', e.points, { dares: { ...dares }, play: { cleared: e.cleared, clearedLen: e.clearedLen, outcome: e.outcome, timeMs: Math.round(inputMs) } });
     onresult(r);
     stored = r;
     end = e;
+  }
+  function show() {
     pressed = -1;
     endAt = performance.now();
     phase = 'end';
+  }
+  function finish(outcome: RepeatOutcome) {
+    settle(outcome);
+    show();
   }
 
   /** Next, but not from the second tap of a double tap on Bank, which lands where Next is drawn. */
@@ -136,6 +145,7 @@
 
   function tap(cell: number) {
     if (phase !== 'turn') return;
+    click('lamp'); // the lamp clicks on the press itself (G-19 part D)
     pressed = cell;
     pressedAt = performance.now();
     pressNo += 1;
@@ -143,7 +153,8 @@
       inputMs += performance.now() - turnAt;
       phase = 'pause';
       said = 'Missed';
-      later(() => finish('failed'), tokenMs('--dur-step'));
+      settle('failed');
+      later(show, tokenMs('--dur-step'));
       return;
     }
     tapped += 1;
@@ -153,9 +164,10 @@
     phase = 'pause';
     if (dared) dares.cameOff += 1;
     dared = false;
+    if (cleared + 1 >= lengths.length) settle('finished', cleared + 1); // the last round: decided now
     later(() => {
       cleared += 1;
-      if (cleared >= lengths.length) return finish('finished');
+      if (cleared >= lengths.length) return show();
       dares.offered += 1;
       pressed = -1;
       said = 'Bank or go on?';

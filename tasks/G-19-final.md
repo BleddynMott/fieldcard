@@ -2,8 +2,8 @@
 
 ## Restart point (update after every step)
 
-- **Done:** his words recorded and read (below). Branch `g19-final`, made from `g18-flow` (FL3 is his pick, so `g18-flow` is the base now). Parts A, B and C (with C2) committed.
-- **Next:** part D (clicks and vibration, mute lamp on Home).
+- **Done:** his words recorded and read (below). Branch `g19-final`, made from `g18-flow` (FL3 is his pick, so `g18-flow` is the base now). Parts A, B, C (with C2) and D committed.
+- **Next:** the fresh-context review of A to D, then part E (the Stroop page), then stop for his pick.
 - **Rulings:** from 170, at the bottom.
 
 Size: project, and why: it changes two scores (Count's Hunch when the crowd agrees, Sort's lost double), three numbers in `config/games.json` (Repeat's rounds, on his word), the graph read's columns, adds sound and vibration to every screen, and draws a new game. The interview is his words below; my readings are marked as mine, for him to correct.
@@ -90,6 +90,14 @@ User can now:
   - Tests: `repeat.test.ts` (`roundLengths()` is `[4, 6, 8, 10]`; offers after 1, 2 and 3; every simulated run 0, 4, 6, 8 or 10; fewer clear each longer round); `for-read.test.ts` (the axis; the five columns by hand from the crowd's longest runs over 60 cards; the fact line; agrees with Repeat's "in ten"; five-column geometry; Adjust on 2); `day.test.ts` (four chances); `rules.test.ts` (fingerprint); `repeat.play.mjs` plays all four rounds on card 45 and pays 10's top score; `read.play.mjs` on all three forms (axis words, fact line counted from the crowd, the Draw stroke a point a column, Adjust's range 2).
   - Looked at, 390 by 720: Repeat's bank after rounds 1 and 3, round 4's turn; Draw while drawing and revealed (card 43), Select (44), Adjust revealed (45). All draw whole; "OF 100 · BY ROUNDS OUT · SIMULATED CROWD" is the widest caption and ends inside the screen.
   - Checks: `ci-checks: all passed` · `design-check: pass` · `play-checks: 13 passed`.
+
+- 28 Nov. **Part D, clicks and vibration, card-wide.** One module, `src/lib/click.ts`, Web Audio only (no sound files, no dependency). Five sounds by name: **press** (a button sinks: a short bright noise click), **lamp** (a lamp clicks on: a noise burst through a band filter), **thud** (the lever, a curtain, a sign on its chains: a low note falling by half), **tick** (a flap turns, a slide or line steps a column: a soft high tick), **result** (a rising pair of notes). `navigator.vibrate` beside each. Every level, length, pitch and buzz is a token (`--snd-*`, `--buzz-*` in `design/tokens.css`, under G-19). Nothing can throw into a screen: no audio, no vibration (an iPhone), a locked store are all silent.
+  - **Where each sounds, on the touch itself:** every button (`Button`, so Ready, Lock in, Keep, Switch, Bank, Go on, Done, Next, Play, Go on to act II...) **press**; Stop's start **press**, its stop **lamp**; Count's rail **tick** for each number the flap turns, Lock in **press**; Repeat's lamps **lamp**; Long jump's start **press**, take-off **lamp**; Hide and Seek's pick and spot **lamp**; Pair's pick **lamp**; Sort's pick-up **tick**, drop **lamp**, arrow key **tick**; the read's draw **tick** per column, slide **tick** per column, pick **lamp**; Find's needle **tick** per number (its flap); the lever **thud**; each game's sign dropping in **thud** (it shows on the Play, Next or Go on that brought it), so the interval's curtain too; the scorecard's curtain **thud**; **every result** the rising pair, played by `App` as the result is stored. **Repeat now stores its result on the press that decides it** (a wrong lamp, or the last lamp of round 4), not after the pause, so its result sound is on the touch; the end still shows after the pause. One exception: a Long jump nobody taps ends when the light runs out, so its result sounds then (there is no touch).
+  - **The mute lamp on Home** (`SoundLamp`, on the left curtain under the pelmet): lit with SOUND while on, dark with MUTED; a tap switches it; kept on the device (`localStorage` `fieldcard-sound`); **sound starts on**. Looked at, 390 by 720, on and muted: clear of the sign and the curtain's edge.
+  - Tests: `tests/click.test.ts` (11, a stand-in audio context: each sound by name makes its own nodes at its token's pitch and level, now, and buzzes its token's length; silent and buzz-free when muted; the choice kept and read back; no throw with no audio, a throwing one, no vibration, a throwing one, no store, a throwing one, or no window); `home.play.mjs` (the lamp on, muted, kept over a reload, silent while muted, back on; Play heard as a press and Stop's sign as a thud); `card.play.mjs` (two whole cards with sound on, over 50 sounds heard). Every play test runs with sound on (the default).
+  - How it sounds is his ear on his phone: not checked here. On an iPhone it is sound only (no web vibration), and the iPhone's silent switch mutes web audio.
+  - Not done: DESIGN.md has no row for the sounds or the mute lamp (it is at its 60-line limit).
+  - Checks: `ci-checks: all passed` (382 unit tests) · `design-check: pass` · `play-checks: 13 passed`.
 
 ## Rulings
 

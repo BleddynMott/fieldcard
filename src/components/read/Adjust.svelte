@@ -4,6 +4,7 @@
   // picture: the cards settle where they truly were, and where you left them is your dashed
   // line, marked SAID. The score is the signed adjustScore. The shifted crowd is the day's puzzle,
   // so the step counts as started when it is shown.
+  import { click } from '../../lib/click';
   import { onMount } from 'svelte';
   import Bulb from '../stage/Bulb.svelte';
   import BulbBar from '../stage/BulbBar.svelte';
@@ -59,7 +60,9 @@
 
   function set(n: number) {
     if (done) return;
-    slide = clampSlide(n);
+    const to = clampSlide(n);
+    if (to !== slide) click('tick'); // a tick for each column the crowd slides (G-19 part D)
+    slide = to;
   }
   function stageX(e: PointerEvent): number {
     const svg = (e.currentTarget as SVGGraphicsElement).ownerSVGElement!;

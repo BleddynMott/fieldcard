@@ -4,6 +4,7 @@
   // The two crowds are the day's puzzle, so the step counts as started when they are shown.
   // The reveal is on the same picture: a white frame on the real crowd, the made-up one in the
   // dark, your light still on the one you picked. The score is the signed selectScore.
+  import { click } from '../../lib/click';
   import { onMount } from 'svelte';
   import Bulb from '../stage/Bulb.svelte';
   import BulbBar from '../stage/BulbBar.svelte';
@@ -48,6 +49,7 @@
 
   function pick(t: Tier) {
     if (done) return;
+    click('lamp'); // the pick, on the tap itself (G-19 part D)
     picked = t;
   }
   function lock() {

@@ -7,6 +7,7 @@
   // you are in the card. From card 2 on, the free look at yesterday is asked second, by its
   // buttons, after the first tap. The clock is the signed Stop's (markerAt); every number shown
   // comes from lib/rules.
+  import { click as sound } from '../lib/click';
   import Beam from '../components/stage/Beam.svelte';
   import BulbBar from '../components/stage/BulbBar.svelte';
   import Call from '../components/stage/Call.svelte';
@@ -133,12 +134,14 @@
         // a keyboard, or a click with no finger behind it (a screen reader's, which Chrome sends as
         // a PointerEvent of type click): its focus goes on to the offer
         byKey = e instanceof KeyboardEvent || e.type === 'click';
+        sound('press');
         return void (phase = 'offer');
       }
     }
     // the second tap of a double tap on Play blind or Peek lands on the play: it does not start go 1
     if (phase === 'ready' && performance.now() - answeredAt < tokenMs('--dur-step')) return;
     if (phase === 'intro' || phase === 'ready') {
+      sound('press');
       begin();
       run();
       guardUntil = started + tokenMs('--dur-slide');
@@ -149,6 +152,7 @@
     const now = performance.now();
     const at = e.timeStamp > started && e.timeStamp <= now ? e.timeStamp : now;
     if (at < guardUntil) return;
+    sound('lamp'); // the light stops on the tap itself (G-19 part D)
     cancelAnimationFrame(frame);
     const m = markerAt(at - started, goes[go]);
     pos = round(m.pos, 4);

@@ -5,6 +5,7 @@
   // yours or switch; then, on a day Pair offers it, double or bank; then the twin is ringed on
   // the same screen.
   // Every number here comes from src/lib/rules/: this file only asks and shows.
+  import { click } from '../lib/click';
   import Cutouts from '../components/pair/Scrim.svelte';
   import { playerKey } from '../components/pair/key';
   import Ask from '../components/lever/Ask.svelte';
@@ -69,7 +70,10 @@
   }
 
   function tap(i: number) {
-    if (phase === 'play' && i !== board.lit) pick = i;
+    if (phase === 'play' && i !== board.lit) {
+      click('lamp'); // the pick, on the tap itself (G-19 part D)
+      pick = i;
+    }
   }
 
   function lock() {

@@ -14,6 +14,7 @@
   import Heads from './Heads.svelte';
   import Knob from './Knob.svelte';
   import Shade from './Shade.svelte';
+  import { click } from '../../lib/click';
   import type { DareChoice } from '../../lib/rules/dare';
   import type { leverOdds } from '../../lib/rules/for-day';
 
@@ -39,6 +40,7 @@
   function choose(c: DareChoice) {
     if (chosen) return;
     chosen = c;
+    click('thud'); // the lever lands: on the throw itself (G-19 part D)
     angle = c === 'bank' ? -90 : 90;
     onchoose(c);
   }

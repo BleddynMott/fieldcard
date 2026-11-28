@@ -4,6 +4,7 @@
   // smallest to largest, and press Done; then, on a day Sort offers it (the one lever since G-18
   // ruling 163), double or bank on the shared lever (picked screen 6); then the reveal on the
   // same curtain. Every number comes from src/lib/rules/ (G-13).
+  import { click } from '../lib/click';
   import { tick } from 'svelte';
   import Ask from '../components/lever/Ask.svelte';
   import Paid from '../components/lever/Paid.svelte';
@@ -85,6 +86,7 @@
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
     const x = XS[order.indexOf(id)];
     focused = null;
+    click('tick'); // a pool picked up (G-19 part D)
     drag = { id, pointer: e.pointerId, off: stageX(e) - x, x };
   }
   function move(e: PointerEvent) {
@@ -98,7 +100,10 @@
     place(drag.id, to);
   }
   function up(e: PointerEvent) {
-    if (drag && e.pointerId === drag.pointer) drag = null;
+    if (drag && e.pointerId === drag.pointer) {
+      click('lamp'); // and put down, as the finger lifts
+      drag = null;
+    }
   }
   /** Keyboard: the arrow keys move the focused pool one place. */
   function key(id: number, e: KeyboardEvent) {
@@ -107,6 +112,7 @@
     const to = e.key === 'ArrowLeft' ? at - 1 : e.key === 'ArrowRight' ? at + 1 : at;
     if (to === at || to < 0 || to >= order.length) return;
     e.preventDefault();
+    click('tick');
     place(id, to);
   }
 

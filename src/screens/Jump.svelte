@@ -5,6 +5,7 @@
   // The reveal plants your card where you jumped, on the same picture. One go (G-10 ruling 50).
   // G-18 J2: while you play the runway is empty, the edge is marked and the rule is by your thumb;
   // the crowd's cards come with the result, marked, in H2's form; nine footlights on the edge.
+  import { click as sound } from '../lib/click';
   import { onDestroy } from 'svelte';
   import Apron from '../components/stage/Apron.svelte';
   import Boards from '../components/stage/Boards.svelte';
@@ -133,12 +134,14 @@
 
   function act(at: number) {
     if (phase === 'ready') {
+      sound('press');
       t0 = at;
       phase = 'run';
       onstart();
       frame = requestAnimationFrame(tick);
     } else if (phase === 'run' && at - t0 >= JUMP_ARM_MS) {
       // a second tap straight after the start is the start's own double tap, not a jump
+      sound('lamp'); // the take-off, on the tap itself (G-19 part D)
       finish(Math.min(run.runMs, Math.max(0, at - t0)));
     }
   }

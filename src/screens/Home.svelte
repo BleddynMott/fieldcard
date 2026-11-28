@@ -4,6 +4,7 @@
   import Button from '../components/stage/Button.svelte';
   import Dots from '../components/stage/Dots.svelte';
   import Sign from '../components/stage/Sign.svelte';
+  import SoundLamp from '../components/stage/SoundLamp.svelte';
   import Stage from '../components/stage/Stage.svelte';
   import Footlights from '../components/understood/Footlights.svelte';
   import type { StepId, StepResult } from '../lib/rules/for-day';
@@ -115,4 +116,6 @@
     <Button y={606} label={started ? `Carry on card ${card}` : `Play card ${card}`} onclick={onplay} id="play" />
   {/if}
   {#if day > 0}<Dots x={195} y={700} text={`DAY ${day}`} size="s" wide />{/if}
+  <!-- G-19 part D: the mute lamp, on the pelmet's left -->
+  <SoundLamp x={40} y={92} />
 </Stage>

@@ -246,4 +246,31 @@
   --curtain-fall: 700ms;     /* the curtain comes down when the scorecard opens */
   --foot-gap: 150ms;         /* between one footlight clicking on and the next */
   --copied-shows: 1600ms;    /* how long the Share button says Copied */
+
+  /* ---- G-19 clicks: every sound's level (0 to 1 of full), length and pitch, and how long the
+     phone buzzes beside it. Made in the browser by src/lib/click.ts; set by the agent, his ear
+     to tune. --snd-level scales every sound. ---- */
+  --snd-level: 0.6;
+  --snd-press-gain: 0.35;    /* a button sinks: a short bright click */
+  --snd-press-dur: 28ms;
+  --snd-press-hz: 2600;
+  --snd-lamp-gain: 0.55;     /* a lamp clicks on: a burst of noise through a filter */
+  --snd-lamp-dur: 45ms;
+  --snd-lamp-hz: 1700;
+  --snd-thud-gain: 0.9;      /* the lever, a curtain, a sign on its chains: a low falling thud */
+  --snd-thud-dur: 160ms;
+  --snd-thud-hz: 120;
+  --snd-tick-gain: 0.22;     /* a flap turns, a needle or a slide steps: a soft tick */
+  --snd-tick-dur: 14ms;
+  --snd-tick-hz: 4200;
+  --snd-result-gain: 0.3;    /* a result: a rising pair of notes */
+  --snd-result-dur: 140ms;
+  --snd-result-hz: 660;
+  --snd-result-hz-2: 990;
+  --snd-result-gap: 110ms;   /* from the first note to the second */
+  --buzz-press: 8ms;
+  --buzz-lamp: 10ms;
+  --buzz-thud: 25ms;
+  --buzz-tick: 5ms;
+  --buzz-result: 15ms;
 }

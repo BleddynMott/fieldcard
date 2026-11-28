@@ -11,6 +11,7 @@
   //   ?card=43          play that card, kept in memory only (nothing is stored on the device)
   //   ?at=count         start on that step, with every step before it filled with a middling result
   //   ?at=scorecard     the same, with every step filled
+  import { click } from './lib/click';
   import Count from './screens/Count.svelte';
   import Find from './screens/Find.svelte';
   import HideSeek from './screens/HideSeek.svelte';
@@ -120,7 +121,11 @@
   }
 
   const start = (s: StepId) => () => save(`${s}:started`, true);
-  const result = (s: StepId) => (r: StepResult) => save(s, r);
+  // every result sounds its rising pair as it is decided, on the touch that ended the play (G-19 D)
+  const result = (s: StepId) => (r: StepResult) => {
+    save(s, r);
+    click('result');
+  };
 
   function again() {
     if (card === null) return;

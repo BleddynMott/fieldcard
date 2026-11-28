@@ -4,6 +4,7 @@
   // there. On the reveal the cards go up (the truth), everyone's average drawing is the faint
   // teal line, and yours is dashed. The score is the signed drawResult (lib/rules/for-read.ts).
   // While you draw, faint cards rise in the seats your line covers (G-18 D2): deeper, more people.
+  import { click } from '../../lib/click';
   import BulbBar from '../stage/BulbBar.svelte';
   import Button from '../stage/Button.svelte';
   import Card from '../stage/Card.svelte';
@@ -60,7 +61,9 @@
     const to = at(e);
     line = paintLine(line, prev, to);
     prev = to;
-    tip = binOf(to.x, bins);
+    const col = binOf(to.x, bins);
+    if (col !== tip) click('tick'); // a tick for each column the line reaches (G-19 part D)
+    tip = col;
   }
   function down(e: PointerEvent) {
     if (res || finger !== null) return;
@@ -70,6 +73,7 @@
     prev = null;
     // a new stroke is a new line, so a stray touch is never scored with the last one (ruling 93)
     line = emptyLine(bins);
+    tip = null; // so the first column ticks
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
     paint(e);
   }

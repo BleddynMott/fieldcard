@@ -408,7 +408,7 @@ try {
   expect(D.readForm(A) !== D.readForm(B), `cards ${A} and ${B} to take different forms of the graph read`);
 
   const a = await playCard(A, { key, peek: true, stopAfter: [450, 700, 350], countOff: 0, meet: 'keep', lever: 'double', goOn: 1, jumpAt: 25, hide: 'best', order: [0, 1, 2, 3, 4], form: 'draw', guess: 70 });
-  // the lever on Sort, and Repeat's two offers (after rounds 1 and 2): three chances, two taken
+  // the lever on Sort, and Repeat's offers after rounds 1 and 2 (it banks after 2): three chances, two taken
   expect(same(a.score.dares, { taken: 2, offered: 3, cameOff: a.score.dares.cameOff }) && a.keeps >= 1, `card ${A} to take a go-on and the one double of three chances, and to keep once, got ${JSON.stringify(a.score.dares)}, ${a.keeps} kept`);
   expect(a.who !== null, `card ${A}: a day with dares to have a personality word`);
 
@@ -418,6 +418,9 @@ try {
   expect(same(c.score.dares, { taken: 0, offered: 2, cameOff: 0 }), `card ${B} to take neither of its two chances, got ${JSON.stringify(c.score.dares)}`);
   expect(c.who?.word === 'Careful', `card ${B}: a day of two chances, none taken, to be Careful, got ${c.who?.word}`);
 
+  // with sound on (G-19 part D): the last card's touches were heard (over a hundred sounds in one page's life)
+  const heard = await b.eval('[document.documentElement.dataset.sound ?? null, Number(document.documentElement.dataset.sounds ?? 0)]');
+  expect(heard[1] > 50 && ['press', 'lamp', 'thud', 'tick', 'result'].includes(heard[0]), 'the card to be played with sound on, got ' + JSON.stringify(heard));
   expect(b.errors.length === 0, 'no page errors, got: ' + b.errors.join('; '));
   const say = (r) => `card ${r.card}: ${r.score.points} points (Hands ${r.score.hands}, Hunch ${r.score.hunch}), better than ${r.better}, dares ${r.score.dares.taken} of ${r.score.dares.offered} with ${r.score.dares.cameOff} come off, ${r.who ? r.who.word : 'no word'}; paid ${D.STEPS.map((s) => `${s} ${sign(r.score.paid[s])}`).join(', ')}`;
   for (const r of [a, c]) {
