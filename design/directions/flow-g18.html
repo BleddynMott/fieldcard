@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fieldcard · the flow through the card, three ways (G-18 C2)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Doto:wght@900&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* Mock-up page: values are written literally here (design/directions/ is exempt). */
+*{box-sizing:border-box}
+body{margin:0;background:#e9e6df;color:#22201c;font:400 16px/1.45 Outfit,system-ui,sans-serif;padding:28px 28px 80px}
+h1{font:800 28px/1.1 Outfit,sans-serif;margin:0 0 8px}
+h2{font:800 22px/1.15 Outfit,sans-serif;margin:44px 0 2px}
+h2 i{font-style:normal;background:#22201c;color:#fff;border-radius:6px;padding:1px 9px;margin-right:8px}
+p{max-width:900px;margin:6px 0}
+.cost{font:800 13px Outfit;color:#8a4a2a;text-transform:uppercase;letter-spacing:.06em}
+.scroll{overflow-x:auto;padding:10px 0 18px}
+.flow{display:flex;align-items:flex-start;gap:0;width:max-content}
+.step{flex:none;width:156px}
+.step .ph{width:156px;height:288px;border-radius:14px;overflow:hidden;box-shadow:0 6px 18px #0003}
+.step .ph svg{display:block;width:156px;height:288px}
+.step .cap{font:800 11px Outfit;color:#8a857c;text-transform:uppercase;letter-spacing:.07em;margin:0 0 4px;height:15px;white-space:nowrap}
+.step .say{font-size:12.5px;line-height:1.3;color:#4a443c;margin-top:6px;min-height:50px}
+.go{flex:none;width:74px;padding-top:120px;text-align:center;font-size:11.5px;line-height:1.25;color:#6a6258}
+.go b{display:block;font-size:22px;color:#22201c;line-height:1}
+.dots{flex:none;width:60px;padding-top:128px;text-align:center;font:800 26px Outfit;color:#8a857c}
+.key{display:flex;gap:26px;flex-wrap:wrap;margin:16px 0 0;font-size:14px;color:#4a443c}
+.rec{background:#fff8e6;border:2px solid #22201c;border-radius:12px;padding:14px 18px;max-width:900px;margin-top:30px}
+</style>
+</head>
+<body>
+<h1>The flow through the card: three ways</h1>
+<p>Nothing here is built. Each row is the whole card, Home to the scorecard, left to right, as small phones. Under each phone: what it tells you. Between phones: how one hands to the next. Every row answers the same three things: <b>which game am I in</b>, <b>how many are left</b>, and <b>is the scorecard coming</b>. The games themselves are drawn as their machines only; S1, H2, J2, F2 and D2 are as you picked them.</p>
+<div class="key"><span>Small lamps along the stage's edge = the nine games (the scorecard's footlights)</span><span>Lit with a number = played, what it paid</span><span>White ring = the game you are in</span><span>Dark = still to come</span></div>
+
+<h2><i>FL1</i>One rail, all day</h2>
+<p>The nine footlights stand on the edge of every stage, Home included. Every game opens on its sign: its name, and <b>GAME 4 OF 9 · 5 TO GO</b>. Next on a reveal lights that game's lamp with what it paid, then the next game's sign comes down. After Find yourself the curtain falls and the same nine lamps are the scorecard's footlights, already lit. <span class="cost">Taps added: none</span></p>
+<div class="scroll"><div class="flow" id="fl1"></div></div>
+
+<h2><i>FL2</i>The bill, between every two games</h2>
+<p>The curtain comes down between games, with the day's card hung on it: nine lamps in a three-by-three, the played ones lit with their points, the next one lit and named with its one line. A tap raises the curtain on that game. The last bill is the scorecard. <span class="cost">Taps added: nine (one bill before each game)</span></p>
+<div class="scroll"><div class="flow" id="fl2"></div></div>
+
+<h2><i>FL3</i>Three acts</h2>
+<p>FL1's rail, with the nine games grouped into three acts of three, the gaps between them on the rail itself. Each sign says <b>ACT II · 2 OF 3</b>. After games 3 and 6 the curtain comes down for an interval: the act's three lamps with what they paid, the points so far (not your place, which Find yourself asks for), and the next act's three games by name. The scorecard is the finale. <span class="cost">Taps added: two (one per interval)</span></p>
+<div class="scroll"><div class="flow" id="fl3"></div></div>
+
+<div class="rec"><b>My pick: FL3.</b> Nine in a row is too many to hold in your head; three acts of three is not, and the two intervals are the "sense of spacing" you asked for, at two taps a day. Every screen still carries FL1's rail, so you never lose your place between intervals, and the scorecard is seen coming: the finale is the scorecard, its lamps in the same three groups, all lit. If two extra taps are too many, FL1 is the same thing without the intervals. FL2 is clearest but costs nine taps a day for a once-a-day game.</div>
+
+<script>
+// ---- drawing: the studio look, simplified to read at a third of size ----
+const S=[['STOP','#e8557a','Stop the light over empty seats.'],['COUNT','#5a7cf0','Count the lit ones.'],['REPEAT','#49c28a','Press the lamps in order.'],['JUMP','#e04a3a','Tap as late as you dare.'],['HIDE','#7a6af0','Hide, then seek the crowd.'],['PAIR','#f08a3c','Tap the lit shadow’s twin.'],['SORT','#b06ae0','Smallest to largest.'],['GRAPH','#49c28a','Draw how far everyone got.'],['FIND','#9fb0c8','Where will you finish today?']];
+const LONG=['STOP','COUNT','REPEAT','LONG JUMP','HIDE AND SEEK','PAIR','SORT','THE GRAPH','FIND YOURSELF'];
+const PAID=[46,94,79,12,56,60,100,70,-30];
+const YOU='#f5c518',CREAM='#ffe9cf',AMBER='#ffb884',MUTE='#b9929f',CROWD='#73e0e6',DARK='#0c040a';
+const T=(x,y,s,st)=>`<text x="${x}" y="${y}" style="${st}">${s}</text>`;
+const dots=(x,y,s,sz,col,anc='middle',ls=1.5)=>T(x,y,s,`font:900 ${sz}px Doto,monospace;fill:${col};text-anchor:${anc};letter-spacing:${ls}px`);
+const body=(x,y,s,sz,col,anc='middle',w=800)=>T(x,y,s,`font:${w} ${sz}px Outfit;fill:${col};text-anchor:${anc}`);
+const bung=(x,y,s,sz,col,anc='middle')=>T(x,y,s,`font:400 ${sz}px Bungee;fill:${col};text-anchor:${anc}`);
+const defs=`<defs><radialGradient id="g" cx=".5" cy="0" r=".9"><stop offset="0" stop-color="#5a2040"/><stop offset="1" stop-color="#14070f"/></radialGradient>
+<linearGradient id="br" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#e6c079"/><stop offset="1" stop-color="#5a3c18"/></linearGradient>
+<linearGradient id="cu" x1="0" x2="1"><stop offset="0" stop-color="#5a0d1e"/><stop offset=".5" stop-color="#d23a4c"/><stop offset="1" stop-color="#5a0d1e"/></linearGradient>
+<filter id="b6"><feGaussianBlur stdDeviation="6"/></filter><filter id="b14"><feGaussianBlur stdDeviation="14"/></filter></defs>`;
+const wrap=(inner)=>`<svg viewBox="0 0 390 720">${defs}<rect width="390" height="720" fill="#0d050c"/>${inner}</svg>`;
+// the nine small footlights. acts: group them 3 by 3 with gaps. at: the game you are in (-1: none). played: how many are lit
+function rail(y,at,played,acts=false,labels=false){let h='';for(let i=0;i<9;i++){const x=acts?30+i*36+Math.floor(i/3)*24:35+i*40,[n,g]=S[i],done=i<played,cur=i===at;
+  h+=`<ellipse cx="${x}" cy="${y+2}" rx="12" ry="3" fill="#07020a"/>`;
+  if(done||cur)h+=`<circle cx="${x}" cy="${y-4}" r="${cur?20:13}" fill="${g}" opacity="${cur?.8:.55}" filter="url(#b6)"/>`;
+  h+=`<path d="M${x-9} ${y} A9 9 0 0 1 ${x+9} ${y}Z" fill="${done||cur?g:'#3a2232'}" stroke="${done||cur?'none':'#6a4a58'}" stroke-width="1.4"/>`;
+  if(cur)h+=`<path d="M${x-13} ${y+1} A13 13 0 0 1 ${x+13} ${y+1}" fill="none" stroke="#fff" stroke-width="2.4"/>`;
+  if(done)h+=dots(x,y+20,PAID[i]<0?'−'+(-PAID[i]):PAID[i],13,PAID[i]<0?'#ff8a7a':YOU,'middle',0)}
+  if(acts&&labels)['I','II','III'].forEach((r,k)=>{h+=dots(66+k*132,y-24,'ACT '+r,12,MUTE,'middle',2)});return h}
+function sign(y,hh,name,sub){let h=`<path d="M104 -6 V${y+4} M286 -6 V${y+4}" stroke="#e6c079" stroke-width="3" stroke-dasharray="4 3"/><rect x="62" y="${y}" width="266" height="${hh}" rx="14" fill="#12070f" stroke="url(#br)" stroke-width="3"/>`;
+  for(let x=78;x<=312;x+=18)h+=`<circle cx="${x}" cy="${y+9}" r="3" fill="#ffd9b0"/><circle cx="${x}" cy="${y+hh-9}" r="3" fill="#ffd9b0"/>`;
+  return h+T(195,y+hh*.58,name,`font:900 ${name.length>7?30:44}px Doto,monospace;fill:${CREAM};text-anchor:middle;letter-spacing:6px`)+dots(195,y+hh-20,sub,14,AMBER,'middle',2.5)}
+function curtain(){let h=`<rect width="390" height="560" fill="url(#cu)"/>`;for(let x=0;x<390;x+=32)h+=`<path d="M${x} 0 V560" stroke="#3a0612" stroke-width="7" opacity=".5"/>`;return h+`<rect y="540" width="390" height="40" fill="#241320"/><rect y="580" width="390" height="140" fill="#1d0d18"/>`}
+// each game's machine, as a silhouette in its light, so the row reads at a glance
+function machine(i){const g=S[i][1];let h=`<ellipse cx="195" cy="250" rx="240" ry="200" fill="${g}" opacity=".18" filter="url(#b14)"/><rect y="400" width="390" height="140" fill="#1b0e17"/>`;
+  const seats=()=>{let s='';for(let r=0;r<4;r++)for(let c=0;c<12;c++)s+=`<rect x="${12+c*32}" y="${420+r*30}" width="22" height="16" rx="5" fill="#7a1a2c" opacity="${.9-r*.15}"/>`;return s};
+  if(i===0){h+=`<rect x="20" y="300" width="350" height="34" rx="17" fill="#0f050c"/>`;for(let c=0;c<13;c++)h+=`<circle cx="${33+c*27}" cy="317" r="8" fill="${c===6?YOU:'#4a2c3a'}"/>`;h+=seats()}
+  if(i===1){h+=`<path d="M60 380 Q195 300 330 380" fill="none" stroke="#a87c3a" stroke-width="10"/>`;for(let k=0;k<5;k++)h+=`<circle cx="${110+k*45}" cy="${270+(k%2)*14}" r="12" fill="${k%2?'#dfe4f5':'#3a3a5a'}"/>`}
+  if(i===2){for(let r=0;r<3;r++)for(let c=0;c<3;c++)h+=`<circle cx="${135+c*60}" cy="${230+r*60}" r="22" fill="${(r+c)%3===0?g:'#2a1622'}" stroke="#a87c3a" stroke-width="3"/>`}
+  if(i===3){h+=`<path d="M175 180 L125 400 H265 L215 180Z" fill="#0c040a"/>`;for(let k=0;k<8;k++){const t=k/7;h+=`<circle cx="${175-50*t}" cy="${180+220*t}" r="${3+4*t}" fill="#ffd9b0"/><circle cx="${215+50*t}" cy="${180+220*t}" r="${3+4*t}" fill="#ffd9b0"/>`}h+=`<path d="M0 400 H390" stroke="#ffd9c9" stroke-width="4"/>`}
+  if(i===4){[[90,330],[190,300],[290,335],[140,380],[250,385]].forEach(([x,y],k)=>{h+=`<path d="M${x-30} ${y} V${y-50} L${x} ${y-70} L${x+30} ${y-50} V${y}Z" fill="#2a2450" stroke="#8f8ae0" stroke-width="2"/>`})}
+  if(i===5){h+=`<rect x="40" y="210" width="310" height="180" fill="#f0a060" opacity=".75"/>`;for(let k=0;k<6;k++)h+=`<circle cx="${80+k*46}" cy="${270+(k%2)*60}" r="16" fill="#3a1424"/>`}
+  if(i===6){h+=`<rect x="0" y="150" width="390" height="250" fill="#4a3a48"/>`;[18,22,26,30,34].forEach((r,k)=>{h+=`<circle cx="${60+k*68}" cy="300" r="${r}" fill="#efe2ff" opacity=".85"/>`})}
+  if(i===7){h+=seats().replace(/420/g,'300');h+=`<path d="M20 300 Q120 300 170 420 T370 300" fill="none" stroke="${YOU}" stroke-width="6"/>`}
+  if(i===8){h+=`<path d="M70 380 A125 125 0 0 1 320 380" fill="none" stroke="#5a2a3c" stroke-width="18"/><path d="M195 380 L270 290" stroke="${YOU}" stroke-width="6"/><circle cx="195" cy="380" r="12" fill="#a87c3a"/>`}
+  return h}
+const button=(y,label,yel=false)=>`<rect x="45" y="${y}" width="300" height="56" rx="28" fill="${yel?YOU:CREAM}"/>`+bung(195,y+37,label,20,'#2a1220');
+const next=()=>`<rect x="206" y="604" width="160" height="56" rx="28" fill="${CREAM}"/>`+bung(286,642,'Next',20,'#2a1220');
+function minidial(cx,cy,r,at){const a=Math.PI*(1-at/100);return `<path d="M${cx-r} ${cy} A${r} ${r} 0 0 1 ${cx+r} ${cy}" fill="none" stroke="#5a2a3c" stroke-width="12"/><path d="M${cx} ${cy} L${cx+(r-6)*Math.cos(a)} ${cy-(r-6)*Math.sin(a)}" stroke="${YOU}" stroke-width="5"/><circle cx="${cx}" cy="${cy}" r="7" fill="#a87c3a"/>`}
+
+// ---- the screens ----
+const home=(acts)=>wrap(`<rect width="390" height="720" fill="url(#g)"/>`+sign(80,130,'FIELDCARD','CARD 43')+body(195,300,acts?'Three acts. Nine games.':'Nine games today.',22,CREAM)+body(195,330,acts?'About five minutes.':'About five minutes.',16,MUTE,'middle',600)+`<rect y="430" width="390" height="10" fill="#241320"/>`+rail(470,-1,0,acts,acts)+button(600,'Play',true));
+function open(i,mode){const left=8-i;const sub=mode==='acts'?`ACT ${['I','II','III'][Math.floor(i/3)]} · ${i%3+1} OF 3`:`GAME ${i+1} OF 9 · ${left?left+' TO GO':'LAST ONE'}`;
+  return wrap(machine(i)+sign(34,104,S[i][0],sub)+rail(548,i,i,mode==='acts')+body(195,618,S[i][2],18,CREAM)+bung(195,672,'Tap to start',26,CREAM))}
+function reveal(i,mode){return wrap(machine(i)+dots(24,46,LONG[i],14,S[i][1],'start',3)+bung(24,96,'Your result.',26,CREAM,'start')+rail(548,i,i,mode==='acts')+dots(28,630,PAID[i]<0?'−'+(-PAID[i]):PAID[i],46,PAID[i]<0?'#ff8a7a':YOU,'start',0)+minidial(100,700,58,62)+next())}
+// the hand-off: the lamp clicks on with what it paid, the next sign half-way down on its chains
+function handoff(i,mode){return wrap(machine(i+1)+`<g opacity=".9">`+sign(-40,104,S[i+1][0],'')+`</g>`+rail(548,i+1,i+1,mode==='acts')+`<circle cx="${(mode==='acts'?30+i*36+Math.floor(i/3)*24:35+i*40)}" cy="544" r="34" fill="none" stroke="${YOU}" stroke-width="3" opacity=".9"/>`+body(195,640,`${S[i][0][0]+S[i][0].slice(1).toLowerCase()}'s lamp lights.`,18,CREAM))}
+function bill(n){let h=curtain()+`<rect x="50" y="70" width="290" height="330" rx="16" fill="#12070f" stroke="url(#br)" stroke-width="3"/>`+dots(195,104,"TODAY'S CARD",15,AMBER,'middle',4);
+  S.forEach(([nm,g],i)=>{const x=105+(i%3)*90,y=160+Math.floor(i/3)*82,done=i<n,cur=i===n;
+    if(cur)h+=`<circle cx="${x}" cy="${y}" r="38" fill="${g}" opacity=".7" filter="url(#b14)"/>`;
+    h+=`<circle cx="${x}" cy="${y}" r="22" fill="${g}" opacity="${done||cur?1:.2}"/>`+(cur?`<circle cx="${x}" cy="${y}" r="29" fill="none" stroke="#fff" stroke-width="2.5"/>`:'')+dots(x,y+42,done?String(PAID[i]).replace('-','−'):nm,12,done?YOU:cur?CREAM:'#8a6a76','middle',1)});
+  if(n<9)h+=bung(195,460,`${n+1} · ${S[n][0][0]+S[n][0].slice(1).toLowerCase()}`,28,CREAM)+body(195,492,S[n][2],17,CREAM)+bung(195,640,'Tap to begin',26,CREAM);
+  return wrap(h)}
+function interval(act){const from=act*3,pts=PAID.slice(0,from+3).reduce((a,b)=>a+b,0);let h=curtain()+sign(40,110,act<2?'INTERVAL':'FINALE',act<2?`END OF ACT ${['I','II'][act]}`:'THE SCORECARD IS NEXT');
+  for(let k=0;k<3;k++){const i=from+k,x=105+k*90;h+=`<circle cx="${x}" cy="240" r="34" fill="${S[i][1]}" opacity=".7" filter="url(#b14)"/><circle cx="${x}" cy="240" r="22" fill="${S[i][1]}"/>`+dots(x,292,String(PAID[i]).replace('-','−'),20,PAID[i]<0?'#ff8a7a':YOU,'middle',0)+dots(x,314,S[i][0],12,CREAM,'middle',1)}
+  h+=dots(195,370,'POINTS SO FAR',13,AMBER,'middle',3)+dots(195,412,String(pts),40,YOU,'middle',2);
+  if(act<2)h+=dots(195,470,`ACT ${['II','III'][act]}: `+S.slice(from+3,from+6).map(s=>s[0]).join(' · '),13,CREAM,'middle',1.5);
+  h+=rail(560,-1,from+3,true)+bung(195,672,act<2?'Tap to go on':'Tap for the scorecard',act<2?26:21,CREAM);return wrap(h)}
+function scorecard(acts){const tot=PAID.reduce((a,b)=>a+b,0);let h=curtain()+sign(70,140,String(tot),'POINTS TODAY')+body(195,262,'Better than 61 in 100 today.',19,CREAM)+dots(195,290,'YOU SAID 70 · 9 TOO PROUD',13,YOU,'middle',1.5)+dots(195,316,'SIMULATED CROWD',11,MUTE,'middle',2)+rail(548,-1,9,acts)+button(640,'Share');return wrap(h)}
+
+// ---- the rows ----
+const step=(cap,svg,say)=>`<div class="step"><div class="cap">${cap}</div><div class="ph">${svg}</div><div class="say">${say}</div></div>`;
+const go=(s)=>`<div class="go"><b>→</b>${s}</div>`;
+const gap='<div class="dots">…</div>';
+function put(id,parts){document.getElementById(id).innerHTML=parts.join('')}
+put('fl1',[step('Home',home(false),'Nine dark lamps: the day ahead.'),go('Play'),
+  step('1 · Stop opens',open(0,'rail'),'Its sign: GAME 1 OF 9, 8 TO GO. Its lamp ringed.'),go('the light runs once; you play'),
+  step('Stop’s result',reveal(0,'rail'),'H2’s form. The rail is still there.'),go('Next'),
+  step('the hand-off',handoff(0,'rail'),'Stop’s lamp clicks on with 46; Count’s sign comes down.'),go(''),
+  step('2 · Count opens',open(1,'rail'),'GAME 2 OF 9, 7 TO GO. One lamp lit behind you.'),gap,
+  step('5 · Hide and Seek',open(4,'rail'),'Four lit, four to go: the middle of the day.'),gap,
+  step('9 · Find yourself',open(8,'rail'),'LAST ONE. Eight lamps lit: the scorecard is in sight.'),go('Next'),
+  step('the curtain falls',scorecard(false),'The same nine lamps are the scorecard’s footlights.')]);
+put('fl2',[step('Home',home(false),'Nine dark lamps.'),go('Play'),
+  step('the bill',bill(0),'Today’s card on the curtain: 1 · Stop lit, its one line.'),go('tap: the curtain rises'),
+  step('1 · Stop',open(0,'rail'),'The game, as in FL1.'),go('play, Next'),
+  step('the bill again',bill(1),'Stop lit with 46. 2 · Count is next.'),go('tap'),
+  step('2 · Count',open(1,'rail'),''),gap,
+  step('the bill, last time',bill(8),'Eight lit. 9 · Find yourself.'),go('tap'),
+  step('9 · Find yourself',open(8,'rail'),''),go('Next'),
+  step('the last bill',scorecard(false),'All nine lit: it is the scorecard.')]);
+put('fl3',[step('Home',home(true),'Three acts of three lamps.'),go('Play'),
+  step('Act I · Stop',open(0,'acts'),'ACT I · 1 OF 3. The rail in three groups.'),go('play, Next'),
+  step('the hand-off',handoff(0,'acts'),'Stop’s lamp lights; Count’s sign comes down.'),gap,
+  step('Act I · Repeat',open(2,'acts'),'ACT I · 3 OF 3: the end of the act is in sight.'),go('Next'),
+  step('the interval',interval(0),'Curtain down. Act I’s three lamps, points so far, what Act II holds.'),go('tap'),
+  step('Act II · Long jump',open(3,'acts'),'ACT II · 1 OF 3.'),gap,
+  step('the second interval',interval(1),'Six lit. Act III: Sort, the graph, Find yourself.'),go('tap'),
+  step('Act III · Find',open(8,'acts'),'ACT III · 3 OF 3. The last.'),go('Next: the curtain falls'),
+  step('the scorecard',scorecard(true),'The finale: the same lamps, all lit, in their three acts.')]);
+</script>
+</body>
+</html>
