@@ -135,12 +135,12 @@ try {
   const today = cardNumber(localDay(new Date()));
   const results = {
     stop: stepResult('stop', 64),
-    count: stepResult('count', -60, { dares: { taken: 1, offered: 1, cameOff: 0 } }),
+    count: stepResult('count', 70),
     repeat: stepResult('repeat', 80, { dares: { taken: 1, offered: 1, cameOff: 1 } }),
     jump: abandonedStep('jump'),
     hideseek: stepResult('hideseek', 120, { dares: { taken: 1, offered: 1, cameOff: 1 } }),
     pair: stepResult('pair', 160, { dares: { taken: 1, offered: 1, cameOff: 1 } }),
-    sort: stepResult('sort', 70, { dares: { taken: 0, offered: 1, cameOff: 0 } }),
+    sort: stepResult('sort', -60, { dares: { taken: 1, offered: 1, cameOff: 0 } }), // the lever is on Sort (G-18 ruling 163)
     read: stepResult('read', 0),
     find: stepResult('find', -13),
   };
@@ -152,7 +152,7 @@ try {
   await onScorecard();
   await checkPage(today, day, results);
   const states = await b.eval('Object.fromEntries([...document.querySelectorAll("[data-foot]")].map((g) => [g.dataset.foot, g.dataset.state]))');
-  expect(states.count === 'lost' && states.jump === 'left' && states.read === 'dark' && states.find === 'dark' && states.pair === 'lit', 'the varied day’s lamps: ' + JSON.stringify(states));
+  expect(states.sort === 'lost' && states.count === 'lit' && states.jump === 'left' && states.read === 'dark' && states.find === 'dark' && states.pair === 'lit', 'the varied day’s lamps: ' + JSON.stringify(states));
   expect(day.personality !== null, 'the varied day to have a personality word');
   expect((await q('[data-word]')) === day.personality.word, `the word to be ${day.personality.word}, got ${await q('[data-word]')}`);
   expect((await q('[data-word-line]')) === personalityLine(day.personality), `the word's line, got ${await q('[data-word-line]')}`);

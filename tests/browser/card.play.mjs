@@ -5,12 +5,12 @@
 // Hunch, the nine footlights, "better than N" and the personality line are checked against
 // dayScore, betterThan and dayPersonality worked out here in Node from the nine results kept
 // (the rules are TypeScript, loaded through Vite; no browser involved).
-//   Card 43 (the graph read is Draw): peek; Count kept and doubled; Repeat gone on once, then
-//   banked; Pair kept.
-//   Card 44 (the graph read is Select): blind; Count switched and banked; Repeat banked at once;
+//   Card 43 (the graph read is Draw): peek; Count kept; Repeat gone on once, then banked; Pair
+//   kept; Sort in order and doubled.
+//   Card 44 (the graph read is Select): blind; Count switched; Repeat banked at once; Sort banked;
 //   Long jump never tapped; Pair switched.
-// One lever a day, on Count (G-18): Hide and Seek, Pair and Sort go from the answer straight to
-// the reveal, and the test fails if any of them shows a lever.
+// One lever a day, on Sort (G-18 ruling 163): Count, Hide and Seek and Pair go from the answer
+// straight to the reveal, and the test fails if any of them shows a lever.
 // Each step is driven the way its own play test drives it; the places on the drawing (the arc
 // rail, the pools, the dial, the lever) are those tests' own numbers. Waits are on states. Count
 // and Repeat run on the game's own clock, so the whole test takes a minute or two.
@@ -66,7 +66,7 @@ try {
     await quiet(`after ${STEP_NAME[from]}`);
   }
 
-  /** The lever, thrown by hand to Double (as Count's and Sort's tests throw it), or Bank pressed. */
+  /** The lever, thrown by hand to Double (as Sort's test throws it), or Bank pressed. */
   async function lever(choice, byHand) {
     if (choice === 'double' && byHand) {
       const from = await b.stagePoint(195, 474);
@@ -129,13 +129,13 @@ try {
       await state('meet');
       await b.press(c.meet === 'keep' ? 'a' : 'b');
     }
-    await state('dare');
-    await lever(c.count, true);
-    await state('reveal');
+    await state('reveal', 4000);
+    expect((await data('state')) === 'reveal', "Count's reveal straight after the answer, with no lever");
+    await noLever(b, 'Count');
     const result = JSON.parse(await data('result'));
     const p = result.play;
-    expect(p.blind === blind && p.choice === c.count && p.truth === truth && p.kept === (!offered || c.meet === 'keep'), `Count's record to be what was played, got ${JSON.stringify(p)}`);
-    return { result, did: `said ${blind} (truth ${truth}, crowd ${crowd}), ${offered ? (p.kept ? 'kept' : `switched to ${p.final}`) : 'agreed with the crowd'}, ${c.count}`, kept: offered && p.kept, switched: offered && !p.kept };
+    expect(p.blind === blind && p.choice === null && result.dares === undefined && p.truth === truth && p.kept === (!offered || c.meet === 'keep'), `Count's record to be what was played, with no dare, got ${JSON.stringify(result)}`);
+    return { result, did: `said ${blind} (truth ${truth}, crowd ${crowd}), ${offered ? (p.kept ? 'kept' : `switched to ${p.final}`) : 'agreed with the crowd'}`, kept: offered && p.kept, switched: offered && !p.kept };
   }
 
   async function repeat(card, c) {
@@ -259,12 +259,12 @@ try {
     }
     expect(same(await orderNow(), c.order), `the curtain to show ${c.order}, got ${await orderNow()}`);
     await b.press('done');
-    await b.waitFor('document.querySelector("[data-sort=reveal]")', 5000, "Sort's reveal straight after Done");
-    expect((await b.eval('document.querySelectorAll("[data-sort=dare]").length')) === 0, 'no lever on Sort');
-    await noLever(b, 'Sort');
+    await b.waitFor('document.querySelector("[data-sort=dare]")', 5000, "Sort's lever after Done");
+    await lever(c.lever, true);
+    await b.waitFor('document.querySelector("[data-sort=reveal]")', 5000, "Sort's reveal after the lever");
     const result = JSON.parse(await b.eval('document.querySelector("[data-sort=reveal]").dataset.result'));
-    expect(same(result.play.order, c.order) && !('choice' in result.play) && result.dares === undefined, `Sort's record to be what was played, with no dare, got ${JSON.stringify(result.play)}`);
-    return { result, did: `left ${result.play.pairsOut} pair${result.play.pairsOut === 1 ? '' : 's'} out of order` };
+    expect(same(result.play.order, c.order) && result.play.choice === c.lever && result.dares?.offered === 1, `Sort's record to be what was played, with its one dare, got ${JSON.stringify(result)}`);
+    return { result, did: `left ${result.play.pairsOut} pair${result.play.pairsOut === 1 ? '' : 's'} out of order, ${c.lever}` };
   }
 
   async function read(card, c) {
@@ -382,12 +382,12 @@ try {
   const key = Array.from({ length: 400 }, (_, i) => `card-play-key-${i}`).find((k) => disagree(A, k) && disagree(B, k)) ?? 'card-play-key-0';
   expect(D.readForm(A) !== D.readForm(B), `cards ${A} and ${B} to take different forms of the graph read`);
 
-  const a = await playCard(A, { key, peek: true, stopAfter: [450, 700, 350], countOff: 0, meet: 'keep', count: 'double', goOn: 1, jumpAt: 25, hide: 'best', order: [0, 1, 2, 3, 4], form: 'draw', guess: 70 });
-  // the lever on Count, and Repeat's two offers (after rounds 1 and 2): three chances, two taken
+  const a = await playCard(A, { key, peek: true, stopAfter: [450, 700, 350], countOff: 0, meet: 'keep', lever: 'double', goOn: 1, jumpAt: 25, hide: 'best', order: [0, 1, 2, 3, 4], form: 'draw', guess: 70 });
+  // the lever on Sort, and Repeat's two offers (after rounds 1 and 2): three chances, two taken
   expect(same(a.score.dares, { taken: 2, offered: 3, cameOff: a.score.dares.cameOff }) && a.keeps >= 1, `card ${A} to take a go-on and the one double of three chances, and to keep once, got ${JSON.stringify(a.score.dares)}, ${a.keeps} kept`);
   expect(a.who !== null, `card ${A}: a day with dares to have a personality word`);
 
-  const c = await playCard(B, { key, peek: false, stopAfter: [600, 300, 800], countOff: 3, meet: 'switch', count: 'bank', goOn: 0, jumpAt: null, hide: 'worst', order: [0, 1, 3, 2, 4], form: 'select', select: 'up', guess: 30 });
+  const c = await playCard(B, { key, peek: false, stopAfter: [600, 300, 800], countOff: 3, meet: 'switch', lever: 'bank', goOn: 0, jumpAt: null, hide: 'worst', order: [0, 1, 3, 2, 4], form: 'select', select: 'up', guess: 30 });
   expect(c.switches >= 1, `card ${B} to switch at least once, got ${c.switches}`);
   // banked on the lever and banked Repeat after round 1: two chances, none taken, and still a word
   expect(same(c.score.dares, { taken: 0, offered: 2, cameOff: 0 }), `card ${B} to take neither of its two chances, got ${JSON.stringify(c.score.dares)}`);

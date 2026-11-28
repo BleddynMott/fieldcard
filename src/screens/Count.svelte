@@ -1,7 +1,8 @@
 <script lang="ts">
   // Count (picked screens 4 to 7). The signed game's figures cross the boards once; the lit ones
   // are the ones to count. You slide your lamp along the arc rail to your number and lock it in,
-  // meet the crowd's answer (keep or switch), throw the lever (double or bank), and see the truth.
+  // meet the crowd's answer (keep or switch), throw the lever on a day Count offers it (double or
+  // bank; one lever a day, on Sort since G-18 ruling 163), and see the truth.
   // Every score comes from src/lib/rules/for-count.ts, which calls the rules; this file draws.
   import ArcRail from '../components/count/ArcRail.svelte';
   import Figure from '../components/count/Figure.svelte';
@@ -28,7 +29,7 @@
   import { generateCount } from '../lib/events/count';
   import type { DareChoice } from '../lib/rules/dare';
   import { countDay, countFinal, countOutcome, crowdOff, hill, meetRail, revealRail, type CountOutcome } from '../lib/rules/for-count';
-  import type { StepId, StepResult } from '../lib/rules/for-day';
+  import { doubles, type StepId, type StepResult } from '../lib/rules/for-day';
   import type { Meet } from '../lib/rules/read';
   import { CX } from '../lib/stage';
   import { tokenMs } from '../lib/tokens';
@@ -77,19 +78,28 @@
 
   function lock() {
     if (phase !== 'answer') return;
-    phase = mine.agreed ? 'dare' : 'meet';
+    if (mine.agreed) toLever();
+    else phase = 'meet';
   }
 
   function met(m: Meet) {
     if (phase !== 'meet') return;
     meet = m;
-    phase = 'dare';
+    toLever();
   }
 
-  function choose(choice: DareChoice) {
+  /** One lever a day (G-18): where Count does not offer it, the answer goes straight to the reveal. */
+  function toLever() {
+    if (doubles('count')) phase = 'dare';
+    else choose(null);
+  }
+
+  /** choice null: no lever was offered, and Count pays its score as it is. */
+  function choose(choice: DareChoice | null) {
     if (outcome) return;
     outcome = countOutcome(card, n, meet, choice);
     onresult(outcome.result);
+    if (!choice) return void (phase = 'reveal');
     // the lever is seen to land before the lights change
     timers.push(setTimeout(() => (phase = 'reveal'), tokenMs('--dur-step')));
   }

@@ -6,7 +6,7 @@ import { generateCount } from '../src/lib/events/count';
 import { values } from '../src/lib/rules/field';
 import { fieldsFor } from '../src/lib/rules/fields';
 import { countDay, countFinal, countOutcome, crowdOff, hill, meetRail, RAIL_SLOTS, railNumbers, revealRail } from '../src/lib/rules/for-count';
-import { dared, rightFor, stepResult } from '../src/lib/rules/for-day';
+import { dared, doubles, paidFor, rightFor, stepResult } from '../src/lib/rules/for-day';
 import { countScore } from '../src/lib/rules/for-events';
 import { countPeak, meetHunch, numberDistance } from '../src/lib/rules/read';
 
@@ -127,6 +127,32 @@ describe('Count\'s result is the rules\'', () => {
     const e = countOutcome(43, 12, 'switch', 'bank');
     expect(e.play).toEqual({ blind: 12, crowd: 12, final: 12, kept: true, choice: 'bank', truth: 14 });
     expect([e.points, e.hunch]).toEqual([50, 0]);
+  });
+
+  it('with no lever (G-18 ruling 163: the one lever is on Sort), Count pays its score as it is', () => {
+    expect(doubles('count')).toBe(false);
+    // card 43 again, by hand: 14 kept pays its 94 whole; 9 kept pays its 9 (a bank paid 0, a
+    // double cost 9); 12 switched to pays its 50. Keep or switch's Hunch is as before
+    const a = countOutcome(43, 14, 'keep', null);
+    expect(a.play).toEqual({ blind: 14, crowd: 12, final: 14, kept: true, choice: null, truth: 14 });
+    expect([a.base, a.points, a.hunch]).toEqual([94, 94, 2]);
+    expect(a.result).toEqual({ hands: 94, hunch: 2, play: a.play });
+    const c = countOutcome(43, 9, 'keep', null);
+    expect([c.base, c.points, c.hunch]).toEqual([9, 9, -1]);
+    expect(c.result).toEqual({ hands: 9, hunch: -1, play: c.play });
+    expect(countOutcome(43, 14, 'switch', null).result).toEqual({ hands: 50, hunch: 0, play: { blind: 14, crowd: 12, final: 12, kept: false, choice: null, truth: 14 } });
+    // over 60 cards: the base, whole, no dare, and never -0
+    for (const card of cards) {
+      const d = countDay(card);
+      for (const blind of [0, d.truth, Math.min(d.max, d.truth + 3), d.max]) {
+        const o = countOutcome(card, blind, 'keep', null);
+        expect(o.points).toBe(o.base);
+        expect(o.points).toBe(paidFor(o.base, o.right, null));
+        expect(o.result.dares).toBeUndefined();
+        expect(o.result.hands).toBe(o.base);
+        expect(Object.is(o.points, -0)).toBe(false);
+      }
+    }
   });
 
   it('your number after meeting the crowd', () => {

@@ -1,11 +1,13 @@
-// G-08: Count, played by drag and tap from Ready to Next on three cards: one keeps and banks,
-// one switches and doubles, one agrees with the crowd (keep or switch is skipped); and once more
-// on the first card keeping a far number and losing a double. The result handed to the app is recomputed here in Node from its `play` record with the rules
+// G-08: Count, played by drag and tap from Ready to Next on three cards: one keeps, one switches,
+// one agrees with the crowd (keep or switch is skipped); and once more on the first card keeping
+// a far number. Count offers no lever (G-18 ruling 163: the one lever is on Sort), so the answer
+// goes straight to the reveal and Count pays its 0-to-100 score as it is: the far number pays
+// what it scored, where a bank paid 0. The result handed to the app is recomputed here in Node from its `play` record with the rules
 // themselves (loaded through Vite, never through the screen), so the screen cannot have made up
 // a score. The truth is the signed game's target, computed here too.
 import { deepStrictEqual } from 'node:assert';
 import { expect, launch } from './cdp.mjs';
-import { focusIsWhite, leverAsks, paidSays, readyInPlace, revealAfterStep, rulesServer, watchTimers } from './same.mjs';
+import { focusIsWhite, noLever, paidSays, readyInPlace, rulesServer } from './same.mjs';
 
 const vite = await rulesServer('count');
 const load = (f) => vite.ssrLoadModule(f);
@@ -14,7 +16,8 @@ const { countParams } = await load('/src/lib/config.ts');
 const { fieldsFor } = await load('/src/lib/rules/fields.ts');
 const { values } = await load('/src/lib/rules/field.ts');
 const { countScore } = await load('/src/lib/rules/for-events.ts');
-const { dared, leverCaption, rightFor, stepResult } = await load('/src/lib/rules/for-day.ts');
+const { doubles, PLAIN_CAPTION, stepResult } = await load('/src/lib/rules/for-day.ts');
+expect(!doubles('count'), 'Count to offer no lever by the rules (G-18 ruling 163)');
 const { countPeak, meetHunch, numberDistance } = await load('/src/lib/rules/read.ts');
 
 const MAX = countParams().guessMax;
@@ -34,7 +37,7 @@ async function slide(b, to) {
   await b.drag(pts, 8);
 }
 
-async function play(b, card, blind, meet, choice, sure) {
+async function play(b, card, blind, meet, sure) {
   const game = generateCount(card);
   const truth = game.target;
   const answers = values(fieldsFor(card).count.answers);
@@ -84,55 +87,44 @@ async function play(b, card, blind, meet, choice, sure) {
     await b.press(meet === 'keep' ? 'a' : 'b');
   }
   const final = agreed || meet === 'keep' ? blind : crowd;
-  await state(b, 'dare');
-  await leverAsks(b, 'Count');
-  await watchTimers(b);
-  if (choice === 'bank') await b.press('bank');
-  else {
-    const from = await b.stagePoint(195, 474);
-    const to = await b.stagePoint(287, 566);
-    await b.drag([from, [(from[0] + to[0]) / 2, from[1] + 20], to]);
-  }
-
-  await state(b, 'reveal');
-  await revealAfterStep(b, 'Count');
+  // no lever: the reveal is the very next thing shown
+  await state(b, 'reveal', 4000);
+  await noLever(b, 'Count');
   const stored = JSON.parse(await data(b, 'result'));
   // recomputed from the play record, with the rules and nothing of the screen's
   const p = stored.play;
-  deepStrictEqual(p, { blind, crowd, final, kept: agreed || meet === 'keep', choice, truth });
+  deepStrictEqual(p, { blind, crowd, final, kept: agreed || meet === 'keep', choice: null, truth });
   const base = countScore(p.final, truth, answers);
-  const right = rightFor('count', { exact: p.final === truth, base });
-  expect(right === sure.right, `card ${card}: a base of ${base} to be ${sure.right ? 'right' : 'wrong'}`);
-  const points = dared(base, right, p.choice) + 0;
+  expect(base >= 50 === sure.over, `card ${card}: a base of ${base} to be ${sure.over ? '50 or more' : 'under 50'}`);
+  const points = base; // with no lever the step pays its score as it is, under 50 or not
   const hunch = meetHunch(p.blind, p.crowd, p.kept ? 'keep' : 'switch', truth, numberDistance);
-  const want = stepResult('count', points, { extraHunch: hunch, dares: { taken: p.choice === 'double' ? 1 : 0, offered: 1, cameOff: p.choice === 'double' && right ? 1 : 0 }, play: p });
+  const want = stepResult('count', points, { extraHunch: hunch, play: p });
+  expect(stored.dares === undefined, 'no dare stored: none was offered');
   deepStrictEqual(stored, JSON.parse(JSON.stringify(want)));
   expect(Number(await data(b, 'points')) === points && Number(await data(b, 'hunch')) === hunch, 'the reveal to show the stored points and Hunch');
 
   const t = await b.text();
   expect(t.includes(`It was ${truth}.`), 'the reveal to say the truth');
-  // what the big number reads is what the step paid into Hands: banked and right the base, banked
-  // and wrong 0, doubled and right twice it, doubled and wrong minus it, in the loss paint; the
-  // caption is the rules' leverCaption, recomputed here; keep or switch's Hunch has its own line
-  expect(stored.hands === points && stored.hunch === hunch, 'Count to pay the dared points into Hands and keep or switch into Hunch');
-  await paidSays(b, 'Count', { paid: stored.hands, caption: leverCaption(base, right, choice), choice, right, hunch });
+  // what the big number reads is what the step paid into Hands, its score as it is, captioned
+  // OF 100 as Repeat's is; keep or switch's Hunch has its own line
+  expect(stored.hands === points && stored.hunch === hunch, 'Count to pay its score into Hands and keep or switch into Hunch');
+  await paidSays(b, 'Count', { paid: stored.hands, caption: PLAIN_CAPTION, choice: null, right: true, hunch });
   expect(Number(await data(b, 'base')) === base, 'the base on the page to be the rules\' base');
   await b.press('next');
   await b.waitFor('document.querySelector("[data-screen]").dataset.screen === "repeat"', 4000, 'Next to reach Repeat');
-  return `${card}: said ${blind}, crowd ${crowd}, ${agreed ? 'agreed' : meet}, ${choice}, truth ${truth}, hands ${stored.hands}, hunch ${stored.hunch}`;
+  return `${card}: said ${blind}, crowd ${crowd}, ${agreed ? 'agreed' : meet}, truth ${truth}, hands ${stored.hands}, hunch ${stored.hunch}`;
 }
 
 const b = await launch();
 try {
   const lines = [];
   // card 43: truth 14, crowd 12. Card 44: truth 10, crowd 9. Card 45: truth 12, crowd 11.
-  lines.push(await play(b, 43, 14, 'keep', 'bank', { agreed: false, right: true, focus: true }));
-  lines.push(await play(b, 44, 13, 'switch', 'double', { agreed: false, right: true }));
-  lines.push(await play(b, 45, 11, 'keep', 'double', { agreed: true, right: true }));
-  lines.push(await play(b, 43, 9, 'keep', 'double', { agreed: false, right: false }));
-  lines.push(await play(b, 43, 9, 'keep', 'bank', { agreed: false, right: false }));
+  lines.push(await play(b, 43, 14, 'keep', { agreed: false, over: true, focus: true }));
+  lines.push(await play(b, 44, 13, 'switch', { agreed: false, over: true }));
+  lines.push(await play(b, 45, 11, 'keep', { agreed: true, over: true }));
+  lines.push(await play(b, 43, 9, 'keep', { agreed: false, over: false }));
   expect(b.errors.length === 0, 'no page errors, got: ' + b.errors.join('; '));
-  console.log('count: five plays on three cards from Ready to Next (banked right, doubled right twice, doubled lost, banked under 50), results and captions equal the rules (' + lines.join(' | ') + ')');
+  console.log('count: no lever; four plays on three cards from Ready to Next (kept, switched, agreed, kept under 50), each paying its score as it is; results and captions equal the rules (' + lines.join(' | ') + ')');
 } finally {
   await b.close();
   await vite.close();

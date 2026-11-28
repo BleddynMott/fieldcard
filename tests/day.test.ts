@@ -203,8 +203,9 @@ describe('double or bank on 0 to 100 (ruling 11)', () => {
     expect(rightFor('hideseek', { base: 49 })).toBe(false);
     expect(() => rightFor('stop', {})).toThrow();
     expect(() => rightFor('hideseek', {})).toThrow();
-    // one lever a day, on Count (G-18 ruling 160); the rule and 'right' are kept for the other three
-    expect(STEPS.filter((s) => doubles(s))).toEqual(['count']);
+    // one lever a day, on Sort (G-18 ruling 163, which moved it from Count); the rule and 'right'
+    // are kept for the other three
+    expect(STEPS.filter((s) => doubles(s))).toEqual(['sort']);
     expect(STEPS.filter((s) => doubles(s, { doubleOn: ['count', 'hideseek', 'pair', 'sort'], minChances: 2, right: {}, halfAt: 50 }))).toEqual(['count', 'hideseek', 'pair', 'sort']);
   });
 });

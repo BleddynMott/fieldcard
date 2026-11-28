@@ -2,7 +2,7 @@
 
 ## Restart point (update after every step)
 
-- **Done:** part A (four faults, the review's fixes in); part B's page; the note on clicks; **his picks, 28 Nov: S1, H2, J2, F2, D2** and my other recommendations accepted (see "His picks" below). All three checks passed on `b6b9189`.
+- **Done:** part A (four faults, the review's fixes in); **part A2, the lever moved to Sort on his word (ruling 163)**, checks below; part B's page; the note on clicks; **his picks, 28 Nov: S1, H2, J2, F2, D2** and my other recommendations accepted (see "His picks" below). All three checks passed on `b6b9189`.
 - **Next (a new chat):** part C, build the picks on three screens only (Stop with the peek, Hide and Seek's reveal, Long jump) plus F2 and D2, for his phone; drop the personality word (161 no); fill the read's empty column at 2 lamps (162 ok). And a new design pass, drawn before it is built: **the flow through the whole card**, which he says is still not good enough to know where you are.
 - **Rulings:** from 160, at the bottom.
 
@@ -59,6 +59,12 @@ What that settles (my reading, for him to correct):
 3. **Sort's pools are closer in size.** Only `gapMonday`, `gapStepPerDay` and `gapMin` change. The Log gives the old and new numbers and, for each weekday, how many in 100 of the simulated crowd sort them perfectly.
 4. **One lever a day, on a game with a chosen answer** (ruling 160: Count). Pair, Sort and Hide and Seek go straight from the answer to the reveal and pay their 0 to 100 score as it is, captioned as Repeat and Long jump are ("OF 100"). The rule (`doubleOrBank`, `dared`, `rightFor`) and the Lever piece stay, and the list of steps that offer it is one line of `config/screens.json`. The personality word still shows on a day with fewer dares (ruling 161).
 
+**Part A2, the lever moves to Sort (his word, 28 Nov: "Put the lever on the shape sorting task").** Size: small (one config line, one rules function and one screen change, but it moves a score on two steps, so not trivial). My reading: "the shape sorting task" is Sort (five pools ordered by size), and the lever *moves* there: one lever a day stays (ruling 163).
+1. `config/screens.json` `dares.doubleOn` is `["sort"]`. No number in `config/games.json` changes.
+2. **Sort** throws the lever after Done, as G-13 built it: `rightFor('sort')` is "half" (beat half the crowd, base 50 or more); it pays `dared(base, right, choice)`; it stores `choice` and one dare; the reveal's caption is `leverCaption`.
+3. **Count** asks `doubles('count')` (review finding 14): with no lever, Lock in (or keep or switch) goes straight to the reveal, and Count pays its 0 to 100 score as it is through `paidFor`, stores no dare and `choice: null`, and the caption is "OF 100". Keep or switch's Hunch is unchanged.
+4. The day still offers three dares (the lever and Repeat's two), so the personality word's chances do not change.
+
 **Part B (drawn, not built).** One page, `design/directions/understood-g18.html`: three screens (Stop with the peek, Hide and Seek's reveal, and one of mine), two or three options each, left to right with ids, answering his seven points. How clicks would be added, and the cost, is written here; nothing is built for it. Then stop for his pick.
 
 ## Named checks, fixed before work
@@ -70,10 +76,11 @@ What that settles (my reading, for him to correct):
 5. After part A: `bash scripts/ci-checks.sh` ends `ci-checks: all passed`; `bash scripts/design-check.sh` ends `design-check: pass`; `bash scripts/play-checks.sh` ends `play-checks: 13 passed`.
 6. One fresh-context review after part A, graded against this spec and his words above; CI first; told to report everything. Taken and left go in the Log.
 7. Part B: the page rendered in headless Chrome at its full size and read by me; the Log says what I saw.
+8. Part A2: `tests/day.test.ts`: `doubles` is true for Sort only. `tests/count.test.ts`: `countOutcome` with no lever pays the base by hand on card 43 and over 60 cards equals `paidFor`, with no dare stored. `tests/scorecard.test.ts`: a lost double on Sort is a lost footlight; one below 0 on Count is dark. `tests/browser/sort.play.mjs` throws the lever on four cards (banked right, doubled right, banked under half, doubled under half) and recomputes `dared` from the stored play; `count.play.mjs` finds no lever and recomputes the stored result as the base; `card.play.mjs` throws the lever on Sort on both cards and finds none on Count. Then CI's three lines as in check 5, and one fresh-context review.
 
 Signed:
 Merge:
-User can now: close the share text; play Repeat in rounds of 3, 6 and 9; sort closer pools; meet the lever once a day, on Count.
+User can now: close the share text; play Repeat in rounds of 3, 6 and 9; sort closer pools; meet the lever once a day, on Sort (Count pays its score as it is).
 
 ## Log
 
@@ -136,6 +143,15 @@ User can now: close the share text; play Repeat in rounds of 3, 6 and 9; sort cl
   - *Cost:* about half a day for the module, the mute lamp and wiring three screens (Stop, Repeat, the lever) to try on his phone; about a day more to tune the sounds by ear with him and carry them to the other screens. Size: small, then project if it goes card-wide. Tests: the module is tested with a stand-in audio context (it asks for the right sound, is silent when muted, never throws where audio is missing); how it sounds is his ear on his phone, not a check.
   - *Risk:* sound that is slightly late feels worse than none; it must fire on the touch itself, not on the animation's end.
 - 28 Nov. **He picked: S1, H2, J2, F2, D2**, accepted my other recommendations, and said the flow through the app still does not orient him. Recorded above under "His picks". Nothing built for the picks in this chat; he is running part C in a new one.
+- 28 Nov. **Part A2, the one lever moves to Sort** (his word: "Put the lever on the shape sorting task"; ruling 163).
+  - `config/screens.json`: `dares.doubleOn` was `["count"]`, now `["sort"]`. `config/games.json` untouched.
+  - **Count** now asks `doubles('count')` (closes review finding 14): Lock in, or keep or switch, goes straight to the reveal; `countOutcome` takes `choice: null` and pays through `paidFor`; it stores `choice: null` and no dare; the caption is "OF 100 · SIMULATED CROWD"; keep or switch's Hunch is unchanged. **What this does to points:** Count pays its 0 to 100 score as it is. Card 43, said 9 and kept: was 0 banked or −9 doubled, now 9. Card 43, said 14: was 94 banked or 188 doubled, now 94.
+  - **Sort** throws the lever again, on G-13's code, which was kept: right is beating half the crowd (base 50 or more); it pays `dared`, so 0 to 200 if right, 0 or minus the base if wrong. The play test's four cards: in order and banked 100; one pair out and doubled 160; backwards and banked 0; under half and doubled −21.
+  - **Dares on a day:** still three (the lever and Repeat's two), so the personality word's chances are unchanged.
+  - Tests: `day.test.ts` (the list is Sort), `count.test.ts` (no lever by hand on card 43 and over 60 cards), `scorecard.test.ts` and `scorecard.play.mjs` (the hand-built varied day's lost double is on Sort now; an old lost double on Count is dark), `sort.play.mjs` (the lever on four cards, `dared` recomputed from the stored play), `count.play.mjs` (no lever on four plays), `card.play.mjs` (Sort doubled on card 43 and banked on 44, no lever on Count). `same.mjs`, `pair.play.mjs`, `hideseek.play.mjs`: words only. `DESIGN.md`: the lever row says Sort only.
+  - Looked at, 390 by 720, card 43: Sort's lever beside `t6`. Same lamps, lever and buttons; Sort's violet and tag; the title is the shared "Sure of 50?" with its line (G-17 ruling 125), where the mock-up asked "Sure about 23?". **That wording is his complaint 9 and is now on Sort; not changed here.** Count's reveal beside `t7`: no lever caption, "OF 100 · SIMULATED CROWD", the Hunch line under it.
+  - Not updated: `tests/browser/settle.table.mjs` (still stale, as before).
+  - Checks: `bash scripts/ci-checks.sh`: `ci-checks: all passed` (356 unit tests) · `bash scripts/design-check.sh`: `design-check: pass` · `bash scripts/play-checks.sh`: `play-checks: 13 passed`.
 
 ## Rulings
 
@@ -144,3 +160,4 @@ Mine, under K03. Numbering runs on from G-17 (120 to 151).
 160. **The one lever is on Count.** His word: a game with a chosen answer, not Hide and Seek. Count's answer is one number you set and lock, and the truth is one number, so "how sure are you?" has something exact to be sure of. Pair was the other candidate (one tap, right or wrong), but its score is also your speed, so a right tap can still lose a double. Known clash, not new: the signed R-23 takes Count's lever away on "look at five" days, and the look has no screen yet (G-17 ruling 121 stands).
 161. **The personality word shows from two chances, not three.** His word: "The personality line must still work with fewer dares." The signed number (`rules.personality.minChances`, 3) is not changed in the file, but the card now passes its own (`config/screens.json` `dares.minChances`, 2) into the signed function, so the signed 3 no longer has any effect on the card: that is a signed number set aside on my reading of his word, and his to confirm. At 3 the word would show only for a player who goes on after round 1 and clears six lamps (35 to 53 in 100 of the simulated crowd clear six), and never for one who banks after round 1. **Known fault, left for him (review 4):** the word and its line can disagree. The simulated field's middle rate is one dare in three on every card, so 1 dare of 2 is called Bold under "Most take 1", and 1 of 3 is called Careful under the same line.
 162. **The graph read counts lamps in a row, not rounds cleared.** His ruling stands that the read is about how far everyone got in Repeat; with rounds of 3, 6 and 9 "rounds cleared" has four answers and Repeat has just told the player three of them. Each simulated player's best go is now also kept as lamps pressed right in a row (`reach`, 0 to 9: their run, or how far into the next round they got), from the same draw as their run, so the two always agree. To overrule: say "read on rounds" and the read is four columns.
+163. **The one lever is on Sort, not Count** (supersedes 160; his word, 28 Nov, "Put the lever on the shape sorting task", which also overrides my "the lever stays on Count until he has played once"). Read as a move, not an addition, because "one lever a day" is his. Sort fits his first word too: the order you lock is a chosen answer, and "right" is beating half the crowd. It also ends 160's clash: the signed R-23 list always has Sort on the lever, where it takes Count's away on "look at five" days. Count's lever words and pieces are kept; it goes back by its name in `doubleOn`.

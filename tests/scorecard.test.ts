@@ -12,12 +12,12 @@ const filled = (): Results => Object.fromEntries(STEPS.map((s) => [s, stepResult
 /** A day with everything a footlight can show: a wrong double, right doubles, a left step, a zero. */
 const varied = (): Results => ({
   stop: stepResult('stop', 64),
-  count: stepResult('count', -60, { dares: { taken: 1, offered: 1, cameOff: 0 } }),
+  count: stepResult('count', 70),
   repeat: stepResult('repeat', 80, { dares: { taken: 1, offered: 1, cameOff: 1 } }),
   jump: abandonedStep('jump'),
   hideseek: stepResult('hideseek', 120, { dares: { taken: 1, offered: 1, cameOff: 1 } }),
   pair: stepResult('pair', 160, { dares: { taken: 1, offered: 1, cameOff: 1 } }),
-  sort: stepResult('sort', 70, { dares: { taken: 0, offered: 1, cameOff: 0 } }),
+  sort: stepResult('sort', -60, { dares: { taken: 1, offered: 1, cameOff: 0 } }),
   read: stepResult('read', 0),
   find: stepResult('find', -13),
 });
@@ -88,7 +88,9 @@ describe('the footlights', () => {
   it('worked example: a wrong double is a loss, a left step is left, a zero is dark, Find below zero is not a loss', () => {
     const lamps = footlights(dayRecord(43, varied()), varied());
     const by = Object.fromEntries(lamps.map((l) => [l.step, l]));
-    expect(by.count).toMatchObject({ paid: -60, text: '−60', state: 'lost' });
+    // the lever is on Sort (G-18 ruling 163), so a lost double is Sort's
+    expect(by.sort).toMatchObject({ paid: -60, text: '−60', state: 'lost' });
+    expect(by.count).toMatchObject({ paid: 70, text: '70', state: 'lit' });
     expect(by.jump).toMatchObject({ paid: 0, text: '0', state: 'left' });
     expect(by.read).toMatchObject({ paid: 0, text: '0', state: 'dark' });
     expect(by.find).toMatchObject({ paid: -13, text: '−13', state: 'dark' });
@@ -97,10 +99,12 @@ describe('the footlights', () => {
   });
 
   it('a step below zero with no dare taken, or on a step with no double, is dark, not a loss', () => {
-    const banked: Results = { ...filled(), sort: stepResult('sort', -5, { dares: { taken: 0, offered: 1, cameOff: 0 } }), repeat: stepResult('repeat', -5, { dares: { taken: 1, offered: 1, cameOff: 0 } }) };
+    const banked: Results = { ...filled(), sort: stepResult('sort', -5, { dares: { taken: 0, offered: 1, cameOff: 0 } }), repeat: stepResult('repeat', -5, { dares: { taken: 1, offered: 1, cameOff: 0 } }), count: stepResult('count', -5, { dares: { taken: 1, offered: 1, cameOff: 0 } }) };
     const by = Object.fromEntries(footlights(dayRecord(43, banked), banked).map((l) => [l.step, l.state]));
     expect(by.sort).toBe('dark');
     expect(by.repeat).toBe('dark');
+    // an old stored lost double on Count, from before the lever moved to Sort: dark, not lost
+    expect(by.count).toBe('dark');
   });
 
   it('a step with no result is a dark lamp at 0', () => {
@@ -140,6 +144,8 @@ describe('the personality line and the minus sign', () => {
   it('the varied day has a word, and its line is built from the record', () => {
     const day = dayRecord(43, varied());
     expect(day.personality).not.toBeNull();
-    expect(personalityLine(day.personality!)).toBe(`You took 4 dares of 5. Most take ${day.personality!.most.acts}.`);
+    // by hand from varied(): Repeat 1 of 1, Hide and Seek 1 of 1, Pair 1 of 1, Sort 1 of 1 (Count
+    // has no lever since ruling 163, so no dare)
+    expect(personalityLine(day.personality!)).toBe(`You took 4 dares of 4. Most take ${day.personality!.most.acts}.`);
   });
 });

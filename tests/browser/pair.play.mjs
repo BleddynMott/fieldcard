@@ -1,6 +1,6 @@
 // G-12: Pair played through by tap from Ready to Next, on several cards: the twin tapped on one
 // and a wrong shape on others, keep on one and switch on another where the four disagree. Pair
-// offers no lever (G-18: one lever a day, on Count), so the reveal follows keep or switch. The twin, the four and the score are worked out here in Node
+// offers no lever (G-18: one lever a day, on Sort since ruling 163), so the reveal follows keep or switch. The twin, the four and the score are worked out here in Node
 // from the rules (loaded through Vite, no browser), and the stored result must equal them: the
 // screen asks and shows, it does not score.
 import { expect, launch } from './cdp.mjs';

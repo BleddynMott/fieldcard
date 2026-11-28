@@ -1,5 +1,5 @@
 // G-11: Hide and Seek, played by finger from Hide to Next on three cards: the best play and the
-// worst. It offers no lever (G-18: one lever a day, on Count), so the reveal follows Seek and the
+// worst. It offers no lever (G-18: one lever a day, on Sort since ruling 163), so the reveal follows Seek and the
 // step pays its 0-to-100 score as it is. The stored result is then worked out again here
 // in Node, from the rules' own functions and the stored `play` record, and must be the same: the
 // screen did not compute the score. The rules are loaded through Vite (they are TypeScript).

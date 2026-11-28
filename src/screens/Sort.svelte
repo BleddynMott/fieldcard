@@ -1,8 +1,8 @@
 <script lang="ts">
   // Sort (picked screen 12): five pools of light on a closed grey curtain. Ready brings the pools
   // up and starts the clock (G-17 ruling 122). Drag them into order,
-  // smallest to largest, and press Done; then, on a day Sort offers it, double or bank on the
-  // shared lever (picked screen 6); then the reveal on the same curtain. Every number comes from src/lib/rules/ (G-13).
+  // smallest to largest, and press Done; then, on a day Sort offers it (the one lever since G-18
+  // ruling 163), double or bank on the shared lever (picked screen 6); then the reveal on the same curtain. Every number comes from src/lib/rules/ (G-13).
   import { tick } from 'svelte';
   import Ask from '../components/lever/Ask.svelte';
   import Paid from '../components/lever/Paid.svelte';

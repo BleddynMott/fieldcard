@@ -1,13 +1,13 @@
 // Count's own helpers (G-08): the day's truth and crowd, the 13 numbers of the rail laid straight,
 // the crowd's hill under them, and the one place Count's result is put together from the rules
-// (countScore, rightFor, dared, meetHunch, stepResult). Nothing here sets a number of its own:
+// (countScore, rightFor, paidFor, meetHunch, stepResult). Nothing here sets a number of its own:
 // every score comes from the functions it calls. Pure and seeded; rulings 34 to 36 in
 // tasks/G-08-count.md.
 import { countParams } from '../config';
 import type { DareChoice } from './dare';
 import { values } from './field';
 import { fieldsFor } from './fields';
-import { dared, rightFor, stepResult, type StepResult } from './for-day';
+import { paidFor, rightFor, stepResult, type StepResult } from './for-day';
 import { countScore } from './for-events';
 import { countPeak, meetHunch, numberDistance, type Meet } from './read';
 
@@ -96,7 +96,8 @@ export interface CountPlay {
   crowd: number | null;
   final: number;
   kept: boolean;
-  choice: DareChoice;
+  /** The lever, or null on a day Count offers none (G-18: one lever a day, on Sort since ruling 163). */
+  choice: DareChoice | null;
   truth: number;
 }
 
@@ -106,7 +107,7 @@ export interface CountOutcome {
   base: number;
   /** What "right" means for the lever, as rightFor rules it (G-06 ruling 11: the base is 50 or more). */
   right: boolean;
-  /** What the step pays in Hands after the dare (dared). */
+  /** What the step pays in Hands: after the dare, or the base as it is with no lever (paidFor). */
   points: number;
   /** Keep or switch's Hunch (meetHunch); 0 when you and the crowd said the same. */
   hunch: number;
@@ -123,20 +124,22 @@ export function countFinal(day: CountDay, blind: number, meet: Meet): { agreed: 
 
 /**
  * Count's result, from the rules. blind: the number you locked in. meet: what you did when you
- * met the crowd (ignored when the crowd said the same, or there is no crowd). choice: the lever.
+ * met the crowd (ignored when the crowd said the same, or there is no crowd). choice: the lever,
+ * or null where Count offers none (doubles('count') is false): then the base is paid as it is
+ * and no dare is stored.
  */
-export function countOutcome(card: number, blind: number, meet: Meet, choice: DareChoice): CountOutcome {
+export function countOutcome(card: number, blind: number, meet: Meet, choice: DareChoice | null): CountOutcome {
   const day = countDay(card);
   if (!Number.isInteger(blind) || blind < 0 || blind > day.max) throw new Error('countOutcome: blind must be a whole number on the rail');
   const { agreed, kept, final } = countFinal(day, blind, meet);
   const hunch = agreed ? 0 : meetHunch(blind, day.crowd as number, meet, day.truth, numberDistance);
   const base = countScore(final, day.truth, day.answers);
   const right = rightFor('count', { exact: final === day.truth, base });
-  const points = dared(base, right, choice) + 0; // + 0: a lost double of nothing is 0, not -0
+  const points = paidFor(base, right, choice) + 0; // + 0: a lost double of nothing is 0, not -0
   const play: CountPlay = { blind, crowd: day.crowd, final, kept, choice, truth: day.truth };
   const result = stepResult('count', points, {
     extraHunch: hunch,
-    dares: { taken: choice === 'double' ? 1 : 0, offered: 1, cameOff: choice === 'double' && right ? 1 : 0 },
+    ...(choice ? { dares: { taken: choice === 'double' ? 1 : 0, offered: 1, cameOff: choice === 'double' && right ? 1 : 0 } } : {}),
     play,
   });
   return { play, base, right, points, hunch, result };
