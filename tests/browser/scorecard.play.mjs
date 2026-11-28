@@ -3,7 +3,7 @@
 // each against dayRecord(card, results) recomputed here in Node from the same rules. It presses
 // Share and checks the text copied, and the text shown when copying fails, against shareText.
 // Then a varied day, stored on the device as a finished card, is opened the way a returning
-// player opens it: the lamps' states, the minus signs and the personality line.
+// player opens it: the lamps' states, the minus signs, and no personality word (G-18).
 import { rulesServer } from './same.mjs';
 import { expect, launch } from './cdp.mjs';
 
@@ -12,7 +12,7 @@ const vite = await rulesServer('scorecard');
 const b = await launch();
 try {
   const { dayRecord, stepResult, abandonedStep, STEPS } = await vite.ssrLoadModule('/src/lib/rules/for-day.ts');
-  const { footlights, personalityLine, shareText } = await vite.ssrLoadModule('/src/lib/rules/for-scorecard.ts');
+  const { footlights, shareText } = await vite.ssrLoadModule('/src/lib/rules/for-scorecard.ts');
   const { cardNumber, localDay } = await vite.ssrLoadModule('/src/lib/card.ts');
   const { config } = await vite.ssrLoadModule('/src/lib/config.ts');
 
@@ -52,7 +52,7 @@ try {
     await onScorecard();
     const text = await checkPage(card, day, results);
     expect(text.includes(`CARD ${card} · DAY 1`), `card ${card}: the card and the day of your run`);
-    expect((await q('[data-word]')) === null, `card ${card}: no personality word on a day with no dares`);
+    expect((await q('[data-word]')) === null && (await q('[data-word-line]')) === null, `card ${card}: no personality word (G-18, his "161 no")`);
     expect((await b.eval('document.querySelectorAll("svg.stage [data-foot][data-state=lit]").length')) === 8, `card ${card}: eight lit lamps`);
 
     // Share copies the text, and the button says so
@@ -153,9 +153,9 @@ try {
   await checkPage(today, day, results);
   const states = await b.eval('Object.fromEntries([...document.querySelectorAll("[data-foot]")].map((g) => [g.dataset.foot, g.dataset.state]))');
   expect(states.sort === 'lost' && states.count === 'lit' && states.jump === 'left' && states.read === 'dark' && states.find === 'dark' && states.pair === 'lit', 'the varied day’s lamps: ' + JSON.stringify(states));
-  expect(day.personality !== null, 'the varied day to have a personality word');
-  expect((await q('[data-word]')) === day.personality.word, `the word to be ${day.personality.word}, got ${await q('[data-word]')}`);
-  expect((await q('[data-word-line]')) === personalityLine(day.personality), `the word's line, got ${await q('[data-word-line]')}`);
+  // the record still has a word, and the scorecard shows none (G-18, his "161 no")
+  expect(day.personality !== null, 'the varied day\'s record to keep its personality word');
+  expect((await q('[data-word]')) === null && (await q('[data-word-line]')) === null && !(await b.text()).includes(day.personality.word), `no personality word on the scorecard, got ${await q('[data-word]')}`);
   await b.eval('localStorage.clear(); true');
 
   expect(b.errors.length === 0, 'no page errors, got: ' + b.errors.join('; '));

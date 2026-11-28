@@ -9,7 +9,7 @@
   import Sign from '../components/stage/Sign.svelte';
   import Stage from '../components/stage/Stage.svelte';
   import type { DayRecord, StepId, StepResult } from '../lib/rules/for-day';
-  import { footlights, personalityLine, saidLine, shareText, signed } from '../lib/rules/for-scorecard';
+  import { footlights, saidLine, shareText, signed } from '../lib/rules/for-scorecard';
   import { tokenMs } from '../lib/tokens';
 
   let { card, day, results, streakDays = 0, preview = false, onagain }: { card: number; day: DayRecord; results: Partial<Record<StepId, StepResult>>; streakDays?: number; preview?: boolean; onagain?: () => void } = $props();
@@ -21,7 +21,6 @@
   const folds = Array.from({ length: 12 }, (_, i) => i * 34);
 
   const lamps = $derived(footlights(day, results));
-  const who = $derived(day.personality);
   const findSaid = $derived(saidLine(results.find)); // what you said on Find yourself, and how far off (G-18 F2)
   const top = $derived(`CARD ${card}${streakDays > 0 ? ` · DAY ${streakDays}` : ''}`);
 
@@ -115,11 +114,8 @@
   <text x="195" y="282" class="t-body say cream mid" data-better={day.better}>Better than {day.better} in 100 today.</text>
   {#if findSaid}<text x="195" y="308" class="t-dots dots-s cap mid you" data-find-said>{findSaid}</text>{/if}
   <text x="195" y={findSaid ? 334 : 308} class="t-dots dots-s cap mid amber" data-hands={day.score.hands} data-hunch={day.score.hunch}>HANDS {signed(day.score.hands)} · HUNCH {signed(day.score.hunch)}</text>
-  {#if who}
-    <text x="195" y="372" class="t-title word mid" data-word={who.word}>{who.word}</text>
-    <text x="195" y="398" class="t-body sub mid" data-word-line>{personalityLine(who)}</text>
-  {/if}
-  <Dots x={195} y={who ? 424 : findSaid ? 360 : 334} text="SIMULATED CROWD" paint="var(--mute)" />
+  <!-- no personality word (G-18, his "161 no"): the record keeps it; nothing shows it until it can agree with its line -->
+  <Dots x={195} y={findSaid ? 360 : 334} text="SIMULATED CROWD" paint="var(--mute)" />
 
   <!-- the stage front, and on its edge one footlight a game -->
   <rect x="0" y={HEM} width="390" height="40" style="fill:var(--balcony)" />

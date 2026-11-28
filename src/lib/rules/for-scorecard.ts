@@ -80,7 +80,6 @@ export function shareText(day: DayRecord, card: number): string {
     `${signed(s.points)} ${Math.abs(s.points) === 1 ? 'point' : 'points'} · better than ${day.better} in 100${day.simulated ? ' · simulated crowd' : ''}`,
     `Hands ${signed(s.hands)} · Hunch ${signed(s.hunch)}`,
   ];
-  const p = day.personality;
-  if (p) lines.push(`${p.word}: ${p.you.acts} ${dares(p.you.acts)} of ${p.you.chances}`);
+  // no personality word (G-18, his "161 no"): the scorecard shows none, so its text says none
   return lines.join('\n');
 }

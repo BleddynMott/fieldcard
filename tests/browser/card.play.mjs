@@ -2,7 +2,7 @@
 // and drag as a player plays them, Next on each reveal, to the scorecard. Nothing is started with
 // ?at=: every step is reached through the one before it. At each reveal the result the screen
 // handed to the card is read from the page and kept; on the scorecard the big number, Hands,
-// Hunch, the nine footlights, "better than N" and the personality line are checked against
+// Hunch, the nine footlights and "better than N" are checked (and that no personality word shows) against
 // dayScore, placeSoFar and dayPersonality worked out here in Node from the nine results kept
 // (the rules are TypeScript, loaded through Vite; no browser involved).
 // Find yourself's truth and the scorecard's "better than" are one number (G-18 F2, ruling 165).
@@ -365,10 +365,8 @@ try {
       expect(shown[i][2] === lamps[i].state, `card ${card}: ${step}'s footlight to be ${lamps[i].state}, got ${shown[i][2]}`);
     });
     expect(D.STEPS.reduce((t, s) => t + score.paid[s], 0) === score.points, 'the nine footlights to add up to the big number');
-    if (who) {
-      expect((await q('[data-word]')) === who.word, `card ${card}: the personality word to be ${who.word}, got ${await q('[data-word]')}`);
-      expect((await q('[data-word-line]')) === S.personalityLine(who), `card ${card}: the word's line to be "${S.personalityLine(who)}", got ${await q('[data-word-line]')}`);
-    } else expect((await q('[data-word]')) === null, `card ${card}: no personality word, got ${await q('[data-word]')}`);
+    // the record keeps a word; the scorecard shows none (G-18, his "161 no")
+    expect((await q('[data-word]')) === null && (await q('[data-word-line]')) === null && !(who && (await b.text()).includes(who.word)), `card ${card}: no personality word on the scorecard`);
     await quiet('on the scorecard');
     return { card, kept, score, better, who, lines, keeps, switches, states: shown.map((s) => s[2]) };
   }

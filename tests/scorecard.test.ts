@@ -33,8 +33,8 @@ const byHand = (over: Partial<DayRecord> = {}): DayRecord => ({
 });
 
 describe('the share text', () => {
-  it('worked example: four lines when the day has a word', () => {
-    expect(shareText(byHand(), 43)).toBe('Fieldcard 43\n186 points · better than 64 in 100 · simulated crowd\nHands 122 · Hunch 64\nBold: 3 dares of 3');
+  it('worked example: three lines, and no word even when the day has one (G-18, his "161 no")', () => {
+    expect(shareText(byHand(), 43)).toBe('Fieldcard 43\n186 points · better than 64 in 100 · simulated crowd\nHands 122 · Hunch 64');
   });
 
   it('three lines without a word; one point and one dare are singular; a minus keeps its sign', () => {
@@ -44,7 +44,7 @@ describe('the share text', () => {
       better: 2,
       personality: { word: 'Careful', you: { acts: 1, chances: 3, right: 0 }, most: { acts: 1, right: 1 } },
     });
-    expect(shareText(one, 9)).toBe('Fieldcard 9\n1 point · better than 2 in 100 · simulated crowd\nHands 11 · Hunch −10\nCareful: 1 dare of 3');
+    expect(shareText(one, 9)).toBe('Fieldcard 9\n1 point · better than 2 in 100 · simulated crowd\nHands 11 · Hunch −10');
   });
 
   it('a field that is not simulated is not called one', () => {
@@ -57,14 +57,14 @@ describe('the share text', () => {
     expect(shareText(day, 43)).toBe(`Fieldcard 43\n390 points · better than ${day.better} in 100 · simulated crowd\nHands 250 · Hunch 140`);
   });
 
-  it('over 60 cards: the same twice, three or four lines, words and numbers only, no link', () => {
+  it('over 60 cards: the same twice, three lines, words and numbers only, no link', () => {
     for (const card of cards) {
       for (const results of [filled(), varied()]) {
         const day = dayRecord(card, results);
         const text = shareText(day, card);
         expect(shareText(dayRecord(card, results), card)).toBe(text);
         const lines = text.split('\n');
-        expect(lines.length).toBe(day.personality ? 4 : 3);
+        expect(lines.length).toBe(3);
         expect(lines[0]).toBe(`Fieldcard ${card}`);
         // letters, digits, spaces, a minus, a middle dot and a colon: no link, no picture, no mark-up
         for (const line of lines) expect(line).toMatch(/^[A-Za-z0-9 −·:]+$/);
