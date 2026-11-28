@@ -87,7 +87,7 @@ describe('a share becomes cards (ruling 91)', () => {
 });
 
 describe('the fact line', () => {
-  it('is the share that cleared the right half of the columns: 2 or more of 0 to 3', () => {
+  it('is the share in the right half of the columns: 2 or more of 0 to 3', () => {
     expect(readFact([10, 29, 30, 31])).toEqual({ lamps: 2, share: 61 });
     expect(readFact([40, 30, 20, 10])).toEqual({ lamps: 2, share: 30 });
     expect(factLine([10, 29, 30, 31])).toBe('61% got 2 lamps or more.');

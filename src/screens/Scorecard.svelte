@@ -62,9 +62,17 @@
     clearTimeout(timer);
   });
   /** The shown text goes away on Close, on Escape, or on a tap outside it (G-18 spec 1). */
+  let closeBtn: HTMLButtonElement | undefined = $state();
   function closeText() {
-    if (said === 'byhand') said = '';
+    if (said !== 'byhand') return;
+    said = '';
+    // a keyboard goes back to Share, where it came from
+    document.querySelector<SVGGElement>('[data-btn="share"]')?.focus({ preventScroll: true });
   }
+  // when the text is shown, a keyboard lands on Close
+  $effect(() => {
+    if (said === 'byhand') closeBtn?.focus({ preventScroll: true });
+  });
   function escKey(e: KeyboardEvent) {
     if (e.key === 'Escape') closeText();
   }
@@ -131,7 +139,7 @@
     <div class="veil" data-share-veil onclick={closeText}></div>
     <div class="byhand">
       <pre data-share-text>{text}</pre>
-      <button type="button" class="close" data-btn="share-close" onclick={closeText}>Close</button>
+      <button type="button" class="close" data-btn="share-close" bind:this={closeBtn} onclick={closeText}>Close</button>
     </div>
   {/if}
 </div>
@@ -191,7 +199,7 @@
   .close {
     display: block;
     margin: var(--space-3) 0 0 auto;
-    padding: var(--space-2) var(--space-6);
+    padding: var(--space-3) var(--space-6);
     border: 0;
     border-radius: var(--space-6);
     background: var(--cream);

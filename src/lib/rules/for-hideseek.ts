@@ -4,7 +4,7 @@
 import type { DareChoice } from './dare';
 import { values } from './field';
 import { fieldsFor } from './fields';
-import { dared, rightFor, stepResult, type StepResult } from './for-day';
+import { paidFor, rightFor, stepResult, type StepResult } from './for-day';
 import { hideSeekPoints } from './for-events';
 import { hideScore, seekScore, type Point, type Spot } from './hideseek';
 import { rules } from './params';
@@ -101,7 +101,7 @@ export function hideSeekOutcome(card: number, spotId: number, seek: Point, choic
   const found = seekScore(seek, values(F.hides));
   const base = hideSeekPoints(hide, found);
   const right = rightFor('hideseek', { base });
-  const points = choice ? dared(base, right, choice) : base;
+  const points = paidFor(base, right, choice);
   const taken = choice === 'double' ? 1 : 0;
   const play: HideSeekPlay = { spot: spotId, seek: { x: seek.x, y: seek.y }, hide: Math.round(hide), seekScore: Math.round(found), ...(choice ? { choice } : {}) };
   return {

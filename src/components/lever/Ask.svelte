@@ -3,7 +3,8 @@
 <script lang="ts">
   // Double or bank as every step asks it (G-17 ruling 125): the shared lever at its own size and
   // place, the step's tag, and one question with one line saying what "right" means. Count, Pair,
-  // Sort and Hide and Seek all draw this and nothing else on their lever state.
+  // Sort and Hide and Seek all draw this and nothing else on their lever state, on whichever of
+  // them config/screens.json puts on the lever (Count only since G-18).
   import Lever from '../stage/Lever.svelte';
   import Tag from '../stage/Tag.svelte';
   import Title from '../stage/Title.svelte';

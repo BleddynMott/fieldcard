@@ -73,6 +73,10 @@ try {
     // and it can be closed (G-18 spec 1): by its button, by Escape, by a tap outside; Share shows it again
     const shown = () => b.waitFor('document.querySelector("[data-share-text]")', 3000, 'the share text to be shown again');
     const gone = (how) => b.waitFor('!document.querySelector("[data-share-text]")', 2000, `card ${card}: ${how} to close the share text`);
+    expect((await b.eval('document.activeElement?.dataset?.btn')) === 'share-close', `card ${card}: a keyboard to land on Close`);
+    await b.tap('[data-share-text]'); // a tap on the text itself, to select it, leaves it up
+    expect((await q('[data-share-text]')) === want, `card ${card}: a tap on the share text to leave it shown`);
+    expect((await b.eval('document.querySelector("[data-btn=share-close]").getBoundingClientRect().height')) >= 40, `card ${card}: Close to be a finger's height`);
     await b.tap('[data-btn=share-close]');
     await gone('Close');
     await b.press('share');

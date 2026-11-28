@@ -5,12 +5,13 @@ import { rulesServer } from './same.mjs';
 
 export async function loadRules() {
   const vite = await rulesServer('repeat');
-  const [events, fields, field, repeat] = await Promise.all(['/src/lib/rules/for-events.ts', '/src/lib/rules/fields.ts', '/src/lib/rules/field.ts', '/src/lib/events/repeat.ts'].map((m) => vite.ssrLoadModule(m)));
+  const [events, fields, field, repeat, forRepeat] = await Promise.all(['/src/lib/rules/for-events.ts', '/src/lib/rules/fields.ts', '/src/lib/rules/field.ts', '/src/lib/events/repeat.ts', '/src/lib/rules/for-repeat.ts'].map((m) => vite.ssrLoadModule(m)));
   return {
     sequence: (card) => repeat.generateRepeat(card).sequence,
     lengths: () => repeat.roundLengths(),
     fieldLongest: (card) => field.values(fields.fieldsFor(card).repeat.longest),
     repeatScore: events.repeatScore,
+    repeatEnd: forRepeat.repeatEnd,
     close: () => vite.close(),
   };
 }

@@ -4,7 +4,7 @@ import { nextMove, resultsOf, STEPS } from '../src/lib/run';
 import { doubleOrBank } from '../src/lib/rules/dare';
 import { fieldsFor } from '../src/lib/rules/fields';
 import { countScore, hideSeekPoints, jumpRun, jumpScore, lightAt, lightOf, repeatScore, sortScore, takeoffAt } from '../src/lib/rules/for-events';
-import { abandonedStep, betterThan, BUCKET, dared, dayPersonality, dayRecord, dayScore, doubles, fieldDay, handsTruth, leverCaption, PLAIN_CAPTION, readForm, rightFor, selectScore, stepResult } from '../src/lib/rules/for-day';
+import { abandonedStep, betterThan, BUCKET, dared, dayPersonality, dayRecord, dayScore, doubles, fieldDay, handsTruth, leverCaption, paidFor, PLAIN_CAPTION, readForm, rightFor, selectScore, stepResult } from '../src/lib/rules/for-day';
 import { pairField, pairPickCard, pairPickScore } from '../src/lib/rules/for-pair';
 import { openStopPoints, openStopScore, openStopScoresWithin, peekField, peekLine, simPeekLine, simStopPoints, stopFields } from '../src/lib/rules/for-stop';
 import { AttemptStore, MemoryKV } from '../src/lib/store';
@@ -330,6 +330,15 @@ describe('the day adds up (R-20)', () => {
     expect(d.paid).toEqual({ sort: 37, pair: 83, hideseek: 44 });
     expect(d.dares).toEqual({ taken: 0, offered: 0, cameOff: 0 });
     expect(PLAIN_CAPTION).toBe('OF 100');
+    // by hand: no lever pays the base whether or not it is "right"; a lever pays the signed rule
+    expect(paidFor(42, false, null)).toBe(42);
+    expect(paidFor(81, true, null)).toBe(81);
+    expect(paidFor(0, false, null)).toBe(0);
+    expect(paidFor(42, false, 'bank')).toBe(0);
+    expect(paidFor(42, false, 'double')).toBe(-42);
+    expect(paidFor(81, true, 'bank')).toBe(81);
+    expect(paidFor(81, true, 'double')).toBe(162);
+    expect(() => paidFor(NaN, true, null)).toThrow();
   });
 });
 

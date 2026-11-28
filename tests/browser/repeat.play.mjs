@@ -24,6 +24,9 @@ async function ended(card, want) {
   const r = JSON.parse(await b.eval(at('result')));
   const field = R.fieldLongest(card);
   const again = R.repeatScore(r.play.clearedLen, r.play.outcome, field);
+  // and against the screen's own rule, repeatEnd, from the play record (G-18 named check 2)
+  const end = R.repeatEnd(card, r.play.cleared, r.play.outcome);
+  expect(r.hands === end.points && r.play.clearedLen === end.clearedLen, `card ${card}: stored ${r.hands} to equal repeatEnd's ${end.points}`);
   expect(r.hands === again, `card ${card}: stored hands ${r.hands} to equal repeatScore from the play record, ${again}`);
   expect(r.hunch === 0, 'Repeat to pay no Hunch');
   const { timeMs, ...play } = r.play;
@@ -76,8 +79,27 @@ try {
     const f = await ended(card, { play: { cleared: 1, clearedLen: lengths[0], outcome: 'failed' }, dares: { taken: 1, offered: 1, cameOff: 0 } });
     expect(f.hands === 0, 'a missed round to pay 0');
   }
+  // (c) all three rounds, 3 then 6 then 9 lamps, going on twice: the last round banks itself
+  {
+    const card = 45;
+    const seq = R.sequence(card);
+    expect(same(lengths, [3, 6, 9]), 'rounds to be 3, 6 and 9 lamps, got ' + lengths);
+    await b.goto(`${process.env.BASE}/?card=${card}&at=repeat`);
+    await b.press('ready');
+    for (let round = 1; round <= 3; round++) {
+      await b.waitFor(`${at('state')} === 'turn' && ${at('round')} === '${round}'`, 30000, `your turn in round ${round}`);
+      expect((await b.eval(at('len'))) === String(lengths[round - 1]), `round ${round} to be ${lengths[round - 1]} lamps`);
+      await pressBack(b, seq, round, lengths[round - 1]);
+      if (round < 3) {
+        await b.waitFor(`${at('state')} === 'bank'`, 4000, `bank or go on after round ${round}`);
+        await b.press('b');
+      }
+    }
+    const all = await ended(card, { play: { cleared: 3, clearedLen: 9, outcome: 'finished' }, dares: { taken: 2, offered: 2, cameOff: 2 } });
+    expect(all.hands === R.repeatScore(9, 'finished', R.fieldLongest(card)), 'all nine lamps to pay the top score');
+  }
   expect(b.errors.length === 0, 'no page errors, got: ' + b.errors.join('; '));
-  console.log('repeat: on cards 43 and 44, two rounds then bank, and a go-on then a miss; stored points equal repeatScore recomputed in Node');
+  console.log('repeat: on cards 43 and 44, two rounds then bank, and a go-on then a miss; on card 45 all three rounds (3, 6, 9); stored points equal repeatScore recomputed in Node');
 } finally {
   await b.close();
   await R.close();

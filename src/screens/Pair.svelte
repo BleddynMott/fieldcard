@@ -21,7 +21,7 @@
   import Title from '../components/stage/Title.svelte';
   import TwoButtons from '../components/stage/TwoButtons.svelte';
   import type { DareChoice } from '../lib/rules/dare';
-  import { dared, doubles, rightFor, stepResult, type StepId, type StepResult } from '../lib/rules/for-day';
+  import { doubles, paidFor, rightFor, stepResult, type StepId, type StepResult } from '../lib/rules/for-day';
   import { fourTally, pairDares, pairField, pairFound, pairLook, pairMeet, pairPickCard, pairPickScore, type PairMeet } from '../lib/rules/for-pair';
   import { meetHunch, pickDistance } from '../lib/rules/read';
   import { CX10 } from '../lib/stage';
@@ -99,7 +99,7 @@
     base = pairPickScore(twin, ms, pairField(card).ms);
     right = rightFor('pair', { twin, base });
     const hunch = crowd < 0 ? 0 : meetHunch(blind, crowd, kept ? 'keep' : 'switch', board.twin, pickDistance);
-    stored = stepResult('pair', c ? dared(base, right, c) : base, {
+    stored = stepResult('pair', paidFor(base, right, c), {
       extraHunch: hunch,
       ...(c ? { dares: pairDares(c, right) } : {}),
       play: { blind, ms, four: meet.four, crowd: meet.crowd ?? null, offered, kept, ...(c ? { choice: c } : {}) },

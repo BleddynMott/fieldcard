@@ -100,6 +100,13 @@ export function dared(base: number, right: boolean, choice: DareChoice): number 
   return doubleOrBank(right, whole(base, 'dared'), choice);
 }
 
+/** What a step pays from its 0-to-100 base: through the lever where one was thrown; with no
+ *  lever offered (choice null; G-18, one lever a day) the base as it is. The one place this is
+ *  decided, so no screen decides it. */
+export function paidFor(base: number, right: boolean, choice: DareChoice | null): number {
+  return choice ? dared(base, right, choice) : whole(base, 'paidFor');
+}
+
 /** What a step that offers no lever says under its number: its 0-to-100 score as it is, as
  *  Repeat and Long jump say it (G-18 spec 4). */
 export const PLAIN_CAPTION = 'OF 100';

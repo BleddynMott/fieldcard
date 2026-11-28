@@ -20,7 +20,7 @@
   import Title from '../components/stage/Title.svelte';
   import { blobPath, blobRadius, generateSort, sortResult, type SortResult } from '../lib/events/sort';
   import type { DareChoice } from '../lib/rules/dare';
-  import { dared, doubles, rightFor, stepResult, type StepId, type StepResult } from '../lib/rules/for-day';
+  import { doubles, paidFor, rightFor, stepResult, type StepId, type StepResult } from '../lib/rules/for-day';
   import { sortScore } from '../lib/rules/for-events';
   import { cardsUp, outOfPlace, perfectShare, sortDares, sortField, truePlaces } from '../lib/rules/for-sort';
   import { tokenMs } from '../lib/tokens';
@@ -122,7 +122,7 @@
   function choose(ch: DareChoice | null) {
     if (!mine || stored) return;
     right = rightFor('sort', { perfect: mine.pairsOut === 0, base });
-    const paid = ch ? dared(base, right, ch) : base;
+    const paid = paidFor(base, right, ch);
     choice = ch;
     stored = stepResult('sort', paid, {
       ...(ch ? { dares: sortDares(ch, right) } : {}),
