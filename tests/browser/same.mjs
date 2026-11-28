@@ -124,3 +124,22 @@ export async function doubleTapStays(b, x, y, screen, who) {
   const on = await b.eval('document.querySelector("[data-screen]")?.dataset.screen');
   expect(on === screen, `${who}: a double tap to leave the reveal up, not press Next (still on ${screen}), got ${on}`);
 }
+
+/** G-18 H2: a reveal's result in one form: the points with POINTS, the small dial with its needle
+ *  at your place in the crowd at this game, and the line "BETTER THAN N IN 100 · SIMULATED
+ *  CROWD"; Next in its place. better is worked out by the caller in Node (stepBetter). */
+export async function resultSays(b, who, { points, better }) {
+  const next = await face(b, 'next');
+  expect(same(next, ['Next', 206, 604, 160]), `${who}: Next to be the shared one at (206, 604), 160 wide, got ${JSON.stringify(next)}`);
+  const r = await b.eval(`(() => { const g = document.querySelector('[data-result-points]'); if (!g) return null; const m = g.querySelector('[data-meter]'); return { points: Number(g.dataset.resultPoints), better: Number(g.dataset.resultBetter), shown: g.querySelector('[data-score]').textContent, word: [...g.querySelectorAll('text')].some((t) => t.textContent === 'POINTS'), meter: Number(m.dataset.meter), lit: m.querySelectorAll('.bulb.lit').length, needle: !!m.querySelector('[data-needle]'), line: g.querySelector('[data-result-line]').textContent }; })()`);
+  expect(r, `${who}: the result in H2's form`);
+  expect(r.points === points && r.shown === String(points).replace('-', '−') && r.word, `${who}: the points to be ${points}, with POINTS, got ${JSON.stringify(r)}`);
+  expect(r.better === better && r.meter === better && r.needle, `${who}: the dial's needle at ${better}, got ${JSON.stringify(r)}`);
+  expect(r.lit === Math.floor(better / 10) + 1, `${who}: the dial's bulbs lit up to ${better} (${Math.floor(better / 10) + 1}), got ${r.lit}`);
+  expect(r.line === `BETTER THAN ${better} IN 100 · SIMULATED CROWD`, `${who}: the line, got "${r.line}"`);
+  await noLarge(b, who);
+}
+
+/** G-18 S1: the nine small footlights, as data-rail says them: 'at' for this game, the played
+ *  ones by state, 'to' for those to come. */
+export const railOf = (b) => b.eval(`document.querySelector('[data-rail]')?.dataset.rail ?? null`);

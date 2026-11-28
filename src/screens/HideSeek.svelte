@@ -3,13 +3,15 @@
   // a dark stage. Hide: tap a piece, and your light leaks out from behind it. Seek: drag the
   // follow spot to where you think most people hid. Then, on a day it is offered, double or bank;
   // then the sealed reveal of both: nothing of the crowd is read or drawn before both are locked.
+  // G-18 H2: on the reveal each half sits on the picture as a plate (on your piece, on your spot),
+  // and the result is the points, a small dial with your place in the crowd at this game, and one
+  // line; nine small footlights stand on the stage's edge.
   // Every score comes from src/lib/rules/ (for-hideseek.ts hideSeekOutcome); the screen only
   // says which piece and where the spot was put.
   import Apron from '../components/stage/Apron.svelte';
   import Boards from '../components/stage/Boards.svelte';
   import Button from '../components/stage/Button.svelte';
   import Curtains from '../components/stage/Curtains.svelte';
-  import Dots from '../components/stage/Dots.svelte';
   import Heads from '../components/stage/Heads.svelte';
   import NextButton from '../components/stage/NextButton.svelte';
   import Shade from '../components/stage/Shade.svelte';
@@ -20,10 +22,13 @@
   import Paid from '../components/lever/Paid.svelte';
   import Flat from '../components/hideseek/Flat.svelte';
   import FollowSpot from '../components/hideseek/FollowSpot.svelte';
+  import Footlights from '../components/understood/Footlights.svelte';
+  import Plate from '../components/understood/Plate.svelte';
+  import Result from '../components/understood/Result.svelte';
   import { FLATS } from '../components/hideseek/flats';
-  import { FRONT, HZ, onPlayground, standing, toFloor } from '../components/hideseek/floor';
+  import { FRONT, HZ, onPlayground, ringPoints, standing, toFloor, toStage } from '../components/hideseek/floor';
   import type { DareChoice } from '../lib/rules/dare';
-  import { doubles, type StepId, type StepResult } from '../lib/rules/for-day';
+  import { doubles, stepBetter, type StepId, type StepResult } from '../lib/rules/for-day';
   import { hideSeekOutcome, hideSeekReveal, type HideSeekOutcome, type HideSeekReveal } from '../lib/rules/for-hideseek';
   import { generatePlayground, spotsFound, type Point } from '../lib/rules/hideseek';
   import { rules } from '../lib/rules/params';
@@ -32,7 +37,7 @@
 
   import { onMount } from 'svelte';
 
-  let { card, onstart, onresult, onnext }: { card: number; results: Partial<Record<StepId, StepResult>>; onstart: () => void; onresult: (r: StepResult) => void; onnext: () => void } = $props();
+  let { card, results, onstart, onresult, onnext }: { card: number; results: Partial<Record<StepId, StepResult>>; onstart: () => void; onresult: (r: StepResult) => void; onnext: () => void } = $props();
 
   const gel = 'var(--hide)';
   // the step counts as started the moment the playground can be seen, so a reload cannot buy a
@@ -169,6 +174,20 @@
   }
   $effect(() => () => clearTimeout(timer));
 
+  // H2: where the two plates go. The hide plate hangs over your piece with a line down to it; the
+  // seek plate sits under your spot's ring. If they would meet, the seek plate drops below.
+  const plates = $derived.by(() => {
+    if (phase !== 'reveal' || !outcome || mineId === null) return null;
+    const p = pieces.find((q) => q.id === mineId)!;
+    const top = p.y - FLATS[p.kind].h * p.s;
+    const hy = Math.max(166, top - 16);
+    const spot = toStage(seek);
+    const ringBottom = Math.max(...ringPoints(seek, P.seekRadius, 32).map((q) => q[1]));
+    let sy = Math.min(FRONT - 16, ringBottom + 20);
+    if (Math.abs(sy - hy) < 26) sy = Math.min(FRONT - 16, hy + 28);
+    return { hide: { x: p.x, y: hy, lead: [p.x, hy + 7, p.x, top + 4] as [number, number, number, number] }, seek: { x: spot.x, y: sy } };
+  });
+  const better = $derived(phase === 'reveal' && outcome && !thrown ? stepBetter(card, 'hideseek', outcome.result.hunch) : null);
   const fact = $derived(reveal?.biggest ? [`The ${reveal.biggest.kind} ${reveal.biggest.tied ? 'tied for' : 'drew'}`, 'the biggest crowd.'] : ['Nobody hid today.']);
   const labels: Record<Phase, string> = { hide: 'Hide: tap a piece of scenery to hide behind', seek: 'Seek: drag the follow spot to where most people hid', dare: 'Hide and Seek: double or bank', reveal: 'Hide and Seek: where everyone hid' };
 </script>
@@ -267,13 +286,18 @@
       {:else if outcome}
         <Tag label="HIDE AND SEEK" {gel} />
         <Title lines={fact} />
+        <!-- the two halves the score is the mean of, each on the thing it is about (H2) -->
+        {#if plates}
+          <g data-hide={outcome.hide}><Plate x={plates.hide.x} y={plates.hide.y} text="{outcome.hide} IN 100 LOOKED ELSEWHERE" lead={plates.hide.lead} /></g>
+          <g data-seek={outcome.seek}><Plate x={plates.seek.x} y={plates.seek.y} text="{outcome.seek} IN 100 HID IN YOUR LIGHT" /></g>
+        {/if}
+        <Footlights y={FRONT} {results} at="hideseek" />
         <Shade y={560} />
-        <!-- the two halves the score is the mean of, small, over what the step paid -->
-        <text x="28" y="566" class="t-dots dots-l num" data-hide={outcome.hide}>{outcome.hide}</text>
-        <Dots x={36 + String(outcome.hide).length * 13} y={564} text="IN 100 MISSED YOU" anchor="start" />
-        <text x="28" y="590" class="t-dots dots-l num" data-seek={outcome.seek}>{outcome.seek}</text>
-        <Dots x={36 + String(outcome.seek).length * 13} y={588} text="IN 100 YOU FOUND" anchor="start" />
-        <Paid step="hideseek" paid={outcome.result.hunch} base={outcome.base} right={outcome.right} choice={thrown} />
+        {#if better !== null}
+          <Result points={outcome.result.hunch} {better} />
+        {:else}
+          <Paid step="hideseek" paid={outcome.result.hunch} base={outcome.base} right={outcome.right} choice={thrown} />
+        {/if}
         <NextButton onclick={held.next} />
       {/if}
     </g>
