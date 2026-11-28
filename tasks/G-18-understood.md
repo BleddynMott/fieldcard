@@ -2,8 +2,8 @@
 
 ## Restart point (update after every step)
 
-- **Done:** part A (four faults, five commits, the review's fixes in); part B's page drawn, rendered and read; the note on clicks (28 Nov). All three checks pass.
-- **Next: his pick** from `design/directions/understood-g18.html`: one id a row (S, H, J, F, D). My picks: S1 H1 J2 F1 D2. Then build the pick on Stop, Hide and Seek's reveal and Long jump only, for his phone. Also his: where the one lever sits now that Hide and Seek pays about 50 whatever you do (review 13); ruling 161 (a signed number set aside); ruling 162 (the read counts lamps).
+- **Done:** part A (four faults, the review's fixes in); part B's page; the note on clicks; **his picks, 28 Nov: S1, H2, J2, F2, D2** and my other recommendations accepted (see "His picks" below). All three checks passed on `b6b9189`.
+- **Next (a new chat):** part C, build the picks on three screens only (Stop with the peek, Hide and Seek's reveal, Long jump) plus F2 and D2, for his phone; drop the personality word (161 no); fill the read's empty column at 2 lamps (162 ok). And a new design pass, drawn before it is built: **the flow through the whole card**, which he says is still not good enough to know where you are.
 - **Rulings:** from 160, at the bottom.
 
 Size: project, and why: it changes how every screen explains itself, what a result says, which steps carry the lever, and two games' difficulty numbers in `config/games.json`. The interview is his words below and his answers to my questions.
@@ -37,6 +37,19 @@ Size: project, and why: it changes how every screen explains itself, what a resu
 ## His second word, 27 Nov (the job)
 
 Part A, the plain faults, first, with tests, a commit each. On the lever, as first written: "Double or bank comes off every game except Hide and Seek, one lever a day. Keep the rule and the Lever piece; just stop offering it on Count, Pair and Sort. The personality line must still work with fewer dares." On Repeat: "rounds are 3 lamps, then 6, then 9, not +1 each round." Part B, one page of options on three screens, then stop for his pick. And on the lever: "not hind and seek for the lever choose a game that has that has like a chosen answer rahte rhtan something liek hide and seek which is more qualitative in terms fo rough location".
+
+## His picks, 28 Nov (as written)
+
+> D2, F2, J2, H2, S1, accept the rest of your recommendatinos, andw ant to run it in new chat. Still doesn't have good enough flow thoruhg the app to orient yourself and know where you are overall so that neesd works
+
+What that settles (my reading, for him to correct):
+- **S1**: every game opens with its sign over its machine, the light runs once by itself, one line above the thumb; the peek is asked second, by its buttons. Nine footlights on the stage's edge.
+- **H2**: Find yourself's dial, small, on every reveal: your place in the crowd is the needle, LAST to BEST, beside the points. (I had recommended H1.) The two halves sit on the picture.
+- **J2**: Long jump's runway is empty while you play; the crowd's cards come with the result.
+- **F2**: Find yourself asks for the number the scorecard is about to show. **This changes a signed rule on his word:** the truth becomes your place on the whole day so far, not your Hands (G-06 ruling 14, Q4). (I had recommended F1.)
+- **D2**: on Draw, faint cards rise under your line.
+- **"The rest of your recommendations":** `161 no`, so the personality word is dropped until it can agree with its line; `162 ok`, the read counts lamps, and the empty column at 2 lamps is to be fixed; the lever stays on Count until he has played once; clicks are tried (Stop, Repeat, the lever) after the picks are on his phone.
+- **Not settled, and the main thing:** "Still doesn't have good enough flow through the app to orient yourself and know where you are overall." S1's footlights and S3's bill were my two answers and neither is enough. This needs its own options, drawn across the whole card (Home to scorecard), before any of it is built.
 
 ## Spec
 
@@ -122,6 +135,7 @@ User can now: close the share text; play Repeat in rounds of 3, 6 and 9; sort cl
   - *What it needs from him:* a mute switch (one small lamp on Home, remembered on the device) and the rule that it starts muted or not; the iPhone's silent switch mutes it anyway.
   - *Cost:* about half a day for the module, the mute lamp and wiring three screens (Stop, Repeat, the lever) to try on his phone; about a day more to tune the sounds by ear with him and carry them to the other screens. Size: small, then project if it goes card-wide. Tests: the module is tested with a stand-in audio context (it asks for the right sound, is silent when muted, never throws where audio is missing); how it sounds is his ear on his phone, not a check.
   - *Risk:* sound that is slightly late feels worse than none; it must fire on the touch itself, not on the animation's end.
+- 28 Nov. **He picked: S1, H2, J2, F2, D2**, accepted my other recommendations, and said the flow through the app still does not orient him. Recorded above under "His picks". Nothing built for the picks in this chat; he is running part C in a new one.
 
 ## Rulings
 
