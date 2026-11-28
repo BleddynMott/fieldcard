@@ -3,14 +3,14 @@
 <script lang="ts">
   // G-18 S1: the game's own sign, hung on two chains over its machine: its name, lit, and which
   // game of the day it is. Every game opens on it before it asks anything. Drawn from
-  // understood-g18.html sign18.
+  // understood-g18.html sign18. It drops in on its chains when it first shows.
   import Bulb from '../stage/Bulb.svelte';
 
   let { y, h, name, sub }: { y: number; h: number; name: string; sub: string } = $props();
   const bulbs = Array.from({ length: 14 }, (_, k) => 78 + k * 18);
 </script>
 
-<g data-sign={name} data-sign-sub={sub}>
+<g data-sign={name} data-sign-sub={sub} class="drop">
   {#each [104, 286] as cx (cx)}
     <path d="M{cx} -6 V{y + 4}" stroke-width="3.2" style="stroke:var(--brass-dark)" />
     <path d="M{cx} -6 V{y + 4}" stroke-width="2" stroke-dasharray="3 2.2" style="stroke:var(--brass-light)" />
@@ -28,6 +28,21 @@
 </g>
 
 <style>
+  /* it comes down on its chains as the game opens (G-18 FL1: the hand-off) */
+  .drop {
+    transform-box: fill-box;
+    animation: drop var(--dur-reveal) var(--ease-drop) both;
+  }
+  @keyframes drop {
+    from {
+      transform: translateY(-100%);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .drop {
+      animation: none;
+    }
+  }
   .name {
     fill: var(--cream);
     letter-spacing: var(--track-wide);
