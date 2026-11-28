@@ -140,7 +140,7 @@
 
 <div class="screens" class:held>
 {#if card === null || screen === 'home'}
-  <Home {card} {date} {opensOn} {started} {closed} {saving} day={dayOfRun} firstTime={card !== null && !started && !store.playedBefore(card)} onplay={() => next()} />
+  <Home {card} {date} {opensOn} {started} {closed} {saving} {results} day={dayOfRun} firstTime={card !== null && !started && !store.playedBefore(card)} onplay={() => next()} />
 {:else if screen === 'stop'}
   <Stop {card} {results} onstart={start('stop')} onresult={result('stop')} onnext={() => next()} />
 {:else if screen === 'count'}
@@ -162,7 +162,7 @@
 {:else if screen === 'scorecard' && day}
   <ScorecardScreen {card} {day} {results} streakDays={streakLine.current} {preview} onagain={again} />
 {:else}
-  <Home {card} {date} {opensOn} {started} closed={true} {saving} day={dayOfRun} firstTime={false} onplay={() => next()} />
+  <Home {card} {date} {opensOn} {started} closed={true} {saving} {results} day={dayOfRun} firstTime={false} onplay={() => next()} />
 {/if}
 </div>
 

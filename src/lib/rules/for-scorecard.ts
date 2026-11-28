@@ -48,8 +48,9 @@ export interface RailLamp {
 }
 
 /** The nine small footlights, from the results so far: the scorecard's lamps, before the card is
- *  finished. at: the game on the stage. A game not yet played is dark with no number. */
-export function railLamps(results: Partial<Record<StepId, StepResult>>, at: StepId): RailLamp[] {
+ *  finished. at: the game on the stage (null on Home: none). A game not yet played is dark with
+ *  no number. */
+export function railLamps(results: Partial<Record<StepId, StepResult>>, at: StepId | null): RailLamp[] {
   const paidOf = dayScore(results).paid;
   return STEPS.map((step) => {
     const r = results[step];

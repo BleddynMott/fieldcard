@@ -10,6 +10,9 @@ try {
   expect(home.includes('FIELDCARD'), 'the sign to say FIELDCARD');
   expect(/CARD 43/.test(home), 'the sign to name card 43');
   expect(home.includes('Play card 43'), 'a Play button');
+  // G-18 FL1: the day ahead, nine dark footlights, none marked before Play
+  const rail = await b.eval(`document.querySelector('[data-foot-rail]')?.dataset.footRail ?? null`);
+  expect(rail === 'to to to to to to to to to', 'nine dark footlights on Home, got ' + rail);
   await b.press('play');
   await b.waitFor('document.querySelector("[data-screen]").dataset.screen === "stop"', 4000, 'Stop to be the first step');
 

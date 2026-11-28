@@ -5,6 +5,8 @@
   import Dots from '../components/stage/Dots.svelte';
   import Sign from '../components/stage/Sign.svelte';
   import Stage from '../components/stage/Stage.svelte';
+  import Footlights from '../components/understood/Footlights.svelte';
+  import type { StepId, StepResult } from '../lib/rules/for-day';
   import { seeded } from '../lib/stage';
 
   let {
@@ -16,6 +18,7 @@
     saving = true,
     opensOn,
     day = 0,
+    results = {},
     onplay,
   }: {
     card: number | null;
@@ -26,6 +29,8 @@
     saving?: boolean;
     opensOn: string;
     day?: number;
+    /** what has been played today: the footlights light with it (G-18 FL1) */
+    results?: Partial<Record<StepId, StepResult>>;
     onplay: () => void;
   } = $props();
 
@@ -101,6 +106,8 @@
       {/if}
     </g>
   {/each}
+  <!-- G-18 FL1: the day ahead, nine footlights on the stage's edge; lit for games played -->
+  {#if card !== null}<Footlights y={502} {results} at={null} />{/if}
   <rect y="560" width="390" height="160" fill="url(#fc-shade)" opacity=".7" />
 
   {#if note}<text x="195" y="592" class="t-body note mid">{note}</text>{/if}

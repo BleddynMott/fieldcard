@@ -8,7 +8,7 @@
   import { LIGHT, railLamps } from '../../lib/rules/for-scorecard';
   import type { StepId, StepResult } from '../../lib/rules/for-day';
 
-  let { y, results, at }: { y: number; results: Partial<Record<StepId, StepResult>>; at: StepId } = $props();
+  let { y, results, at }: { y: number; results: Partial<Record<StepId, StepResult>>; at: StepId | null } = $props();
   const lamps = $derived(railLamps(results, at));
   const x = (i: number) => 35 + i * 40;
   const dome = (cx: number) => `M${cx - 7.5} ${y} A7.5 7.5 0 0 1 ${cx + 7.5} ${y}Z`;
