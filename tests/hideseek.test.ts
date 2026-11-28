@@ -7,7 +7,7 @@ import { values } from '../src/lib/rules/field';
 import { fieldsFor } from '../src/lib/rules/fields';
 import { dared, rightFor, stepResult } from '../src/lib/rules/for-day';
 import { hideSeekPoints } from '../src/lib/rules/for-events';
-import { biggestCrowd, cardCounts, hideCounts, hideSeekOutcome, hideSeekReveal, TOP_CARDS } from '../src/lib/rules/for-hideseek';
+import { biggestCrowd, cardCounts, hideCounts, hideSeekOutcome, hideSeekReveal, hideSeekTitle, TOP_CARDS, type HideSeekReveal } from '../src/lib/rules/for-hideseek';
 import { generatePlayground, hideScore, seekScore, spotsFound } from '../src/lib/rules/hideseek';
 import { rules } from '../src/lib/rules/params';
 
@@ -256,3 +256,37 @@ describe('with no lever offered (G-18: one lever a day)', () => {
   });
 });
 
+
+describe("the reveal's title says the same kind of thing as the plates (G-20 ruling 182)", () => {
+  // a made-up reveal: 100 people; the tree (spot 1) has 31, the shed (spot 0) 16, the bench 16
+  const r = (counts: number[]): HideSeekReveal => {
+    const big = biggestCrowd(counts);
+    const kinds = ['shed', 'tree', 'bench', 'bin'];
+    return { counts, cards: cardCounts(counts), biggest: big ? { ...big, kind: kinds[big.spot] } : null, people: counts.reduce((a, b) => a + b, 0), kinds };
+  };
+  it('by hand: your piece drew the biggest crowd, with its number', () => {
+    expect(hideSeekTitle(r([16, 31, 16, 37 - 0]), 3)).toEqual(['Your bin', 'drew the most:', '37 in 100.']);
+  });
+  it('by hand: another piece drew the most, with its number', () => {
+    expect(hideSeekTitle(r([16, 31, 16, 37]), 0)).toEqual(['The bin', 'drew the most:', '37 in 100.']);
+    expect(hideSeekTitle(r([16, 47, 16, 21]), 2)).toEqual(['The tree', 'drew the most:', '47 in 100.']);
+  });
+  it('by hand: a tie, yours among the tied and not; and nobody', () => {
+    expect(hideSeekTitle(r([30, 30, 20, 20]), 1)).toEqual(['Your tree', 'tied for the most:', '30 in 100.']);
+    expect(hideSeekTitle(r([30, 30, 20, 20]), 2)).toEqual(['The shed', 'tied for the most:', '30 in 100.']);
+    expect(hideSeekTitle(r([0, 0, 0, 0]), 1)).toEqual(['Nobody hid today.']);
+  });
+  it('over 60 cards: the number is the biggest crowd in 100, and "your" only when yours had the most', () => {
+    for (const card of cards) {
+      const v = hideSeekReveal(card);
+      const most = Math.max(...v.counts);
+      for (const mine of [0, v.biggest!.spot]) {
+        const t = hideSeekTitle(v, mine);
+        expect(t[2]).toBe(`${Math.round((most / v.people) * 100)} in 100.`);
+        // every line fits the title: nineteen letters at most
+        for (const line of t) expect(line.length).toBeLessThanOrEqual(19);
+        expect(t[0].startsWith('Your')).toBe(v.counts[mine] === most);
+      }
+    }
+  });
+});

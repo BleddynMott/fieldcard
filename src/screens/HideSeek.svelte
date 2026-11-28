@@ -31,7 +31,7 @@
   import { FRONT, HZ, onPlayground, ringPoints, standing, toFloor, toStage } from '../components/hideseek/floor';
   import type { DareChoice } from '../lib/rules/dare';
   import { doubles, stepBetter, type StepId, type StepResult } from '../lib/rules/for-day';
-  import { hideSeekOutcome, hideSeekReveal, type HideSeekOutcome, type HideSeekReveal } from '../lib/rules/for-hideseek';
+  import { hideSeekOutcome, hideSeekReveal, hideSeekTitle, type HideSeekOutcome, type HideSeekReveal } from '../lib/rules/for-hideseek';
   import { generatePlayground, spotsFound, type Point } from '../lib/rules/hideseek';
   import { rules } from '../lib/rules/params';
   import { heldNext } from '../lib/press';
@@ -196,7 +196,8 @@
     return { hide: { x: p.x, y: hy, lead: [p.x, hy + 7, p.x, top + 4] as [number, number, number, number] }, seek: { x: spot.x, y: sy } };
   });
   const better = $derived(phase === 'reveal' && outcome && !thrown ? stepBetter(card, 'hideseek', outcome.result.hunch) : null);
-  const fact = $derived(reveal?.biggest ? [`The ${reveal.biggest.kind} ${reveal.biggest.tied ? 'tied for' : 'drew'}`, 'the biggest crowd.'] : ['Nobody hid today.']);
+  // the title says the same kind of thing as the plates, with its number (G-20 ruling 182)
+  const fact = $derived(reveal ? hideSeekTitle(reveal, mineId) : ['Nobody hid today.']);
   const labels: Record<Phase, string> = { hide: 'Hide: tap a piece of scenery to hide behind', seek: 'Seek: drag the follow spot to where most people hid', dare: 'Hide and Seek: double or bank', reveal: 'Hide and Seek: where everyone hid' };
 </script>
 

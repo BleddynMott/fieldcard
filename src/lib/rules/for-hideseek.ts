@@ -56,6 +56,7 @@ export interface HideSeekReveal {
   cards: number[]; // cards to draw behind each piece
   biggest: { spot: number; tied: boolean; kind: string } | null;
   people: number; // the size of the field
+  kinds: string[]; // each piece's kind by name, by spot id
 }
 
 /** What the reveal lays on the playground. Only read once both halves are locked. */
@@ -69,7 +70,31 @@ export function hideSeekReveal(card: number): HideSeekReveal {
     cards: cardCounts(counts),
     biggest: big ? { ...big, kind: kinds[F.playground[big.spot].kind] } : null,
     people: F.hides.length,
+    kinds: F.playground.map((p) => kinds[p.kind]),
   };
+}
+
+/**
+ * The reveal's title (G-20 ruling 182): the piece that drew the most people, with how many in 100
+ * hid behind it, and whose piece it was. His "16 in 100 hid in your light ... the tree drew the
+ * biggest crowd" read as opposite statements; with its number on it the title is the same kind of
+ * fact as the plates. mine: the id of the piece you hid behind (null before you hid). When yours
+ * had as many as any: "Your hedge / drew the most: / 15 in 100." (or "tied for the most:");
+ * otherwise "The bush / drew the most: / 14 in 100.". Three short lines: at the title's size a
+ * line holds about nineteen letters, and "biggest crowd: 15 in 100." ran off the screen.
+ */
+export function hideSeekTitle(r: HideSeekReveal, mine: number | null): string[] {
+  if (!r.biggest || r.people === 0) return ['Nobody hid today.'];
+  const most = r.counts[r.biggest.spot];
+  const n = Math.round((most / r.people) * 100);
+  const yours = mine !== null && r.counts[mine] === most;
+  const who = yours ? `Your ${mineKind(r, mine)}` : `The ${r.biggest.kind}`;
+  return [who, r.biggest.tied ? 'tied for the most:' : 'drew the most:', `${n} in 100.`];
+}
+
+/** The kind of the piece with this id ("tree"). */
+function mineKind(r: HideSeekReveal, id: number): string {
+  return r.kinds[id];
 }
 
 /** The screen's record of a play: what stepResult stores under `play`. */

@@ -2,8 +2,8 @@
 
 ## Restart point (update after every step)
 
-- **Done:** his words recorded; spec and rulings. Part A (the lever on Pair, Pair harder), part B (Stop one go), part C (Count harder), on `g20-eight`. Part F is being built in a worktree alongside. Part G's page is being drawn alongside (not committed yet).
-- **Next:** part D.
+- **Done:** his words recorded; spec and rulings. Part A (the lever on Pair, Pair harder), part B (Stop one go), part C (Count harder), part D (Hide and Seek's title), on `g20-eight`. Part F is being built in a worktree alongside. Part G's page is being drawn alongside (not committed yet).
+- **Next:** part E.
 - **Rulings:** 177 to 189, at the bottom (188 is INK's Hunch, written with F). G-19's are 170 to 176.
 
 Size: project, and why: it removes two games (Sort, the graph read on Repeat) and builds a new one (INK) with three guess forms, moves the one lever, changes three signed parts of `config/games.json` on his word (Stop's goes, Count's and Pair's difficulty), reshapes the acts to eight games, and redesigns the sound. The interview is his words below; my readings are marked as mine.
@@ -127,6 +127,10 @@ User can now:
   - Tests: `count.test.ts` (the params by hand: 18 + 4 a day, 42 on a Sunday, nothing else moved; the within-1 share over 60 cards 10 to 30 % under the before row; the worked examples); `count.play.mjs` five plays (card 43 now says the truth's 18 and keeps).
   - **Pinned fingerprint moved on purpose:** `cc45aef9` → `4d997364`.
   - Looked at, 390 by 720: card 46 (a Sunday, 42 figures) while they cross: dense, none on top of another.
+  - Checks: `ci-checks: all passed` · `design-check: pass` · `play-checks: 13 passed`.
+- 28 Nov. **Part D, Hide and Seek's title and plates agree** (ruling 182). New rule `hideSeekTitle` in `for-hideseek.ts` (the screen only shows it): the piece that drew the most people, with how many in 100 hid behind it, and whose it was. **The words moved from the spec's on looking:** "Your tree drew the biggest crowd: 16 in 100." ran off the right edge at the title's size (about nineteen letters a line in Bungee), so the title is three short lines, and the same words whoever's piece it was: "Your hedge / drew the most: / 15 in 100." or "The bush / drew the most: / 14 in 100." ("tied for the most:" on a tie). The plates are unchanged ("15 IN 100 HID IN YOUR LIGHT", "84 IN 100 LOOKED ELSEWHERE"), so the title and the plates both speak in "N in 100". "Yours" is when your piece had as many as any. The reveal record carries each piece's kind (`kinds`).
+  - Tests: `hideseek.test.ts` (by hand on a made-up reveal: yours the most, another the most, a tie with yours in it and not, nobody; over 60 cards the number is the biggest crowd in 100, "Your" only when yours had the most, every line nineteen letters or fewer); `hideseek.play.mjs` now plays four cards and reads the title and both plates against the crowd counted by hand in Node: card 43 (best play) "The bush / drew the most: / 14 in 100.", card 44 hidden behind the biggest crowd "Your hedge / drew the most: / 15 in 100.", card 46 (worst) "Your bush / drew the most: / 19 in 100." with "0 IN 100 HID IN YOUR LIGHT".
+  - Looked at, 390 by 720: cards 43, 44 and 46's reveals; the title stands clear of the stage and inside the screen.
   - Checks: `ci-checks: all passed` · `design-check: pass` · `play-checks: 13 passed`.
 
 ## Rulings

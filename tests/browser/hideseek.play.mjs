@@ -1,5 +1,5 @@
 // G-11: Hide and Seek, played by finger from Hide to Next on three cards: the best play and the
-// worst. It offers no lever (G-18: one lever a day, on Sort since ruling 163), so the reveal follows Seek and the
+// worst, and one hidden behind the piece the most hid behind. It offers no lever (G-18: one lever a day, on Pair since G-20 ruling 178), so the reveal follows Seek and the
 // step pays its 0-to-100 score as it is. The stored result is then worked out again here
 // in Node, from the rules' own functions and the stored `play` record, and must be the same: the
 // screen did not compute the score. The rules are loaded through Vite (they are TypeScript).
@@ -15,6 +15,7 @@ const { hideSeekPoints } = await load('/src/lib/rules/for-events.ts');
 const { doubles, stepBetter, stepResult } = await load('/src/lib/rules/for-day.ts');
 expect(!doubles('hideseek'), 'Hide and Seek to offer no lever by the rules');
 const { toStage, onPlayground } = await load('/src/components/hideseek/floor.ts');
+const { rules } = await load('/src/lib/rules/params.ts');
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 // a glowing line is drawn twice, one copy straight after the other: count it once. The game's
@@ -33,6 +34,11 @@ function plan(card, kind) {
   const bySeek = F.playground.slice().sort((a, b) => seekScore(a, hides) - seekScore(b, hides));
   if (kind === 'worst') return { spot: byHide[0].id, look: { x: 0, y: 0 } }; // the most looked-at piece; an empty corner
   if (kind === 'best') return { spot: byHide[byHide.length - 1].id, look: bySeek[bySeek.length - 1] };
+  if (kind === 'biggest') {
+    // behind the piece the most people hid behind, counted here by hand
+    const counts = F.playground.map((p) => hides.filter((h) => h.x === p.x && h.y === p.y).length);
+    return { spot: F.playground[counts.indexOf(Math.max(...counts))].id, look: bySeek[bySeek.length - 1] };
+  }
   throw new Error('plan: ' + kind);
 }
 
@@ -88,6 +94,18 @@ async function play(b, card, kind) {
   expect(words(await b.eval(svgText), 'HIDE AND SEEK') <= 25, 'the reveal to keep to 25 words');
   // H2: each half is a plate on the picture, on the stage above its edge
   expect(text.includes(`${shown.hide} IN 100 LOOKED ELSEWHERE`) && text.includes(`${shown.seek} IN 100 HID IN YOUR LIGHT`), 'both halves on their plates');
+  // G-20 ruling 182: the title says the same kind of thing as the plates, with its number, and
+  // whose piece it was; worked out here by hand from where everyone hid
+  const hides = values(F.hides);
+  const counts = F.playground.map((p) => hides.filter((h) => h.x === p.x && h.y === p.y).length);
+  const most = Math.max(...counts);
+  const tied = counts.filter((n) => n === most).length > 1;
+  const share = Math.round((most / hides.length) * 100);
+  const kindOf = (i) => rules().hideSeek.kinds[F.playground[i].kind];
+  const yours = counts[spot] === most;
+  const title = `${yours ? `Your ${kindOf(spot)}` : `The ${kindOf(counts.indexOf(most))}`} | ${tied ? 'tied for' : 'drew'} the most: | ${share} in 100.`;
+  expect(text.includes(title), `the title to be "${title}", got: ${text.slice(0, 160)}`);
+  expect(!text.includes('the biggest crowd.'), 'no title without its number');
   const plateYs = await b.eval('[...document.querySelectorAll("[data-plate]")].map((p) => p.querySelector("rect").getBBox().y)');
   expect(plateYs.length === 2 && plateYs.every((y) => y > 140 && y < 536), 'the two plates to sit on the stage, got ' + plateYs);
   const rail = (await railOf(b)).split(' ');
@@ -116,7 +134,7 @@ async function play(b, card, kind) {
   await b.press('next');
   await b.waitFor('document.querySelector("[data-screen]").dataset.screen === "pair"', 4000, 'Next to reach the next step');
   expect(b.errors.length === 0, 'no page errors, got: ' + b.errors.join('; '));
-  return { base, points };
+  return { base, points, yours, title };
 }
 
 const b = await launch();
@@ -128,7 +146,9 @@ try {
   expect(worst.base > 0 && worst.base < 50 && worst.points === worst.base, 'the worst play to pay its score, got ' + worst.points);
   const other = await play(b, 45, 'best');
   expect(other.points === other.base, 'card 45 to pay its score');
-  console.log(`hideseek: three cards by finger, no lever; the best play paid ${best.points}, the worst ${worst.points}, card 45 ${other.points}; each stored result equals the rules worked out in Node`);
+  const big = await play(b, 44, 'biggest');
+  expect(big.yours && !best.yours, 'one play behind the piece the most hid behind, and one not');
+  console.log(`hideseek: four cards by finger, no lever; the best play paid ${best.points} ("${best.title}"), the worst ${worst.points}, card 45 ${other.points}, card 44 behind the biggest crowd ${big.points} ("${big.title}"); each stored result and title equals the rules worked out in Node`);
 } finally {
   await b.close();
   await vite.close();
