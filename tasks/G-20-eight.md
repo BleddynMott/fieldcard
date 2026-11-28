@@ -2,8 +2,8 @@
 
 ## Restart point (update after every step)
 
-- **Done:** his words recorded; spec and rulings. Part A (the lever on Pair, Pair harder), part B (Stop one go), on `g20-eight`. Part G's page is being drawn alongside (not committed yet).
-- **Next:** part C.
+- **Done:** his words recorded; spec and rulings. Part A (the lever on Pair, Pair harder), part B (Stop one go), part C (Count harder), on `g20-eight`. Part F is being built in a worktree alongside. Part G's page is being drawn alongside (not committed yet).
+- **Next:** part D.
 - **Rulings:** 177 to 189, at the bottom (188 is INK's Hunch, written with F). G-19's are 170 to 176.
 
 Size: project, and why: it removes two games (Sort, the graph read on Repeat) and builds a new one (INK) with three guess forms, moves the one lever, changes three signed parts of `config/games.json` on his word (Stop's goes, Count's and Pair's difficulty), reshapes the acts to eight games, and redesigns the sound. The interview is his words below; my readings are marked as mine.
@@ -110,6 +110,24 @@ User can now:
   - Looked at, 390 by 720, card 44: the opening (ONE GO under Tap to start) and the reveal (one number over its bulb, 96).
   - **What Stop pays on the play test's cards:** card 43 (peeked) 19, card 44 (blind) 65, card 1 (no offer) 76; each recomputed in Node from the one stored place.
   - Checks: `ci-checks: all passed` · `design-check: pass` · `play-checks: FAIL (12 passed, 1 failed)` on the full run: `count.play.mjs` said 11 on card 45 as the crowd's number, and the crowd now says 10; it now says whatever the crowd says that day, then `play-checks: 1 passed` (count).
+- 28 Nov. **Part C, Count a bit harder** (ruling 181). `config/games.json`, Count's `params` only: `totalMonday` 14 → 18, `totalStepPerDay` 3 → 4, so 18 figures on a Monday rising to 42 on a Sunday (it was 14 to 32). **Why this one:** the simulated crowd's count error grows with how many lit ones there are (its guess is the truth times a spread), so more figures is the one change the crowd feels; a faster crossing, more lanes or a smaller lit share would make it harder for you and not for the crowd. The lit share (0.3 to 0.6), the look (4 s), the crossing and the four lanes are unchanged; every figure still enters and leaves inside the look, and a lane's figures stay at least 150 ms apart (`rules.test.ts`).
+  - **The crowd on Count, cards 1 to 70, ten of each weekday** (before is the crowd as B left it):
+
+    | | Mon | Tue | Wed | Thu | Fri | Sat | Sun |
+    |---|---|---|---|---|---|---|---|
+    | within 1 of the truth, before (in 100) | 72 | 70 | 63 | 60 | 56 | 51 | 43 |
+    | after | 61 | 58 | 52 | 48 | 45 | 41 | 33 |
+    | drop | 16 % | 17 % | 18 % | 20 % | 20 % | 21 % | 23 % |
+    | middle error, before | 1.0 | 1.0 | 1.2 | 1.2 | 1.3 | 1.5 | 1.9 |
+    | after | 1.2 | 1.2 | 1.5 | 1.6 | 1.9 | 2.0 | 2.7 |
+    | lit ones, on average, before / after | 6.7 / 8.6 | 7.6 / 10.0 | 8.5 / 10.9 | 10.0 / 13.0 | 10.7 / 14.1 | 11.7 / 15.3 | 15.1 / 20.0 |
+
+    ("Middle error" is the median distance from the truth, averaged over the weekday's cards.) 19 x 4 cut a little deeper (18 to 25 %) and was not taken: "a bit".
+  - Worked examples redone on the new numbers: card 43 (truth 18, crowd 15: 18 kept and doubled pays 190 and +2; 15 switched to pays 46, so a bank on it pays 0; 13 kept pays 19 and −1; say 15 and Switch offers 14), card 45 (truth 15, crowd 13: say 13, Switch offers 14; keep 49 and −1, switch 74 and 0).
+  - Tests: `count.test.ts` (the params by hand: 18 + 4 a day, 42 on a Sunday, nothing else moved; the within-1 share over 60 cards 10 to 30 % under the before row; the worked examples); `count.play.mjs` five plays (card 43 now says the truth's 18 and keeps).
+  - **Pinned fingerprint moved on purpose:** `cc45aef9` → `4d997364`.
+  - Looked at, 390 by 720: card 46 (a Sunday, 42 figures) while they cross: dense, none on top of another.
+  - Checks: `ci-checks: all passed` · `design-check: pass` · `play-checks: 13 passed`.
 
 ## Rulings
 

@@ -140,7 +140,7 @@ const b = await launch();
 try {
   const lines = [];
   // cards 43 and 44: a number that differs from the crowd's; card 45: the crowd's own number
-  lines.push(await play(b, 43, 14, 'keep', { agreed: false, over: true, focus: true }));
+  lines.push(await play(b, 43, 18, 'keep', { agreed: false, over: true, focus: true }));
   lines.push(await play(b, 44, 13, 'switch', { agreed: false, over: true }));
   lines.push(await play(b, 45, 'crowd', 'switch', { agreed: true, over: null }));
   lines.push(await play(b, 45, 'crowd', 'keep', { agreed: true, over: null }));
