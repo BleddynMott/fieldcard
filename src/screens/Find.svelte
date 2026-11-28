@@ -4,11 +4,15 @@
   // (or climbs) to where you really came and leaves a dashed ghost where you said; everyone's
   // guesses come up as cards standing on the rim, with the HALF line through them.
   // The truth is for-day.ts placeSoFar (ruling 165) and the score is read.ts findYourself; this screen only
-  // draws them (G-06 spec 4). Rulings 100 to 106 in tasks/G-15-find.md.
+  // draws them (G-06 spec 4). Rulings 100 to 106 in tasks/G-15-find.md. G-18 FL1: it opens on
+  // its sign (the last game) with its question by the thumb; nine footlights under the sign.
   import { onDestroy } from 'svelte';
   import { backOut, cubicOut } from 'svelte/easing';
   import { Tween } from 'svelte/motion';
   import Dial from '../components/find/Dial.svelte';
+  import Footlights from '../components/understood/Footlights.svelte';
+  import StepSign from '../components/understood/StepSign.svelte';
+  import { SHORT, signSub } from '../lib/rules/for-scorecard';
   import Button from '../components/stage/Button.svelte';
   import Card from '../components/stage/Card.svelte';
   import FlapNumber from '../components/stage/FlapNumber.svelte';
@@ -155,8 +159,15 @@
 
     <Shade top={140} />
     <Shade y={596} />
-    <Tag label="FIND YOURSELF" gel="var(--find)" />
-    <Title lines={phase >= 3 ? fact : ['Where will you', 'finish today?']} sub={phase >= 3 || play ? '' : 'The number on your scorecard.'} />
+    {#if play}
+      <Tag label="FIND YOURSELF" gel="var(--find)" />
+      {#if phase >= 3}<Title lines={fact} />{/if}
+    {:else}
+      <StepSign y={34} h={98} name={SHORT.find} sub={signSub('find')} />
+      <text x="195" y="604" class="t-body sub line cream mid" data-line>Where will you finish today?</text>
+      <text x="195" y="624" class="t-dots dots-xs cap mid" style="fill:var(--amber)">THE NUMBER ON YOUR SCORECARD</text>
+    {/if}
+    <Footlights y={200} {results} at="find" />
 
     {#if !play}
       <Button y={634} label={moved ? `Better than ${guess} in 100` : 'Push the needle'} disabled={!moved} onclick={lock} id="lock" />

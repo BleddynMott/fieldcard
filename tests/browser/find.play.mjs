@@ -2,7 +2,7 @@
 // The stored result is recomputed here in Node from the stored play record and the same filled
 // results the app starts ?at=find with, by the rules' own functions: the screen did not score it.
 import { expect, launch } from './cdp.mjs';
-import { focusIsWhite, revealInPlace, rulesServer } from './same.mjs';
+import { focusIsWhite, openingSays, revealInPlace, rulesServer } from './same.mjs';
 
 const vite = await rulesServer('find');
 const { fieldDay, placeSoFar, stepResult, STEPS } = await vite.ssrLoadModule('/src/lib/rules/for-day.ts');
@@ -57,6 +57,7 @@ async function playCard(card, guess, { keys = false, motion = false } = {}) {
 
     // F2: it asks where you will finish today
     expect((await b.text()).includes('Where will you') && (await b.text()).includes('finish today?'), 'Find yourself to ask "Where will you finish today?"');
+    await openingSays(b, 'Find yourself', 'FIND', 9); // G-18 FL1: the last game
     // before the needle is touched: upright at 50, and nothing to lock
     expect((await find(b, 'guess')) === '50', 'the needle to start at 50');
     expect((await button(b)) === 'Push the needle|true', 'the button to wait for the needle, got ' + (await button(b)));
