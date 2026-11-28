@@ -1,7 +1,7 @@
 // G-16: what the scorecard says. Worked examples by hand, and properties over 60 cards.
 import { describe, expect, it } from 'vitest';
 import { abandonedStep, dayRecord, stepResult, STEPS, type DayRecord, type StepId, type StepResult } from '../src/lib/rules/for-day';
-import { footlights, personalityLine, saidLine, shareText, SHORT, signed } from '../src/lib/rules/for-scorecard';
+import { footlights, personalityLine, railLamps, saidLine, shareText, SHORT, signed } from '../src/lib/rules/for-scorecard';
 
 const cards = Array.from({ length: 60 }, (_, i) => i + 1);
 type Results = Partial<Record<StepId, StepResult>>;
@@ -85,6 +85,27 @@ describe('what you said on Find yourself, under the number (G-18 F2)', () => {
     expect(saidLine(abandonedStep('find'))).toBeNull();
     expect(saidLine(undefined)).toBeNull();
     expect(saidLine(stepResult('find', -13))).toBeNull(); // no play kept: nothing to say
+  });
+});
+
+describe('the small footlights on a game\'s stage edge (G-18 S1)', () => {
+  it('by hand: played games lit with what they paid, this one marked, the rest to come', () => {
+    const so: Results = { stop: stepResult('stop', 46), count: stepResult('count', 0), repeat: abandonedStep('repeat'), jump: stepResult('jump', 12) };
+    const lamps = railLamps(so, 'hideseek');
+    expect(lamps.map((l) => l.step)).toEqual([...STEPS]);
+    expect(lamps.map((l) => [l.played, l.current, l.text, l.state])).toEqual([
+      [true, false, '46', 'lit'],
+      [true, false, '0', 'dark'],
+      [true, false, '0', 'left'],
+      [true, false, '12', 'lit'],
+      [false, true, '', 'dark'],
+      [false, false, '', 'dark'],
+      [false, false, '', 'dark'],
+      [false, false, '', 'dark'],
+      [false, false, '', 'dark'],
+    ]);
+    // a lost double on the step with the lever is a loss
+    expect(railLamps({ sort: stepResult('sort', -30, { dares: { taken: 1, offered: 1, cameOff: 0 } }) }, 'read')[6].state).toBe('lost');
   });
 });
 

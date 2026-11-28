@@ -1,0 +1,38 @@
+<svelte:options namespace="svg" />
+
+<script lang="ts">
+  // G-18 S1: the scorecard's nine footlights, small, on this game's stage edge, so you can see
+  // where you are in the card. This game's lamp glows with a white ring; a game played is lit in
+  // its stage light with what it paid under it (not this game's: its reveal says it); one to come is dark glass. From the rules'
+  // railLamps; drawn from understood-g18.html railFoot.
+  import { LIGHT, railLamps } from '../../lib/rules/for-scorecard';
+  import type { StepId, StepResult } from '../../lib/rules/for-day';
+
+  let { y, results, at }: { y: number; results: Partial<Record<StepId, StepResult>>; at: StepId } = $props();
+  const lamps = $derived(railLamps(results, at));
+  const x = (i: number) => 35 + i * 40;
+  const dome = (cx: number) => `M${cx - 7.5} ${y} A7.5 7.5 0 0 1 ${cx + 7.5} ${y}Z`;
+</script>
+
+<g data-rail={lamps.map((l) => (l.current ? 'at' : l.played ? l.state : 'to')).join(' ')}>
+  {#each lamps as l, i (l.step)}
+    {@const on = l.state === 'lit' || l.current}
+    {@const gel = `var(--${LIGHT[l.step]})`}
+    <g data-rail-lamp={l.step} data-state={l.current ? 'at' : l.played ? l.state : 'to'}>
+      <ellipse cx={x(i)} cy={y + 1.5} rx="10" ry="2.6" style="fill:var(--pit)" />
+      {#if on}<circle cx={x(i)} cy={y - 3} r={l.current ? 17 : 10} opacity={l.current ? 0.75 : 0.5} filter="url(#fc-blur6)" style:fill={gel} />{/if}
+      {#if on}
+        <path d={dome(x(i))} style:fill={gel} />
+      {:else}
+        <path d={dome(x(i))} fill="url(#fc-off)" stroke-width="1" style="stroke:var(--rim-off)" />
+        <path d={dome(x(i))} opacity=".2" style:fill={gel} />
+      {/if}
+      <path d="M{x(i) - 4.4} {y - 3.4} A5.4 5.4 0 0 1 {x(i) + 1} {y - 6}" fill="none" stroke-width="1.1" opacity={on ? 0.6 : 0.15} style="stroke:var(--white)" />
+      {#if l.current}<path d="M{x(i) - 11} {y + 0.5} A11 11 0 0 1 {x(i) + 11} {y + 0.5}" fill="none" stroke-width="1.7" style="stroke:var(--white)" />{/if}
+      <!-- this game's own number is its reveal's big score: not said twice -->
+      {#if l.played && !l.current}
+        <text x={x(i)} y={y + 15} class="t-dots dots-xs mid" data-rail-paid style:fill={l.state === 'lost' ? 'var(--lose)' : l.state === 'lit' ? 'var(--you)' : 'var(--mute)'}>{l.text}</text>
+      {/if}
+    </g>
+  {/each}
+</g>

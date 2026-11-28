@@ -82,11 +82,15 @@ try {
   async function stop(card, c) {
     const st = (s) => `document.querySelector('[data-state]')?.dataset.state === '${s}'`;
     const offered = peekField(card) !== null;
+    // G-18 S1: Stop opens on its sign; the first tap asks the peek where there is one
+    await b.waitFor(st('intro'), 4000, 'Stop to open on its sign');
     if (offered) {
+      await b.tapStage(195, 400);
       await b.waitFor(st('offer'), 4000, 'the peek to be offered');
+      await b.sleep(450); // the offer takes no answer from the tap that brought it up
       await b.press(c.peek ? 'b' : 'a');
+      await b.waitFor(st('ready'), 4000, 'Stop to wait for the first tap');
     }
-    await b.waitFor(st('ready'), 4000, 'Stop to wait for the first tap');
     await b.tapStage(195, 640);
     for (let go = 1; go <= 3; go++) {
       await b.waitFor(`${st('running')} && document.querySelector('[data-state]').dataset.go === '${go}'`, 8000, `go ${go} to run`);

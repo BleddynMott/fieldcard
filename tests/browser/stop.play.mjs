@@ -21,14 +21,29 @@ try {
   async function play(card, mode) {
     await b.goto(`${process.env.BASE}/?card=${card}&at=stop`);
     await b.waitFor('document.querySelector("[data-screen]").dataset.screen === "stop"', 4000, 'Stop');
+    // G-18 S1: every card opens on the sign, the light running once, the line by the thumb and
+    // nine footlights with Stop's marked (nothing played yet, so the rest are to come)
+    await b.waitFor(state('intro'), 4000, 'the intro');
+    const sign = await b.eval(`(() => { const s = document.querySelector('[data-sign]'); return s ? s.dataset.sign + '|' + s.dataset.signSub : null; })()`);
+    expect(sign === 'STOP|GAME 1 OF 9', `the sign to say STOP, GAME 1 OF 9, got ${sign}`);
+    expect((await b.eval(`document.querySelector('[data-line]')?.textContent`)) === 'Stop the light over empty seats.', 'one line above the thumb');
+    expect((await b.eval(`document.querySelector('[data-rail]')?.dataset.rail`)) === 'at to to to to to to to to', 'nine footlights, Stop\'s marked');
+    expect(!(await b.text()).includes('Peek'), 'no peek asked before the first tap');
     if (mode === 'none') {
       expect(peekField(card) === null, `card ${card} to have no yesterday`);
-      expect(await b.eval(state('ready')), `card ${card} to open on play, with no offer`);
     } else {
-      expect(await b.eval(state('offer')), `card ${card} to open on the offer`);
+      await b.tapStage(195, 400);
+      await b.waitFor(state('offer'), 4000, `card ${card}: the offer after the first tap`);
       const offer = await b.text();
-      expect(offer.includes('Peek at') && offer.includes('Play blind'), 'the offer and its two buttons');
-      expect(!offer.includes('YESTERDAY'), 'nothing of yesterday before the offer is answered');
+      expect(offer.includes('See where everyone') && offer.includes('Play blind') && offer.includes('Peek'), 'the offer and its two buttons');
+      // the offer's cards are an even stand-in, so nothing of yesterday shows before it is answered (ruling 167)
+      const cards = (await b.eval(`document.querySelector('[data-state=offer]').dataset.cards`)).split(' ');
+      expect(cards.length === 13 && new Set(cards).size === 1, 'the offer\'s cards to be an even stand-in, got ' + cards.join(' '));
+      // the tap that brought the offer up must not answer it, though it lands where its buttons are
+      const [x, y] = await b.stagePoint(106, 635);
+      await b.tapAt(x, y);
+      expect(await b.eval(state('offer')), 'a tap on the heels of the first not to answer the offer');
+      await b.sleep(450);
       await b.press(mode === 'peek' ? 'b' : 'a');
       await b.waitFor(state('ready'), 4000, 'play, after the offer');
     }

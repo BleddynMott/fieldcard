@@ -3,7 +3,7 @@
 // the card is finished (for-day.ts dayRecord) and these functions only read it, with the stored
 // results for what the record does not hold (a left step, a dare that did not come off). Pure.
 // Rulings 110 to 118 in tasks/G-16-scorecard.md.
-import { doubles, STEPS, type DayRecord, type StepId, type StepResult } from './for-day';
+import { dayScore, doubles, STEPS, type DayRecord, type StepId, type StepResult } from './for-day';
 import { findCaption } from './for-find';
 import type { Personality } from './layers';
 
@@ -27,6 +27,34 @@ export function saidLine(r: StepResult | undefined): string | null {
   if (!r || r.abandoned || typeof p?.guess !== 'number' || typeof p.gap !== 'number') return null;
   const cap = findCaption(p.gap);
   return cap === 'SPOT ON' ? `YOU SAID ${p.guess} · SPOT ON` : `YOU SAID ${p.guess} · ${Math.abs(p.gap)} ${cap}`;
+}
+
+/** Each game's stage light (DESIGN.md), as a token name; the graph read uses the game it reads. */
+export const LIGHT: Record<StepId, string> = { stop: 'stop', count: 'count', repeat: 'repeat', jump: 'jump', hideseek: 'hide', pair: 'pair', sort: 'sort', read: 'repeat', find: 'find' };
+
+/** One of the nine small footlights on a game's stage edge (G-18 S1): where you are in the card. */
+export interface RailLamp {
+  step: StepId;
+  name: string;
+  /** the game on the stage now */
+  current: boolean;
+  /** played today (it has a result) */
+  played: boolean;
+  paid: number;
+  text: string;
+  state: LampState;
+}
+
+/** The nine small footlights, from the results so far: the scorecard's lamps, before the card is
+ *  finished. at: the game on the stage. A game not yet played is dark with no number. */
+export function railLamps(results: Partial<Record<StepId, StepResult>>, at: StepId): RailLamp[] {
+  const paidOf = dayScore(results).paid;
+  return STEPS.map((step) => {
+    const r = results[step];
+    const paid = paidOf[step] ?? 0;
+    const state: LampState = !r ? 'dark' : r.abandoned ? 'left' : paid > 0 ? 'lit' : wrongDouble(step, r, paid) ? 'lost' : 'dark';
+    return { step, name: SHORT[step], current: step === at, played: !!r, paid, text: r ? signed(paid) : '', state };
+  });
 }
 
 /** A number with a real minus sign, as the look writes a loss ("−10"). */
