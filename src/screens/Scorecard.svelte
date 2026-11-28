@@ -124,7 +124,8 @@
   <rect x="0" y={BY} width="390" height={720 - BY} style="fill:var(--apron)" />
   <rect x="0" y={BY} width="390" height={720 - BY} fill="url(#fc-shade)" />
   {#each lamps as lamp, i (lamp.step)}
-    <Footlight x={35 + i * 40} by={BY - 2} gel={`var(--${LIGHT[lamp.step]})`} {lamp} level={i % 2 ? 1 : 0} k={i} />
+    <!-- in three acts of three, as on every stage's small rail (G-18 FL3: the finale) -->
+    <Footlight x={33 + i * 38 + Math.floor(i / 3) * 12} by={BY - 2} gel={`var(--${LIGHT[lamp.step]})`} {lamp} level={i % 2 ? 1 : 0} k={i} />
   {/each}
 
   <Button y={648} label={said === 'copied' ? 'Copied' : 'Share'} onclick={share} id="share" />

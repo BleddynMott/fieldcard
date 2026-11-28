@@ -263,7 +263,7 @@ User can now: close the share text; play Repeat in rounds of 3, 6 and 9; sort cl
     - 15, 17, 18, 19: labels worked out (`signSub`), Stop's no longer lowercased; Seek says "drag the spot to where most hid."; stale comments; DESIGN.md's G-18 row says what is now on every stage, including the interval.
     - 20 to 22, 24: `openingSays` checks the games before are shown played; the card test reads the interval's drawn number and the next act's names and works the lamps out from the kept results itself; act II's lamps by hand in `scorecard.test.ts`; the interval's attribute is `data-so-far-points` (it shared `data-points` with the scorecard).
   - **Left, for him:**
-    - 5: the scorecard's own footlights are not in three groups (FL3 drew them so).
+    - 5: *(done after the review: the scorecard's footlights stand in three groups of three; looked at, 390 by 720, every window inside the screen; the domes touch within a group.)*
     - 8, 14: footlight windows sit over a house's first row on Count's and Repeat's house screens; on Find and the interval the rail is not on a stage edge (none there).
     - 10: the graph read's forms still put their instruction in a title at the top (their layouts are tight; Select has no room).
     - 11: Home's Carry on into act II or III shows the interval first (ruling 169).
