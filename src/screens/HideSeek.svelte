@@ -284,7 +284,7 @@
         <Tag label="SEEK" {gel} />
         <Footlights y={FRONT} {results} at="hideseek" />
         <Shade y={590} />
-        <text x="195" y="616" class="t-body line cream mid" data-line>Seek: drag the spot to the crowd.</text>
+        <text x="195" y="616" class="t-body line cream mid" data-line>Seek: drag the spot to where most hid.</text>
         <Button y={632} label="Look here" onclick={lockSeek} disabled={!moved} id="look-here" />
       {:else if outcome}
         <Tag label="HIDE AND SEEK" {gel} />

@@ -55,7 +55,7 @@
   });
   const line = $derived(card === null ? `CARD 1 OPENS ${opensOn}` : `CARD ${card} · ${date}`);
   const note = $derived(
-    card === null ? '' : closed ? `Card ${card} is done. The next opens at midnight.` : !saving ? 'This browser is not saving, so a reload starts again.' : firstTime ? 'Nine quick games against everyone.' : '',
+    card === null ? '' : closed ? `Card ${card} is done. The next opens at midnight.` : !saving ? 'This browser is not saving, so a reload starts again.' : firstTime ? 'Nine quick games, in three acts.' : '',
   );
 </script>
 
@@ -107,7 +107,7 @@
     </g>
   {/each}
   <!-- G-18 FL1: the day ahead, nine footlights on the stage's edge; lit for games played -->
-  {#if card !== null}<Footlights y={502} {results} at={null} />{/if}
+  {#if card !== null}<Footlights y={502} {results} at={null} labels />{/if}
   <rect y="560" width="390" height="160" fill="url(#fc-shade)" opacity=".7" />
 
   {#if note}<text x="195" y="592" class="t-body note mid">{note}</text>{/if}

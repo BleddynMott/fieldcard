@@ -19,13 +19,11 @@
   import Title from '../stage/Title.svelte';
   import TopStage from '../stage/TopStage.svelte';
   import Mark from './Mark.svelte';
-  import Footlights from '../understood/Footlights.svelte';
-  import type { StepId, StepResult } from '../../lib/rules/for-day';
   import { binXs, frameOf, heightY, linePath } from './geometry';
   import { factLines } from './words';
   import { clampSlide, pileCards, pileHeights, scoreAdjust, shiftCols, slideLimit, type ReadSetup } from '../../lib/rules/for-read';
 
-  let { setup, results, onstart, onfinish, onnext }: { card: number; setup: ReadSetup; results: Partial<Record<StepId, StepResult>>; onstart: () => void; onfinish: (points: number, play: unknown) => number; onnext: () => void } = $props();
+  let { setup, onstart, onfinish, onnext }: { card: number; setup: ReadSetup; onstart: () => void; onfinish: (points: number, play: unknown) => number; onnext: () => void } = $props();
 
   onMount(() => onstart());
 
@@ -104,7 +102,7 @@
 </script>
 
 <Stage label={done ? 'The graph read: where the crowd really was' : 'The graph read: slide the crowd into place'}>
-  <Tag label="REPEAT" gel="var(--repeat)" />
+  <Tag label="GRAPH" gel="var(--repeat)" />
   {#if done}
     <Title lines={factLines(setup.pile)} sub={seats === 0 ? 'You put them spot on.' : `You were ${seats} ${seats === 1 ? 'lamp' : 'lamps'} out.`} subTone="you" />
   {:else}
@@ -116,7 +114,6 @@
   {#each xs as x, k (k)}<text {x} y={234} class="t-dots dots-s mid" style="fill:var(--num-dim)">{k}</text>{/each}
   <text x="195" y="176" class="t-dots dots-xs cap mid" style="fill:var(--mute)">LAMPS IN A ROW IN REPEAT</text>
   <House counts={shown} {rows} {y0} {dy} {xs} seed={231} rise={done} />
-  <Footlights y={250} {results} at="read" />
 
   {#if done && saidYs}
     <Mark n={1}>

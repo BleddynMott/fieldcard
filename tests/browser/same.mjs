@@ -157,5 +157,7 @@ export async function openingSays(b, who, name, n) {
   expect(sign === want, `${who}: the sign to say ${want}, got ${sign}`);
   const rail = ((await railOf(b)) ?? '').split(' ');
   expect(rail.length === 9 && rail[n - 1] === 'at' && rail.slice(n).every((s) => s === 'to'), `${who}: nine footlights with game ${n} marked and none after it played, got ${rail.join(' ')}`);
+  // the games before it are played (?at= fills them): the screen is given the day's results
+  expect(rail.slice(0, n - 1).every((s) => s !== 'to'), `${who}: the games before it shown as played, got ${rail.join(' ')}`);
   expect((await b.eval('document.querySelectorAll("svg.stage .t-title:not(.call)").length')) === 0, `${who}: no title at the top on the opening`);
 }

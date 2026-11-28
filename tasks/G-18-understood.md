@@ -106,7 +106,7 @@ What that settles (my reading, for him to correct):
 
 Signed:
 Merge:
-User can now: close the share text; play Repeat in rounds of 3, 6 and 9; sort closer pools; meet the lever once a day, on Sort, where only all five in order is right (Count pays its score as it is); double-tap without skipping a reveal on Count, Pair and Hide and Seek; open Stop on its sign with the peek asked second; read Hide and Seek's and Long jump's results on the picture with a dial for their place; play Long jump on an empty runway; say on Find yourself where they will finish and see the scorecard answer it; see faint cards under their line on Draw; see no personality word on the scorecard.
+User can now: close the share text; play Repeat in rounds of 3, 6 and 9; sort closer pools; meet the lever once a day, on Sort, where only all five in order is right (Count pays its score as it is); double-tap without skipping a reveal on Count, Pair and Hide and Seek; open Stop on its sign with the peek asked second; read Hide and Seek's and Long jump's results on the picture with a dial for their place; play Long jump on an empty runway; say on Find yourself where they will finish and see the scorecard answer it; see faint cards under their line on Draw; see no personality word on the scorecard. On `g18-flow` also: meet every game on its sign with its act, see the nine footlights on every stage, and rest at an interval after each act.
 
 ## Log
 
@@ -252,6 +252,24 @@ User can now: close the share text; play Repeat in rounds of 3, 6 and 9; sort cl
   - Looked at: Count's opening first had its line under the shade and the reveal's footlight numbers under the house (fixed: drawn later, numbers in windows); Repeat's bank footlights sat on the first heads (moved up); Select's footlights covered its axis (moved to the balcony front); Home's dark lamps were lost in the audience (drawn in front of it); the interval's three lamps were flat circles (now the scorecard's footlights).
   - Checks on `a7e3b71` (with this Log entry uncommitted): `ci-checks: all passed` · `design-check: pass` · `play-checks: 13 passed`.
   - Not done: the scorecard's own footlights are not regrouped into three acts; no demonstration (the light running once by itself) for any game but Stop; DESIGN.md has no row for the interval (it is at its 60-line limit).
+- 28 Nov, night. **K05 review of C3, one round, fresh context, on `f5264c8`** (CI first, by the reviewer: `ci-checks: all passed`, `design-check: pass`, `play-checks: 13 passed`). Graded against the C3 spec, the flow page, his words, DESIGN.md. Told to report everything. **29 findings.** It confirmed scoring is untouched on the branch (only display functions added to `for-scorecard.ts`) and that FL3's commit reverts cleanly to FL1.
+  - **Taken:**
+    - 1: **a double tap on the graph read's new Ready pressed Adjust's Done and stored the step** with the slider untouched (reproduced on card 45). Ready now asks App for its hold (`onopen`), so the form takes no finger for `--dur-step`; `read.play.mjs` double-taps Ready on card 45 and finds the form still in play (with the hold taken out it fails: "a double tap on Ready not to press Done on Adjust").
+    - 2, 3: the interval's sign says INTERVAL / END OF ACT II (a long name is set a size down on the sign), as FL3 drew; its button says "Go on to act III" (a button, not FL3's "Tap to go on": every other step goes on by a button).
+    - 4: Home names the three acts over the rail and says "Nine quick games, in three acts."
+    - 6: Sort's lever carries the rail (above the lever, clear of its knob); the rail takes no touch anywhere.
+    - 7, 9: the graph read's forms no longer carry the rail (ruling 169), and their tag says GRAPH, as their sign and footlight do (it said REPEAT, another game's name).
+    - 12, 13: the interval's lamps click on at once (no curtain falls there); the small rail's numbers are yellow as on the scorecard's footlights.
+    - 15, 17, 18, 19: labels worked out (`signSub`), Stop's no longer lowercased; Seek says "drag the spot to where most hid."; stale comments; DESIGN.md's G-18 row says what is now on every stage, including the interval.
+    - 20 to 22, 24: `openingSays` checks the games before are shown played; the card test reads the interval's drawn number and the next act's names and works the lamps out from the kept results itself; act II's lamps by hand in `scorecard.test.ts`; the interval's attribute is `data-so-far-points` (it shared `data-points` with the scorecard).
+  - **Left, for him:**
+    - 5: the scorecard's own footlights are not in three groups (FL3 drew them so).
+    - 8, 14: footlight windows sit over a house's first row on Count's and Repeat's house screens; on Find and the interval the rail is not on a stage edge (none there).
+    - 10: the graph read's forms still put their instruction in a title at the top (their layouts are tight; Select has no room).
+    - 11: Home's Carry on into act II or III shows the interval first (ruling 169).
+    - 16: keyboard focus is not handed on after the read's Ready or onto the interval's button; a screen change is not announced (older).
+    - 23, 25 to 29: no test of Home's lamps on Carry on or of a reload at the interval; the read now records "started" at Ready for Select and Adjust, not as the screen opens (nothing of the puzzle shows before Ready); the interval is not the new-day reload's safe place; `?at=interval` does not exist; small leftovers; Home's dark lamps are faint.
+  - Checks after these fixes: `ci-checks: all passed` · `design-check: pass` · `play-checks: 13 passed`.
 
 ## Rulings
 
@@ -266,3 +284,4 @@ Mine, under K03. Numbering runs on from G-17 (120 to 151).
 166. **A simulated player who can hold two lamps misses Repeat's round 1** (his "162 ok": fix the empty column). It was an old rule of the crowd model (review 24) that rounded them up to clearing three; it is the only change, so only who clears round 1 moves (by 2 to 5.5 in 100, unrounded: Mon 2.2, Tue 2.8, Wed 2.5, Thu 3.3, Fri 4.0, Sat 4.7, Sun 5.5).
 167. **The offer's faint cards are an even stand-in, not yesterday's.** S1 draws yesterday's cards faintly behind the question; drawn that way they could be read, so "Play blind" would not be blind and the peek (R-21) would be given away. The stand-in (three cards in every column) shows what a peek is without saying where anyone stopped. To overrule: say "real cards on the offer".
 168. **Building the shared part of the flow overnight, on a branch.** His brief said to draw C2 and stop; his later message the same night said to do as much as possible and that I can continue into the code. Both FL1 and FL3 need the rail on every stage and a sign per game, so that is built first, on `g18-flow`, and FL3's intervals as one more commit on top; if he picks FL1, that last commit is dropped; if FL2, the rail and signs still serve the bill's lamps. `g02-card` keeps C1 and C2 only. To overrule: say "drop g18-flow".
+169. **On the flow branch: no rail on the graph read's forms, and an interval after Home's Carry on.** On Draw, Select and Adjust the house is the graph: nine coloured lamps on it look like data and cover cards, so the read shows the rail on its own opening (and its reveal leads straight on). Coming back to a card part way through, Carry on into act II or III shows the interval first, as a recap of the act before. To overrule: "rail on the read" or "no interval after Home".

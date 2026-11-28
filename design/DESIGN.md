@@ -29,7 +29,7 @@
 | The graph read: Draw · Select · Adjust | the house is the graph; your drawn line; upstairs and downstairs; a lamp that slides the crowd | the game it reads |
 | Find yourself | the meter: a dial of bulbs and your needle, LAST to BEST | `--find` cool white |
 | Scorecard | the curtain down, the sign's number, one footlight a game in its light | each game's |
-| G-18 marks (S1 on Stop; H2, J2 on Hide and Seek, Long jump; the rail on all three) | the game's sign on chains (name, GAME n OF 9) and its rule one line by the thumb; nine small footlights on the stage's edge, this game ringed white, played ones lit with what they paid; a result as points, a small dial LAST to BEST, one line BETTER THAN N IN 100 · SIMULATED CROWD; a small plate on the thing a number is about | `--amber`, `--you`, `--crowd`, each game's |
+| G-18 marks (S1, H2, J2, FL1, FL3) | every game opens on its sign on chains (its footlight's name, ACT II · 2 OF 3) with its rule one line by the thumb; nine small footlights in three acts on every stage edge, Home and the interval too, this game ringed white, played ones with what they paid; an interval curtain after acts I and II (INTERVAL, the act's games as the scorecard's footlights, points so far); a result as points, a small dial LAST to BEST and one line (Hide and Seek, Long jump); a small plate on the thing a number is about | `--amber`, `--you`, `--crowd`, each game's |
 
 ## State marks
 

@@ -45,7 +45,7 @@
   // between: it rests where you stopped it. reveal: the crowd's cards go up.
   type Phase = 'intro' | 'offer' | 'ready' | 'running' | 'between' | 'reveal';
   let phase = $state('intro' as Phase);
-  /** The game's place in the day, for its sign: GAME 1 OF 9 · 8 TO GO (G-18 FL1). */
+  /** The game's place in the day, for its sign: ACT I · 1 OF 3 (G-18 FL3). */
   const ORDINAL = signSub('stop');
   const LINE = 'Stop the light over empty seats.';
 
@@ -238,7 +238,7 @@
 </script>
 
 {#if phase === 'intro'}
-  <Stage label={`Stop, ${ORDINAL.toLowerCase()}: ${LINE}`}>
+  <Stage label={`Stop, ${ORDINAL}: ${LINE}`}>
     <g data-state="intro" data-demo={demoCol}>
       <TopStage />
       <BulbBar y={204} states={demoBar} />

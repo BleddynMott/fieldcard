@@ -278,6 +278,7 @@ try {
     await b.waitFor('document.querySelector("output[data-read]")?.dataset.state === "ready"', 4000, 'the graph read to open on its sign');
     await b.press('ready');
     await b.waitFor('document.querySelector("output[data-read]")?.dataset.state === "play"', 4000, 'the graph read\'s form');
+    await b.sleep(450); // the form takes no finger for a beat after Ready (App's hold)
     const form = await out('read');
     expect(form === D.readForm(card) && form === c.form, `the graph read on card ${card} to be ${c.form}, got ${form} (the rule says ${D.readForm(card)})`);
     if (form === 'draw') {
@@ -354,9 +355,13 @@ try {
       if (act === null) await next(step, D.STEPS[i + 1] ?? 'scorecard');
       else {
         await next(step, 'interval');
-        const shown = await b.eval('(() => { const g = document.querySelector("[data-interval]"); return { act: Number(g.dataset.interval), points: Number(g.dataset.points), lamps: [...g.querySelectorAll("[data-act-lamp]")].map((l) => [l.dataset.actLamp, Number(l.dataset.paid)]) }; })()');
-        const want = S.interval(kept, act);
-        expect(shown.act === act && shown.points === D.dayScore(kept).points && JSON.stringify(shown.lamps) === JSON.stringify(want.lamps.map((l) => [l.step, l.paid])), `the interval after act ${act + 1} to show its three games and the points so far, got ${JSON.stringify(shown)}`);
+        const shown = await b.eval('(() => { const g = document.querySelector("[data-interval]"); return { act: Number(g.dataset.interval), drawn: g.querySelector("[data-so-far]").textContent, lamps: [...g.querySelectorAll("[data-act-lamp]")].map((l) => [l.dataset.actLamp, Number(l.dataset.paid)]) }; })()');
+        // worked out here from the results kept, not through the screen's own function
+        const acts = [['stop', 'count', 'repeat'], ['jump', 'hideseek', 'pair']][act];
+        const wantLamps = acts.map((s) => [s, kept[s].hands + kept[s].hunch]);
+        expect(shown.act === act && shown.drawn === sign(D.dayScore(kept).points) && JSON.stringify(shown.lamps) === JSON.stringify(wantLamps), `the interval after act ${act + 1} to show its three games and the points so far, got ${JSON.stringify(shown)}`);
+        const nextAct = act === 0 ? 'NEXT, ACT II: JUMP · HIDE · PAIR' : 'NEXT, ACT III: SORT · GRAPH · FIND';
+        expect((await b.text()).includes(nextAct), `the interval to name the next act, "${nextAct}"`);
         expect(!(await b.text()).includes('in 100'), 'the interval not to say your place');
         await b.sleep(450);
         await b.press('go-on');

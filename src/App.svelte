@@ -1,5 +1,6 @@
 <script lang="ts">
-  // The card, start to finish: Home, the nine steps in order (lib/run.ts), the scorecard. Each
+  // The card, start to finish: Home, the nine steps in order (lib/run.ts), the scorecard; going
+  // on into act II or act III by hand, an interval first, which stores nothing (G-18 FL3). Each
   // step's result is stored the moment it is made (one attempt, G-02 R6). A step is marked
   // started when its play begins; left before its end, it counts as played and pays nothing
   // (R11). A reload resumes at the first step not yet played; a finished card opens on its
@@ -174,7 +175,7 @@
 {:else if screen === 'sort'}
   <Sort {card} {results} onstart={start('sort')} onresult={result('sort')} onnext={() => next()} />
 {:else if screen === 'read'}
-  <Read {card} {results} onstart={start('read')} onresult={result('read')} onnext={() => next()} />
+  <Read {card} {results} onstart={start('read')} onresult={result('read')} onnext={() => next()} onopen={hold} />
 {:else if screen === 'find'}
   <Find {card} {results} onstart={start('find')} onresult={result('find')} onnext={() => next()} />
 {:else if screen === 'interval'}

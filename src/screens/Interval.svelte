@@ -21,14 +21,15 @@
 </script>
 
 <Stage label="The interval: act {ACT_NAME[act]} done; act {ACT_NAME[act + 1]} next">
-  <g data-interval={act} data-points={shown.points}>
+  <!-- the act's lamps click on at once: no curtain falls here, as it does before the scorecard -->
+  <g data-interval={act} data-so-far-points={shown.points} style="--curtain-fall: var(--dur-click)">
     <rect width="390" height={HEM} fill="url(#fc-curt)" />
     <rect width="390" height={HEM} fill="url(#fc-shade)" opacity=".8" />
     {#each folds as x (x)}
       <path d="M{x} {HEM - 3} q17 8 34 0 v6 h-34Z" opacity=".8" style="fill:var(--dark)" />
     {/each}
     <path d="M120 -10 L270 -10 L330 {HEM} L60 {HEM}Z" fill="url(#fc-beam)" filter="url(#fc-blur14)" opacity=".7" />
-    <StepSign y={34} h={98} name="ACT {ACT_NAME[act]}" sub="THE INTERVAL" />
+    <StepSign y={34} h={98} name="INTERVAL" sub="END OF ACT {ACT_NAME[act]}" />
 
     <Dots x={195} y={196} text="POINTS SO FAR" size="s" wide />
     <text x="195" y="250" class="t-dots dots-2xl mid" filter="url(#fc-blur6)" opacity=".8" aria-hidden="true" style="fill:var(--you)">{signed(shown.points)}</text>
@@ -47,6 +48,6 @@
         <Footlight x={xs[k]} by={HEM + 38} gel={`var(--${LIGHT[l.step]})`} lamp={l} k={k} />
       </g>
     {/each}
-    <Button y={630} label="Go on" onclick={ongo} id="go-on" />
+    <Button y={630} label="Go on to act {ACT_NAME[act + 1]}" onclick={ongo} id="go-on" />
   </g>
 </Stage>

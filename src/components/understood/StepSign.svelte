@@ -22,8 +22,9 @@
     <Bulb x={bx} y={y + 9} r={2.6} kind="on" />
     <Bulb x={bx} y={y + h - 9} r={2.6} kind="on" />
   {/each}
-  <text x="195" y={y + h * 0.6} class="t-dots dots-2xl mid name" filter="url(#fc-blur6)" opacity=".8" aria-hidden="true">{name}</text>
-  <text x="195" y={y + h * 0.6} class="t-dots dots-2xl mid name">{name}</text>
+  <!-- a name longer than the board holds at its own size is set a size down (INTERVAL) -->
+  <text x="195" y={y + h * 0.6} class="t-dots {name.length > 6 ? 'dots-xl' : 'dots-2xl'} mid name" filter="url(#fc-blur6)" opacity=".8" aria-hidden="true">{name}</text>
+  <text x="195" y={y + h * 0.6} class="t-dots {name.length > 6 ? 'dots-xl' : 'dots-2xl'} mid name">{name}</text>
   <text x="195" y={y + h - 19} class="t-dots dots-xs cap mid sub">{sub}</text>
 </g>
 

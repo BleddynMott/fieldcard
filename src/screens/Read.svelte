@@ -14,6 +14,7 @@
   import Footlights from '../components/understood/Footlights.svelte';
   import Opening from '../components/understood/Opening.svelte';
   import { CX10 } from '../lib/stage';
+  import { signSub } from '../lib/rules/for-scorecard';
   import Draw from '../components/read/Draw.svelte';
   import Select from '../components/read/Select.svelte';
   import NextButton from '../components/stage/NextButton.svelte';
@@ -24,7 +25,7 @@
   import { stepResult, type StepId, type StepResult } from '../lib/rules/for-day';
   import { readSetup } from '../lib/rules/for-read';
 
-  let { card, results, onstart, onresult, onnext }: { card: number; results: Partial<Record<StepId, StepResult>>; onstart: () => void; onresult: (r: StepResult) => void; onnext: () => void } = $props();
+  let { card, results, onstart, onresult, onnext, onopen }: { card: number; results: Partial<Record<StepId, StepResult>>; onstart: () => void; onresult: (r: StepResult) => void; onnext: () => void; onopen?: () => void } = $props();
 
   const setup = $derived(readSetup(card));
   let started = $state(false);
@@ -66,20 +67,21 @@
     <NextButton onclick={none} />
   </Stage>
 {:else if !opened}
-  <Stage label="The graph read, act III, 2 of 3: {LINES[setup.form]}">
+  <Stage label="The graph read, {signSub('read')}: {LINES[setup.form]}">
     <TopStage />
     <BulbBar y={204} states={CX10.map(() => 'off')} xs={CX10} />
     <House counts={CX10.map(() => 0)} xs={CX10} seed={211} />
     <Footlights y={250} {results} at="read" />
     <Shade y={560} />
     <Opening step="read" line={LINES[setup.form]} y={612} />
-    <Button y={630} label="Ready" onclick={() => (opened = true)} id="ready" />
+    <!-- the form takes no finger for a beat (App's hold): a double tap on Ready must not press its Done -->
+    <Button y={630} label="Ready" onclick={() => ((opened = true), onopen?.())} id="ready" />
   </Stage>
 {:else if setup.form === 'draw'}
-  <Draw {card} {setup} {results} onstart={start} onfinish={finish} {onnext} />
+  <Draw {card} {setup} onstart={start} onfinish={finish} {onnext} />
 {:else if setup.form === 'select'}
-  <Select {card} {setup} {results} onstart={start} onfinish={finish} {onnext} />
+  <Select {card} {setup} onstart={start} onfinish={finish} {onnext} />
 {:else}
-  <Adjust {card} {setup} {results} onstart={start} onfinish={finish} {onnext} />
+  <Adjust {card} {setup} onstart={start} onfinish={finish} {onnext} />
 {/if}
 <output hidden data-read={setup?.form ?? 'none'} data-started={started} data-state={stored ? 'reveal' : setup && !opened ? 'ready' : 'play'} data-points={stored ? stored.hunch : ''} data-play={stored ? JSON.stringify(stored.play) : ''}></output>

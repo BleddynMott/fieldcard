@@ -1,8 +1,8 @@
 <svelte:options namespace="svg" />
 
 <script lang="ts">
-  // G-18 FL1 (S1 on every game): a game opens on its sign, its footlight's name and which game of
-  // the day it is, with its rule as one line by the thumb, not a title at the top. y: where the
+  // G-18 FL1 (S1 on every game): a game opens on its sign, its footlight's name and where it is
+  // in the day (ACT II · 2 OF 3), with its rule as one line by the thumb, not a title at the top. y: where the
   // line sits, just over the screen's button or call.
   import StepSign from './StepSign.svelte';
   import { SHORT, signSub } from '../../lib/rules/for-scorecard';

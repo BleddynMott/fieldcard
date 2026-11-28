@@ -153,6 +153,7 @@
   <Stage label="Sort: double or bank">
     <g data-sort="dare">
       <Ask step="sort" tag="SORT" gel={GEL} onchoose={choose} />
+      <Footlights y={414} {results} at="sort" />
     </g>
   </Stage>
 {:else if phase === 'reveal' && mine && stored}

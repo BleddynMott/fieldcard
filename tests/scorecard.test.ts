@@ -129,7 +129,9 @@ describe('three acts and the interval between them (G-18 FL3)', () => {
     expect(i.lamps.map((l) => [l.step, l.text, l.state])).toEqual([['stop', '46', 'lit'], ['count', '96', 'lit'], ['repeat', '0', 'left']]);
     expect(i.points).toBe(46 + 96 + 0);
     expect(i.next).toEqual(['JUMP', 'HIDE', 'PAIR']);
-    expect(interval({ ...so, jump: stepResult('jump', 12), hideseek: stepResult('hideseek', 56), pair: stepResult('pair', 60) }, 1)).toMatchObject({ points: 46 + 96 + 12 + 56 + 60, next: ['SORT', 'GRAPH', 'FIND'] });
+    const ii = interval({ ...so, jump: stepResult('jump', 12), hideseek: stepResult('hideseek', 56), pair: stepResult('pair', -1) }, 1);
+    expect(ii).toMatchObject({ points: 46 + 96 + 12 + 56 - 1, next: ['SORT', 'GRAPH', 'FIND'] });
+    expect(ii.lamps.map((l) => [l.step, l.text, l.state])).toEqual([['jump', '12', 'lit'], ['hideseek', '56', 'lit'], ['pair', '−1', 'dark']]);
   });
 });
 

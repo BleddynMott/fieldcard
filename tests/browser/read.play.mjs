@@ -29,8 +29,17 @@ try {
     await openingSays(b, 'The graph read', 'GRAPH', 8);
     const lines = { draw: 'Draw how far everyone got in Repeat.', select: 'Pick the real crowd from Repeat.', adjust: 'Slide Repeat\u2019s crowd into place.' };
     await readyInPlace(b, 'The graph read', lines[form]);
-    await b.press('ready');
+    if (form === 'adjust') {
+      // a double tap on Ready: its second tap lands where Adjust's Done will be, and must not press it
+      const [x, y] = await b.stagePoint(195, 655);
+      await b.tapAt(x, y);
+      await b.sleep(80);
+      await b.tapAt(x, y);
+      await b.sleep(300);
+      expect((await out('state')) === 'play', 'a double tap on Ready not to press Done on Adjust');
+    } else await b.press('ready');
     await b.waitFor('document.querySelector("output[data-read]").dataset.state === "play"', 3000, 'the form after Ready');
+    await b.sleep(450); // the form takes no finger for a beat after Ready (App's hold)
     // Select and Adjust show the day's puzzle as Ready is pressed, so they count as started then;
     // Draw shows dark seats, so it starts at the first touch (ruling 122)
     expect((await out('started')) === String(form !== 'draw'), `${form} to ${form === 'draw' ? 'wait for the first touch' : 'count as started when shown'}, got started ${await out('started')}`);
