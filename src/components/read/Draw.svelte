@@ -4,6 +4,10 @@
   // there. On the reveal the cards go up (the truth), everyone's average drawing is the faint
   // teal line, and yours is dashed. The score is the signed drawResult (lib/rules/for-read.ts).
   // While you draw, faint cards rise in the seats your line covers (G-18 D2): deeper, more people.
+  // G-20 F: INK's G2 draws on this too. Its words, axis, light, scorer and the reveal's result are
+  // props; left out, they are the graph read's own (so the read is unchanged). you: the column of
+  // your own number, marked YOU under the axis on the reveal. result: what stands in the reveal's
+  // place for the score and Next.
   import { click } from '../../lib/click';
   import BulbBar from '../stage/BulbBar.svelte';
   import Button from '../stage/Button.svelte';
@@ -22,14 +26,50 @@
   import { drawnCards, drawnHeights, emptyLine, binOf, paintLine, pileCards, pileHeights, scoreDraw, strokeOf, type DrawScore, type Line, type ReadSetup } from '../../lib/rules/for-read';
   import { readAxis } from '../../lib/rules/for-day';
   import type { StrokePoint } from '../../lib/rules/read';
+  import type { Snippet } from 'svelte';
 
-  let { card, setup, onstart, onfinish, onnext }: { card: number; setup: ReadSetup; onstart: () => void; onfinish: (points: number, play: unknown) => number; onnext: () => void } = $props();
+  let {
+    card,
+    setup,
+    onstart,
+    onfinish,
+    onnext,
+    tag = 'GRAPH',
+    gel = 'var(--repeat)',
+    axis = readAxis(),
+    axisLabel = 'LONGEST ROUND CLEARED IN REPEAT',
+    ask = ['Draw the crowd.'],
+    askSub = 'A deeper line means more people.',
+    fact = null,
+    factSub = null,
+    aria = 'The seats: drag across them to draw the longest round everyone cleared in Repeat',
+    you = null,
+    scorer = null,
+    result = undefined,
+  }: {
+    card: number;
+    setup: ReadSetup;
+    onstart: () => void;
+    onfinish: (points: number, play: { form: 'draw'; stroke: StrokePoint[] }) => number | null;
+    onnext: () => void;
+    tag?: string;
+    gel?: string;
+    axis?: string[];
+    axisLabel?: string;
+    ask?: string[];
+    askSub?: string;
+    fact?: string[] | null;
+    factSub?: string | null;
+    aria?: string;
+    you?: number | null;
+    scorer?: ((stroke: StrokePoint[]) => DrawScore | null) | null;
+    result?: Snippet;
+  } = $props();
 
   const rows = 9;
   const y0 = 300;
   const dy = 37;
   const bins = $derived(setup.pile.length);
-  const axis = readAxis();
   const xs = $derived(binXs(bins));
   const frame = $derived(frameOf(xs, y0, dy, rows));
   const top = $derived(Math.max(...setup.pile));
@@ -88,27 +128,37 @@
   }
   function done() {
     if (res) return;
-    const r = scoreDraw(card, stroke, setup.pile);
+    const r = scorer ? scorer(stroke) : scoreDraw(card, stroke, setup.pile);
     if (!r) return;
     onstart();
-    points = onfinish(r.score, { form: 'draw', stroke });
+    const p = onfinish(r.score, { form: 'draw', stroke });
+    if (p === null) return;
+    points = p;
     res = r;
   }
 </script>
 
 <Stage label={res ? 'The graph read: how your drawing matched' : 'The graph read: draw the crowd'}>
-  <Tag label="GRAPH" gel="var(--repeat)" />
+  <Tag label={tag} {gel} />
   {#if res}
-    <Title lines={factLines(setup.pile)} />
-    {#if res.crowdPoints !== null}<text x="24" y="138" class="t-body sub crowd">Everyone’s guess matched {res.crowdPoints}.</text>{/if}
+    {#if factSub}
+      <Title lines={fact ?? factLines(setup.pile)} sub={factSub} subTone="you" />
+    {:else}
+      <Title lines={fact ?? factLines(setup.pile)} />
+      {#if res.crowdPoints !== null}<text x="24" y="138" class="t-body sub crowd">Everyone’s guess matched {res.crowdPoints}.</text>{/if}
+    {/if}
   {:else}
-    <Title lines={['Draw the crowd.']} sub="A deeper line means more people." />
+    <Title lines={ask} sub={askSub} />
   {/if}
   <TopStage />
   <BulbBar y={204} states={xs.map(() => 'off')} {xs} />
-  <!-- the axis: the longest round everyone cleared in Repeat, NONE to 10 (G-19 ruling 173) -->
-  {#each xs as x, k (k)}<text {x} y={234} class="t-dots dots-s mid" style="fill:var(--num-dim)">{axis[k]}</text>{/each}
-  <text x="195" y="176" class="t-dots dots-xs cap mid" style="fill:var(--mute)">LONGEST ROUND CLEARED IN REPEAT</text>
+  <!-- the axis: the read's, the longest round everyone cleared in Repeat, NONE to 10 (G-19
+       ruling 173); INK's, a clashing word's time, quick to slow -->
+  {#each xs as x, k (k)}<text {x} y={234} class="t-dots dots-s mid" style:fill={res && you === k ? 'var(--you)' : 'var(--num-dim)'} data-axis={axis[k]}>{axis[k]}</text>{/each}
+  <text x="195" y="176" class="t-dots dots-xs cap mid" style="fill:var(--mute)">{axisLabel}</text>
+  {#if res && you !== null}
+    <g class="lamp-on" data-you-column={you}><text x={xs[you]} y={250} class="t-dots dots-xs mid" style="fill:var(--you)">YOU</text></g>
+  {/if}
   <House counts={cards} {rows} {y0} {dy} {xs} seed={211} rise={!!res} />
 
   {#if res}
@@ -122,10 +172,14 @@
       </Mark>
     {/if}
     <Shade y={560} />
-    <Mark n={3}>
-      <Score value={points} caption="IN 100 MATCHED" />
-    </Mark>
-    <NextButton onclick={onnext} />
+    {#if result}
+      <Mark n={3}>{@render result()}</Mark>
+    {:else}
+      <Mark n={3}>
+        <Score value={points} caption="IN 100 MATCHED" />
+      </Mark>
+      <NextButton onclick={onnext} />
+    {/if}
   {:else}
     {#if faint}
       <!-- D2: a faint card in each seat the line covers, as House stands its cards -->
@@ -155,7 +209,7 @@
       fill="transparent"
       class="hit pad"
       role="application"
-      aria-label="The seats: drag across them to draw the longest round everyone cleared in Repeat"
+      aria-label={aria}
       data-pad="draw"
       onpointerdown={down}
       onpointermove={move}

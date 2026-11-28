@@ -3,7 +3,7 @@
 // recomputed in Node from the play record with the rules' own functions, loaded from source, to
 // prove the screen did not compute the score. G-18 J2: the runway is empty while you play, the
 // edge is marked and the rule is by the thumb; the crowd comes with the result, which is in H2's
-// form (points, the dial at your place at Long jump, one line), with nine footlights.
+// form (points, the dial at your place at Long jump, one line), with eight footlights.
 import { expect, launch } from './cdp.mjs';
 import { focusIsWhite, heard, openingSays, railOf, resultSays, rulesServer } from './same.mjs';
 
@@ -32,7 +32,7 @@ async function open(card) {
   expect(words.includes('THE EDGE'), 'the edge to be marked');
   expect((await b.eval('document.querySelectorAll("svg.stage .t-title:not(.call)").length')) === 0, 'no title at the top while playing');
   const rail = (await railOf(b)).split(' ');
-  expect(rail[3] === 'at' && rail.slice(4).every((s) => s === 'to') && rail.slice(0, 3).every((s) => s !== 'to'), 'nine footlights, the three before played and Long jump marked, got ' + rail.join(' '));
+  expect(rail[3] === 'at' && rail.slice(4).every((s) => s === 'to') && rail.slice(0, 3).every((s) => s !== 'to'), 'eight footlights, the three before played and Long jump marked, got ' + rail.join(' '));
 }
 
 async function check(card, wantNoJump) {

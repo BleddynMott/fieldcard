@@ -20,16 +20,16 @@
 | The peek (on Stop) | yesterday's cards up, dimmed, and the word YESTERDAY | `--stop`, `--crowd` |
 | Count | your lamp on a rail of bulbs, and the flap number | `--count` blue |
 | Keep or switch (Count, Pair) | the crowd's ring on the rail or the screen; two buttons, keep is yellow | the game's |
-| Double or bank (Sort only: one lever a day, G-18 ruling 163) | one lever: one lamp to bank, two to double | the game's |
+| Double or bank (Pair only: one lever a day, G-20 ruling 178) | one lever; its lamps say what bank and double pay, right and wrong | the game's |
 | Repeat · bank or go on | a wall of nine lamps; one big flap number over the crowd | `--repeat` green |
 | Long jump | a light running down the stage to its lit edge | `--jump` red |
 | Hide · Seek | painted scenery on a dark stage; your light behind a piece; the follow spot | `--hide` indigo |
 | Pair · the four | a shadow screen of cut-outs on rods; your pick lit from behind | `--pair` orange |
-| Sort | five pools of light on a closed grey curtain | `--sort` violet |
-| The graph read: Draw · Select · Adjust | the house is the graph; your drawn line; upstairs and downstairs; a lamp that slides the crowd | the game it reads |
+| INK (G-20) | a colour word painted on a pale board; four ink lamps under the thumb (`--ink-red`, `--ink-blue`, `--ink-green`, `--ink-orange`: four games' colours as paint, never a state); the guess on Find's dial or the house as the graph | `--ink` pale lilac |
+| Off the card since G-20: Sort · the graph read | five pools on a grey curtain; the house is the graph (Draw, Select, Adjust) | `--sort` violet; the game it reads |
 | Find yourself | the meter: a dial of bulbs and your needle, LAST to BEST | `--find` cool white |
 | Scorecard | the curtain down, the sign's number, one footlight a game in its light | each game's |
-| G-18 marks (S1, H2, J2, FL1, FL3) | every game opens on its sign on chains (its footlight's name, ACT II · 2 OF 3) with its rule one line by the thumb; nine small footlights in three acts on every stage edge, Home and the interval too, this game ringed white, played ones with what they paid; an interval curtain after acts I and II (INTERVAL, the act's games as the scorecard's footlights, points so far); a result as points, a small dial LAST to BEST and one line (Hide and Seek, Long jump); a small plate on the thing a number is about | `--amber`, `--you`, `--crowd`, each game's |
+| G-18 marks (S1, H2, J2, FL1, FL3) | every game opens on its sign on chains (its footlight's name, ACT II · 2 OF 3) with its rule one line by the thumb; a small footlight a game in acts of 3, 3 and 2 on every stage edge (eight since G-20), Home and the interval too, this game ringed white, played ones with what they paid; an interval curtain after acts I and II (INTERVAL, the act's games as the scorecard's footlights, points so far); a result as points, a small dial LAST to BEST and one line (Hide and Seek, Long jump); a small plate on the thing a number is about | `--amber`, `--you`, `--crowd`, each game's |
 
 ## State marks
 

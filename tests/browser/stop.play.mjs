@@ -25,12 +25,12 @@ try {
     await b.goto(`${process.env.BASE}/?card=${card}&at=stop`);
     await b.waitFor('document.querySelector("[data-screen]").dataset.screen === "stop"', 4000, 'Stop');
     // G-18 S1: every card opens on the sign, the light running once, the line by the thumb and
-    // nine footlights with Stop's marked (nothing played yet, so the rest are to come)
+    // eight footlights with Stop's marked (nothing played yet, so the rest are to come)
     await b.waitFor(state('intro'), 4000, 'the intro');
     const sign = await b.eval(`(() => { const s = document.querySelector('[data-sign]'); return s ? s.dataset.sign + '|' + s.dataset.signSub : null; })()`);
     expect(sign === 'STOP|ACT I · 1 OF 3', `the sign to say STOP, ACT I · 1 OF 3, got ${sign}`);
     expect((await b.eval(`document.querySelector('[data-line]')?.textContent`)) === 'Stop the light over empty seats.', 'one line above the thumb');
-    expect((await b.eval(`document.querySelector('[data-foot-rail]')?.dataset.footRail`)) === 'at to to to to to to to to', 'nine footlights, Stop\'s marked');
+    expect((await b.eval(`document.querySelector('[data-foot-rail]')?.dataset.footRail`)) === 'at to to to to to to to', 'eight footlights, Stop\'s marked');
     expect(!(await b.text()).includes('Peek'), 'no peek asked before the first tap');
     if (mode === 'none') {
       expect(peekField(card) === null, `card ${card} to have no yesterday`);

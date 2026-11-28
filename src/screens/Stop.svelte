@@ -3,7 +3,7 @@
   // No notch. One lit bulb, yours, runs back and forth along the bar of thirteen; its beam falls
   // down the seats under it. Tap to stop it where nobody else does. One go (G-20 ruling 180; it was three); the crowd stays
   // dark until the reveal. G-18 S1: it opens on its sign over the bar, the light runs once by
-  // itself, and one line sits above your thumb; nine small footlights on the stage's edge say where
+  // itself, and one line sits above your thumb; a small footlight a game on the stage's edge say where
   // you are in the card. From card 2 on, the free look at yesterday is asked second, by its
   // buttons, after the first tap. The clock is the signed Stop's (markerAt); every number shown
   // comes from lib/rules.

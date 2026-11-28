@@ -5,7 +5,7 @@
   // then the sealed reveal of both: nothing of the crowd is read or drawn before both are locked.
   // G-18 H2: on the reveal each half sits on the picture as a plate (on your piece, on your spot),
   // and the result is the points, a small dial with your place in the crowd at this game, and one
-  // line; nine small footlights stand on the stage's edge.
+  // line; a small footlight a game stands on the stage's edge.
   // Every score comes from src/lib/rules/ (for-hideseek.ts hideSeekOutcome); the screen only
   // says which piece and where the spot was put.
   import { click } from '../lib/click';

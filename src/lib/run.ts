@@ -16,6 +16,7 @@ export const STEP_NAME: Record<StepId, string> = {
   pair: 'Pair',
   sort: 'Sort',
   read: 'The graph read',
+  ink: 'INK',
   find: 'Find yourself',
 };
 

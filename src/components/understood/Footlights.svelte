@@ -1,19 +1,22 @@
 <svelte:options namespace="svg" />
 
 <script lang="ts">
-  // G-18 S1, FL1, FL3: the scorecard's nine footlights, small, on a stage's edge (a game's, Home's,
-  // the interval's), in three acts of three, so you can see where you are in the card. labels: the
+  // G-18 S1, FL1, FL3: the scorecard's footlights, small, on a stage's edge (a game's, Home's,
+  // the interval's), one a game in its act (3, 3 and 2 since G-20), so you can see where you are. labels: the
   // acts named over their groups (Home, where acts are first met). It takes no touch: it is never in
   // the way of a control under it. This game's lamp glows with a white ring; a game played is lit in
   // its stage light with what it paid under it (not this game's: its reveal says it); one to come is dark glass. From the rules'
   // railLamps; drawn from understood-g18.html railFoot.
-  import { LIGHT, railLamps } from '../../lib/rules/for-scorecard';
-  import type { StepId, StepResult } from '../../lib/rules/for-day';
+  import { ACTS, actOf, LIGHT, railLamps } from '../../lib/rules/for-scorecard';
+  import { STEPS, type StepId, type StepResult } from '../../lib/rules/for-day';
 
   let { y, results, at, labels = false }: { y: number; results: Partial<Record<StepId, StepResult>>; at: StepId | null; labels?: boolean } = $props();
   const lamps = $derived(railLamps(results, at));
-  // in three acts of three, with a gap between acts (G-18 FL3)
-  const x = (i: number) => 30 + i * 36 + Math.floor(i / 3) * 24;
+  // in their acts, with a gap between acts (G-18 FL3), centred on the stage
+  const STEP = 36;
+  const GAP = 24;
+  const x0 = 195 - ((STEPS.length - 1) * STEP + (ACTS.length - 1) * GAP) / 2;
+  const x = (i: number) => x0 + i * STEP + Math.max(0, actOf(lamps[i].step)) * GAP;
   const dome = (cx: number) => `M${cx - 7.5} ${y} A7.5 7.5 0 0 1 ${cx + 7.5} ${y}Z`;
 </script>
 
@@ -41,8 +44,9 @@
     </g>
   {/each}
   {#if labels}
-    {#each ['I', 'II', 'III'] as a, k (a)}
-      <text x={x(k * 3 + 1)} y={y - 22} class="t-dots dots-xs cap mid" style="fill:var(--mute)" data-act-label>ACT {a}</text>
+    {#each ACTS as act, k (k)}
+      {@const first = lamps.findIndex((l) => l.step === act[0])}
+      <text x={(x(first) + x(first + act.length - 1)) / 2} y={y - 22} class="t-dots dots-xs cap mid" style="fill:var(--mute)" data-act-label>ACT {['I', 'II', 'III'][k]}</text>
     {/each}
   {/if}
 </g>

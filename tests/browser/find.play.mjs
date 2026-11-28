@@ -57,7 +57,7 @@ async function playCard(card, guess, { keys = false, motion = false } = {}) {
 
     // F2: it asks where you will finish today
     expect((await b.text()).includes('Where will you') && (await b.text()).includes('finish today?'), 'Find yourself to ask "Where will you finish today?"');
-    await openingSays(b, 'Find yourself', 'FIND', 9); // G-18 FL1: the last game
+    await openingSays(b, 'Find yourself', 'FIND', 8); // G-18 FL1: the last game, eighth since G-20
     // before the needle is touched: upright at 50, and nothing to lock
     expect((await find(b, 'guess')) === '50', 'the needle to start at 50');
     expect((await button(b)) === 'Push the needle|true', 'the button to wait for the needle, got ' + (await button(b)));
@@ -134,7 +134,8 @@ async function playCard(card, guess, { keys = false, motion = false } = {}) {
     await b.press('next');
     await b.waitFor('document.querySelector("[data-screen]").dataset.screen === "scorecard"', 4000, 'the scorecard after Next');
     const day = await b.text();
-    expect(new RegExp(`HANDS 250 · HUNCH ${150 + score.hunch}\\b`).test(day), `the day to add Find's ${score.hunch} to Hunch, got: ` + day.slice(0, 200));
+    // Hunch: Stop and Hide and Seek at 50 each (the read left the card in G-20), and Find's own
+    expect(new RegExp(`HANDS 250 · HUNCH ${100 + score.hunch}\\b`).test(day), `the day to add Find's ${score.hunch} to Hunch, got: ` + day.slice(0, 200));
     // F2 (ruling 165): the scorecard answers the question: its number is Find's truth, and it says what you said
     const q = (sel) => b.eval(`document.querySelector(${JSON.stringify(sel)})?.textContent ?? null`);
     expect((await q('[data-better]')) === `Better than ${truth} in 100 today.`, `the scorecard to say Find's truth, ${truth}, got ${await q('[data-better]')}`);

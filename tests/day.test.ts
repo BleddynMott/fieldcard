@@ -212,7 +212,9 @@ describe('double or bank on 0 to 100 (ruling 11)', () => {
     // one lever a day, on Pair (G-20 ruling 178, which moved it from Sort; G-18 ruling 163 had
     // moved it from Count); the rule and 'right' are kept for the other three
     expect(STEPS.filter((s) => doubles(s))).toEqual(['pair']);
-    expect(STEPS.filter((s) => doubles(s, { doubleOn: ['count', 'hideseek', 'pair', 'sort'], minChances: 2, right: {}, halfAt: 50 }))).toEqual(['count', 'hideseek', 'pair', 'sort']);
+    // the card's steps since G-20: Sort is off it, so naming it puts no lever on the card
+    expect(STEPS.filter((s) => doubles(s, { doubleOn: ['count', 'hideseek', 'pair', 'sort'], minChances: 2, right: {}, halfAt: 50 }))).toEqual(['count', 'hideseek', 'pair']);
+    expect(doubles('sort', { doubleOn: ['sort'], minChances: 2, right: {}, halfAt: 50 })).toBe(true);
   });
 });
 
@@ -349,17 +351,18 @@ describe('the day adds up (R-20)', () => {
       expect(F.points).toHaveLength(n);
       for (const s of STEPS) {
         expect(F.paid[s]).toHaveLength(n);
-        for (const v of F.paid[s]) expect(s === 'find' ? v <= 0 && v >= -100 : v >= 0 && v <= 100).toBe(true);
+        // INK pays its play's Hands and its guess's Hunch, so up to 200 (ruling 185)
+        for (const v of F.paid[s]) expect(s === 'find' ? v <= 0 && v >= -100 : v >= 0 && v <= (s === 'ink' ? 200 : 100)).toBe(true);
       }
       F.points.forEach((p, i) => expect(p).toBe(F.hands[i] + F.hunch[i]));
-      // each one's total before Find is their eight games' paid, added up (ruling 165)
+      // each one's total before Find is their seven games' paid, added up (ruling 165; G-20)
       F.before.forEach((t, i) => expect(t).toBe(BEFORE_FIND.reduce((s, st) => s + F.paid[st][i], 0)));
       const half = { stop: stepResult('stop', 50), count: stepResult('count', 40) };
       const b = placeSoFar(c, half);
-      // by hand on every card: the field below 90 over the eight games, and level with it at half
+      // by hand on every card: the field below 90 over the seven games, and level with it at half
       expect(b).toBe(Math.round(((F.before.filter((t) => t < 90).length + F.before.filter((t) => t === 90).length / 2) / F.before.length) * 100));
       expect(placeSoFar(c, half)).toBe(b);
-      // the field's own Find (F2): each one's truth is their rank on the eight games, and their score
+      // the field's own Find (F2): each one's truth is their rank on the seven games, and their score
       // is the signed findYourself of their guess against it
       const ranks = F.before.map((t) => ((F.before.filter((u) => u < t).length + (F.before.filter((u) => u === t).length - 1) / 2) / (F.before.length - 1)) * 100);
       F.findGuesses.forEach((g, i) => expect(F.paid.find[i]).toBe(Math.round(findYourself(g, Math.round(ranks[i])).hunch)));

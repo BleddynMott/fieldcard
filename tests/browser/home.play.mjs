@@ -10,9 +10,9 @@ try {
   expect(home.includes('FIELDCARD'), 'the sign to say FIELDCARD');
   expect(/CARD 43/.test(home), 'the sign to name card 43');
   expect(home.includes('Play card 43'), 'a Play button');
-  // G-18 FL1: the day ahead, nine dark footlights, none marked before Play
+  // G-18 FL1: the day ahead, eight dark footlights (G-20), none marked before Play
   const rail = await b.eval(`document.querySelector('[data-foot-rail]')?.dataset.footRail ?? null`);
-  expect(rail === 'to to to to to to to to to', 'nine dark footlights on Home, got ' + rail);
+  expect(rail === 'to to to to to to to to', 'eight dark footlights on Home, got ' + rail);
   // G-19 part D: the mute lamp. Sound starts on; a tap mutes it; nothing is heard while muted. On a
   // test link (?card=) the choice is kept in memory only, as everything there is (review 9); on the
   // real page it is kept on the device and a reload keeps it.
@@ -56,8 +56,8 @@ try {
   // opened cold, with no touch: its curtain falls silently (review 7)
   expect((await sounds())[1] === 0, 'a scorecard opened with no touch to make no sound, got ' + (await sounds())[1]);
   const card = await b.text();
-  expect(/HANDS 250/.test(card), 'Hands to be the five Hands steps at 50 each, got: ' + card.slice(0, 200));
-  expect(/HUNCH 140/.test(card), 'Hunch to be three steps at 50 and Find at -10');
+  expect(/HANDS 250/.test(card), 'Hands to be the five Hands steps at 50 each (Count, Repeat, Long jump, Pair, INK), got: ' + card.slice(0, 200));
+  expect(/HUNCH 90/.test(card), 'Hunch to be Stop and Hide and Seek at 50 and Find at -10 (eight games since G-20)');
   expect(/Better than \d+ in 100 today/.test(card), 'the sentence under the score');
   expect(b.errors.length === 0, 'no page errors, got: ' + b.errors.join('; '));
   console.log('home: the sign, the mute lamp (on, muted, silent, memory only on a test link, kept over a reload on the real page, back on), Play to the first step with its press and the sign\'s thud, and a filled card adds up to 390');

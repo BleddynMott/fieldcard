@@ -4,7 +4,7 @@
   // crowd's cards stand beside the runway where they took off; those who went over lie in the pit.
   // The reveal plants your card where you jumped, on the same picture. One go (G-10 ruling 50).
   // G-18 J2: while you play the runway is empty, the edge is marked and the rule is by your thumb;
-  // the crowd's cards come with the result, marked, in H2's form; nine footlights on the edge.
+  // the crowd's cards come with the result, marked, in H2's form; a footlight a game on the edge.
   import { click as sound } from '../lib/click';
   import { onDestroy } from 'svelte';
   import Apron from '../components/stage/Apron.svelte';

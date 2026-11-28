@@ -1,5 +1,5 @@
 // G-16: the scorecard. On two cards with every step filled (as App.svelte fills ?at=scorecard) it
-// reads the big number, the sentence, Hands, Hunch and the nine footlights from the page and checks
+// reads the big number, the sentence, Hands, Hunch and the eight footlights from the page and checks
 // each against dayRecord(card, results) recomputed here in Node from the same rules. It presses
 // Share and checks the text copied, and the text shown when copying fails, against shareText.
 // Then a varied day, stored on the device as a finished card, is opened the way a returning
@@ -24,14 +24,14 @@ try {
   /** Reads the page and checks it against the record. */
   async function checkPage(card, day, results) {
     const lamps = footlights(day, results);
-    expect((await q('[data-points]')) === lamps.reduce((t, l) => t + l.paid, 0).toString().replace('-', '−'), `card ${card}: the big number to be what the nine lamps add up to`);
+    expect((await q('[data-points]')) === lamps.reduce((t, l) => t + l.paid, 0).toString().replace('-', '−'), `card ${card}: the big number to be what the eight lamps add up to`);
     expect((await q('[data-points]')) === String(day.score.points).replace('-', '−'), `card ${card}: the big number to be ${day.score.points}, got ${await q('[data-points]')}`);
     expect((await q('[data-better]')) === `Better than ${day.better} in 100 today.`, `card ${card}: the sentence to say ${day.better}, got ${await q('[data-better]')}`);
     const line = await q('[data-hands]');
     const sign = (n) => String(n).replace('-', '−');
     expect(line === `HANDS ${sign(day.score.hands)} · HUNCH ${sign(day.score.hunch)}`, `card ${card}: Hands ${day.score.hands} and Hunch ${day.score.hunch}, got ${line}`);
     const shown = await b.eval('[...document.querySelectorAll("[data-foot]")].map((g) => [g.dataset.foot, g.querySelector("[data-foot-number]").textContent, g.dataset.state])');
-    expect(shown.length === 9, `card ${card}: nine footlights, got ${shown.length}`);
+    expect(shown.length === 8, `card ${card}: eight footlights, got ${shown.length}`);
     lamps.forEach((l, i) => {
       expect(shown[i][0] === l.step, `card ${card}: footlight ${i + 1} to be ${l.step}, got ${shown[i][0]}`);
       expect(shown[i][1] === sign(day.score.paid[l.step] ?? 0), `card ${card}: ${l.step} to show ${day.score.paid[l.step]}, got ${shown[i][1]}`);
@@ -53,7 +53,7 @@ try {
     const text = await checkPage(card, day, results);
     expect(text.includes(`CARD ${card} · DAY 1`), `card ${card}: the card and the day of your run`);
     expect((await q('[data-word]')) === null && (await q('[data-word-line]')) === null, `card ${card}: no personality word (G-18, his "161 no")`);
-    expect((await b.eval('document.querySelectorAll("svg.stage [data-foot][data-state=lit]").length')) === 8, `card ${card}: eight lit lamps`);
+    expect((await b.eval('document.querySelectorAll("svg.stage [data-foot][data-state=lit]").length')) === 7, `card ${card}: seven lit lamps (Find's −10 is dark)`);
 
     // Share copies the text, and the button says so
     await b.eval('Object.defineProperty(navigator, "share", { value: undefined, configurable: true }); true');
@@ -140,8 +140,7 @@ try {
     jump: abandonedStep('jump'),
     hideseek: stepResult('hideseek', 120, { dares: { taken: 1, offered: 1, cameOff: 1 } }),
     pair: stepResult('pair', -60, { dares: { taken: 1, offered: 1, cameOff: 0 } }), // the lever is on Pair (G-20 ruling 178)
-    sort: stepResult('sort', 160),
-    read: stepResult('read', 0),
+    ink: stepResult('ink', 0),
     find: stepResult('find', -13),
   };
   const day = dayRecord(today, results);
@@ -152,7 +151,7 @@ try {
   await onScorecard();
   await checkPage(today, day, results);
   const states = await b.eval('Object.fromEntries([...document.querySelectorAll("[data-foot]")].map((g) => [g.dataset.foot, g.dataset.state]))');
-  expect(states.pair === 'lost' && states.count === 'lit' && states.jump === 'left' && states.read === 'dark' && states.find === 'dark' && states.sort === 'lit', 'the varied day’s lamps: ' + JSON.stringify(states));
+  expect(states.pair === 'lost' && states.count === 'lit' && states.jump === 'left' && states.ink === 'dark' && states.find === 'dark' && states.hideseek === 'lit' && !('sort' in states) && !('read' in states), 'the varied day’s lamps: ' + JSON.stringify(states));
   // the record still has a word, and the scorecard shows none (G-18, his "161 no")
   expect(day.personality !== null, 'the varied day\'s record to keep its personality word');
   expect((await q('[data-word]')) === null && (await q('[data-word-line]')) === null && !(await b.text()).includes(day.personality.word), `no personality word on the scorecard, got ${await q('[data-word]')}`);

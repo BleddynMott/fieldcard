@@ -28,6 +28,13 @@
   --jump: #e04a3a;           /* red */
   --hide: #7a6af0;           /* indigo; Hide, Seek and their reveal */
   --find: #9fb0c8;           /* cool white; Find yourself */
+  --ink: #e9e2ff;            /* pale lilac; INK (G-20 F), the board's own light */
+  --ink-board: #f4efe4;      /* INK's board: the pale card the word is painted on */
+  /* INK's four inks: four games' colours as paint, never a state, never your yellow (G-20 F) */
+  --ink-red: var(--jump);
+  --ink-blue: var(--count);
+  --ink-green: var(--repeat);
+  --ink-orange: var(--pair);
 
   /* ---- states ---- */
   --truth: #ffffff;          /* the true answer: a white ring, a white beam */
@@ -170,6 +177,7 @@
   --size-title-l: 31px;
   --size-call: 30px;         /* "Tap to stop" */
   --size-word: 34px;         /* the personality word; the sign's name */
+  --size-ink-word: 56px;     /* INK's colour word on its board (G-20 F) */
   --dots-xs: 11px;           /* captions */
   --dots-s: 13px;            /* labels, rail numbers */
   --dots-m: 15px;            /* tags, a marked rail number */

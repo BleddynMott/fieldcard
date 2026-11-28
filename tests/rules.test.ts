@@ -307,4 +307,4 @@ describe('the config can be played (review 55)', () => {
 // pinned 26 Nov as c6a79c1e (the same in WebKit, Chromium and Node; cards 1 to 60 and 61 to 400 checked).
 // Re-pinned 27 Nov, in Node only, for G-18 on his word: Repeat's rounds are 3, 6, 9 (c543e09),
 // then Sort's pools are closer (a2489230).
-const PINNED = '4d997364'; // G-20 ruling 181: Count has 18 figures on a Monday and 4 more a day (it was cc45aef9, G-20 ruling 180: Stop one go)
+const PINNED = 'cc87e998'; // G-20 F: INK's twelve words and its simulated crowd join the fingerprint (it was 4d997364, G-20 ruling 181: Count 18 + 4 a day)

@@ -109,7 +109,7 @@ async function play(b, card, kind) {
   const plateYs = await b.eval('[...document.querySelectorAll("[data-plate]")].map((p) => p.querySelector("rect").getBBox().y)');
   expect(plateYs.length === 2 && plateYs.every((y) => y > 140 && y < 536), 'the two plates to sit on the stage, got ' + plateYs);
   const rail = (await railOf(b)).split(' ');
-  expect(rail.length === 9 && rail[4] === 'at' && rail.slice(5).every((s) => s === 'to') && rail.slice(0, 4).every((s) => s !== 'to'), 'nine footlights, the four before played and Hide and Seek marked, got ' + rail.join(' '));
+  expect(rail.length === 8 && rail[4] === 'at' && rail.slice(5).every((s) => s === 'to') && rail.slice(0, 4).every((s) => s !== 'to'), 'eight footlights, the four before played and Hide and Seek marked, got ' + rail.join(' '));
   expect(shown.crowd > 0 && shown.you === 1, 'the crowd\'s cards and your one card to be up');
 
   // the same play, worked out here from the stored record and the rules alone

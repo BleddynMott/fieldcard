@@ -4,7 +4,7 @@
   // meet the crowd's answer (keep or switch, every day: G-19 ruling 170), throw the lever on a day Count offers it (double or
   // bank; one lever a day, on Sort since G-18 ruling 163), and see the truth.
   // Every score comes from src/lib/rules/for-count.ts, which calls the rules; this file draws.
-  // G-18 FL1: it opens on its sign with its rule by the thumb; nine footlights on the stage edge.
+  // G-18 FL1: it opens on its sign with its rule by the thumb; a footlight a game on the stage edge.
   import ArcRail from '../components/count/ArcRail.svelte';
   import Figure from '../components/count/Figure.svelte';
   import Footlights from '../components/understood/Footlights.svelte';

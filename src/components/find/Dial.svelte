@@ -6,6 +6,8 @@
   // left and BEST at the right. said: where you said, drawn as a dashed ghost marked SAID once the
   // needle has left it. rest: where the needle will come to rest, so the ghost's mark stands on
   // the side the needle is not. onpush: given, the needle is yours to push by finger or by key.
+  // crowd: everyone's answer, a teal needle with its ring (INK's G1 and G3, G-20 F); own: your
+  // own number, a small yellow mark outside the rim marked YOU.
   import Bulb from '../stage/Bulb.svelte';
   import Knob from '../stage/Knob.svelte';
   import { dialPoint } from '../../lib/stage';
@@ -21,7 +23,9 @@
     onpush,
     label = '',
     valuetext = '',
-  }: { cx: number; cy: number; r: number; at: number; said?: number | null; rest?: number | null; onpush?: (v: number) => void; label?: string; valuetext?: string } = $props();
+    crowd = null,
+    own = null,
+  }: { cx: number; cy: number; r: number; at: number; said?: number | null; rest?: number | null; onpush?: (v: number) => void; label?: string; valuetext?: string; crowd?: number | null; own?: number | null } = $props();
 
   const channel = 28;
   const knobR = 15;
@@ -35,6 +39,8 @@
   // the needle is a rod drawn from the hub to the right and turned: 100 is flat right, 50 upright
   const turn = $derived(-180 * (1 - shown / 100));
   const ghost = $derived(said === null ? null : dialPoint(cx, cy, tip, said));
+  const crowdTip = $derived(crowd === null ? null : dialPoint(cx, cy, tip, Math.min(100, Math.max(0, crowd))));
+  const ownAt = $derived(own === null ? null : { a: dialPoint(cx, cy, r + 12, own), b: dialPoint(cx, cy, r + 24, own), t: dialPoint(cx, cy, r + 38, own) });
   // SAID N stands inside the dial beside the ghost's line, on the side away from the needle
   const mark = $derived.by(() => {
     if (said === null) return null;
@@ -99,6 +105,20 @@
     <circle cx={ghost[0]} cy={ghost[1]} r={knobR} opacity=".7" style="fill:var(--rail)" />
     <circle cx={ghost[0]} cy={ghost[1]} r={knobR} fill="none" stroke-width="2.5" stroke-dasharray="4 4" style="stroke:var(--you)" />
     <text x={mark.x.toFixed(1)} y={mark.y.toFixed(1)} text-anchor={mark.anchor} class="t-dots dots-xs said" data-said={said}>SAID {said}</text>
+  </g>
+{/if}
+
+{#if crowdTip}
+  <g class="lamp-on" data-crowd={crowd}>
+    <path d="M{cx} {cy} L{crowdTip[0].toFixed(1)} {crowdTip[1].toFixed(1)}" stroke-width="7" opacity=".4" filter="url(#fc-blur3)" style="stroke:var(--crowd)" />
+    <path d="M{cx} {cy} L{crowdTip[0].toFixed(1)} {crowdTip[1].toFixed(1)}" stroke-width="3" stroke-linecap="round" style="stroke:var(--crowd)" />
+    <circle cx={crowdTip[0]} cy={crowdTip[1]} r={knobR} fill="none" class="ring-crowd" />
+  </g>
+{/if}
+{#if ownAt}
+  <g class="lamp-on" data-own={own}>
+    <path d="M{ownAt.a[0].toFixed(1)} {ownAt.a[1].toFixed(1)} L{ownAt.b[0].toFixed(1)} {ownAt.b[1].toFixed(1)}" stroke-width="4" stroke-linecap="round" style="stroke:var(--you)" />
+    <text x={ownAt.t[0].toFixed(1)} y={(ownAt.t[1] + 4).toFixed(1)} class="t-dots dots-xs mid said">YOU</text>
   </g>
 {/if}
 

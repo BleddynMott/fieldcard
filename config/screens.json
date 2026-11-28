@@ -30,6 +30,34 @@
     "dareMean": 0.35,
     "dareSd": 0.2
   },
+  "ink": {
+    "_about": "INK, the Stroop game (G-20 part F, rulings 184, 185, 188; design/directions/stroop-g19.html, his picks P1 and G1 to G3 rotating). In config/games.json's place for a game, kept here because this task may change only Stop's goes and Count's and Pair's params there. words: a day's twelve, in an order fixed for the card. clashMonday + clashStepPerDay x weekday step: how many clash (6 on Monday, 9 on Sunday); wordMs: how long a word stays up before it counts as missed, shorter through the week (his 'faster'). wrongMs: what a wrong answer costs on the clock. forms: the guess by card, G1 'slower' on card 1. slowerMax: G1's dial runs 0 to this many % slower. drawEdgesMs: G2's columns, a clashing word's time cut quick to slow.",
+    "words": 12,
+    "clashMonday": 6,
+    "clashStepPerDay": 0.5,
+    "wordMsMonday": 3000,
+    "wordMsStepPerDay": -200,
+    "wordMsFloor": 1800,
+    "wrongMs": 1500,
+    "forms": ["slower", "draw", "all"],
+    "slowerMax": 60,
+    "drawEdgesMs": [800, 900, 1000, 1100],
+    "sim": {
+      "_about": "The simulated crowd on INK, made up from the Stroop page's estimate (not measured, not checked against a source): a matching word 0.75 s (most 0.6 to 0.95), a clash +15 % (0 to +35 %), wrong answers mostly none (wrongNone), some one (wrongOne), the rest two or three, a wrong answer on a clashing word clashWrongShare of the time. guessSd: how far a simulated needle lands from the answer on G1 and G3, in points of the dial. Every reveal that uses it says SIMULATED CROWD.",
+      "matchMs": 750,
+      "matchSpread": 0.15,
+      "matchMinMs": 550,
+      "matchMaxMs": 1200,
+      "slowMean": 0.15,
+      "slowSd": 0.1,
+      "slowMax": 0.35,
+      "wordNoise": 0.15,
+      "wrongNone": 0.6,
+      "wrongOne": 0.3,
+      "clashWrongShare": 0.75,
+      "guessSd": 15
+    }
+  },
   "dares": {
     "_about": "Which steps offer double or bank, and what 'right' means there (ruling 11, mine): your score on the step is halfAt or more ('half'), except Sort, where right is all five in order ('perfect'; his word, 28 Nov, G-18 ruling 164). G-18 (his word, 27 Nov): one lever a day, on a game with a chosen answer, so the list is one step: Count (ruling 160), then Sort on his word of 28 Nov (ruling 163), then Pair on his word of 28 Nov (G-20 ruling 178: 'lever goes onto pair (which is judged by time and correctness)'); it was Count, Pair, Sort and Hide and Seek (V2, the signed list). The rule and 'right' are kept for all four, so a step goes back on the list by adding its name. minChances: the fewest dares offered (the lever, and each bank-or-go-on in Repeat) before the record holds a personality word (the scorecard shows none since G-18); the signed rules.personality.minChances is 3, which a day of one lever and two rounds to go on to reaches only for a player who goes on and clears six lamps (ruling 161). G-19 ruling 172: Repeat now offers three (after rounds of 4, 6 and 8), so a day offers four at most; a player gets two by banking after round 1 and three by going on and clearing 6; 2 is kept.",
     "doubleOn": [

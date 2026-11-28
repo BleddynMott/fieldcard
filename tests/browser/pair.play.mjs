@@ -157,7 +157,7 @@ try {
     await b.waitFor('document.querySelector("[data-screen]").dataset.screen === "interval"', 4000, 'Next to reach the interval after act II (G-18 FL3)');
     await b.sleep(450);
     await b.press('go-on');
-    await b.waitFor('document.querySelector("[data-screen]").dataset.screen === "sort"', 4000, 'Go on to reach Sort');
+    await b.waitFor('document.querySelector("[data-screen]").dataset.screen === "ink"', 4000, 'Go on to reach INK (act III since G-20)');
     lines.push(`card ${c.card}: ${c.name}: P ${c.paid.stake}, paid ${stored.hands} (was ${c.paid.old}), Hunch ${stored.hunch}`);
   }
   expect(b.errors.length === 0, 'no page errors, got: ' + b.errors.join('; '));

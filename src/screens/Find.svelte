@@ -5,7 +5,7 @@
   // guesses come up as cards standing on the rim, with the HALF line through them.
   // The truth is for-day.ts placeSoFar (ruling 165) and the score is read.ts findYourself; this screen only
   // draws them (G-06 spec 4). Rulings 100 to 106 in tasks/G-15-find.md. G-18 FL1: it opens on
-  // its sign (the last game) with its question by the thumb; nine footlights under the sign.
+  // its sign (the last game) with its question by the thumb; a footlight a game under the sign.
   import { onDestroy } from 'svelte';
   import { backOut, cubicOut } from 'svelte/easing';
   import { Tween } from 'svelte/motion';

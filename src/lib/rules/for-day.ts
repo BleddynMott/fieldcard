@@ -14,6 +14,7 @@ import { doubleOrBank, type DareChoice } from './dare';
 import { values } from './field';
 import { fieldsFor } from './fields';
 import { hideSeekPoints, jumpScore } from './for-events';
+import { inkFieldPaid } from './for-ink';
 import { pairField, pairPickScore } from './for-pair';
 import { screens, type ReadForm } from './for-screens';
 import { simStopPoints } from './for-stop';
@@ -22,8 +23,13 @@ import { personality, type Personality, type Tally } from './layers';
 import { rules } from './params';
 import { adjustScore, adjustShift, findYourself, normalise, pileOf } from './read';
 
-export const STEPS = ['stop', 'count', 'repeat', 'jump', 'hideseek', 'pair', 'sort', 'read', 'find'] as const;
-export type StepId = (typeof STEPS)[number];
+/** The card, in order: eight games since G-20 (ruling 177; his "8 games ... it replaces both").
+ *  INK replaces Sort and the graph read on Repeat. */
+export const STEPS = ['stop', 'count', 'repeat', 'jump', 'hideseek', 'pair', 'ink', 'find'] as const;
+/** Steps off the card: their rules and screens stay in the code, as Count's lever did (G-20 F). */
+export const OFF_CARD = ['sort', 'read'] as const;
+export type CardStep = (typeof STEPS)[number];
+export type StepId = CardStep | (typeof OFF_CARD)[number];
 
 /** Hands is what your hands did; Hunch is how well you read everyone else (ruling 10). */
 export const BUCKET: Record<StepId, 'hands' | 'hunch'> = {
@@ -35,6 +41,7 @@ export const BUCKET: Record<StepId, 'hands' | 'hunch'> = {
   pair: 'hands',
   sort: 'hands',
   read: 'hunch',
+  ink: 'hands', // INK's guess pays its Hunch as extraHunch (ruling 185)
   find: 'hunch',
 };
 
@@ -269,7 +276,7 @@ export interface FieldDay {
   hands: number[]; // each simulated player's Hands for the day, in the field's order
   hunch: number[];
   points: number[];
-  /** each one's total over the eight games before Find yourself (ruling 165) */
+  /** each one's total over the seven games before Find yourself (ruling 165; G-20: eight games) */
   before: number[];
   paid: Record<StepId, number[]>;
   tallies: Tally[]; // their dares, for the personality line
@@ -322,20 +329,24 @@ export function fieldDay(card: number): FieldDay {
     read = Array.from({ length: n }, () => Math.round(adjustScore(shift, -shift + Math.round(S.adjustSd * dgauss(rng)))));
   }
 
-  const paidHands = { count, repeat, jump, pair, sort };
-  const handsOf = Array.from({ length: n }, (_, i) => Object.values(paidHands).reduce((t, xs) => t + xs[i], 0));
+  const ink = inkFieldPaid(card);
   // Find yourself, like with like (F2, ruling 165): a simulated player's truth is the share of the
-  // field their eight games before Find beat, as yours is; their guess is that truth plus the
-  // pride (or modesty) the old crowd model gave them, its guess minus its own truth.
-  const beforeOf = Array.from({ length: n }, (_, i) => handsOf[i] + stop[i] + hideseek[i] + read[i]);
+  // field their games before Find beat, as yours is (G-20: the seven of the card's eight; Sort
+  // and the read are off the card, still scored so their screens can say "better than"); their
+  // guess is that truth plus the pride (or modesty) the old crowd model gave them, its guess
+  // minus its own truth.
+  const part: Omit<Record<StepId, number[]>, 'find'> = { stop, count, repeat, jump, hideseek, pair, sort, read, ink };
+  const beforeOf = Array.from({ length: n }, (_, i) => BEFORE_FIND.reduce((t, s) => t + part[s as Exclude<StepId, 'find'>][i], 0));
   const truthNow = sharesWithin(beforeOf.map((h) => [-h]));
   const guesses = values(F.find.guesses);
   const truths = values(F.find.truths);
   const findGuesses = truthNow.map((t, i) => Math.min(100, Math.max(0, Math.round(t) + guesses[i] - truths[i])));
   const find = truthNow.map((t, i) => Math.round(findYourself(findGuesses[i], Math.round(t)).hunch));
 
-  const paid: Record<StepId, number[]> = { stop, count, repeat, jump, hideseek, pair, sort, read, find };
+  const paid: Record<StepId, number[]> = { ...part, find };
   const sum = (bucket: 'hands' | 'hunch') => Array.from({ length: n }, (_, i) => STEPS.reduce((t, s) => t + (BUCKET[s] === bucket ? paid[s][i] : 0), 0));
+  // INK pays into both: its Hands are its play and its Hunch its guess, so the day's split is
+  // not needed for the field (only points and before are read); INK counts as Hands here
   const hands = sum('hands');
   const hunch = sum('hunch');
   // every dare the card can offer: each double, and each bank-or-go-on in Repeat (after every
@@ -365,11 +376,12 @@ export function stepBetter(card: number, step: StepId, paid: number): number {
   return Math.round(shareBelow(paid, fieldDay(card).paid[step]));
 }
 
-/** The steps before Find yourself: the day Find asks about and the scorecard ranks (ruling 165). */
-export const BEFORE_FIND = STEPS.filter((s) => s !== 'find');
+/** The steps before Find yourself: the day Find asks about and the scorecard ranks (ruling 165;
+ *  seven since G-20). */
+export const BEFORE_FIND: CardStep[] = STEPS.filter((s) => s !== 'find');
 
 /** Where you finish today (G-18 F2, ruling 165; was Q4's Hands share): the share of the simulated
- *  field whose total over the eight games before Find yours beats, ties half, 0 to 100. Find
+ *  field whose total over the seven games before Find yours beats, ties half, 0 to 100. Find
  *  yourself's truth and the scorecard's "better than" are both this number, so they agree. A step
  *  you have not played counts 0 for you; the field has played them all. */
 export function placeSoFar(card: number, results: Partial<Record<StepId, StepResult>>): number {

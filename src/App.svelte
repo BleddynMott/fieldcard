@@ -1,5 +1,6 @@
 <script lang="ts">
-  // The card, start to finish: Home, the nine steps in order (lib/run.ts), the scorecard; going
+  // The card, start to finish: Home, the eight steps in order (lib/run.ts; Sort and the graph read
+  // left the card in G-20, their screens kept off it), the scorecard; going
   // on into act II or act III by hand, an interval first, which stores nothing (G-18 FL3). Each
   // step's result is stored the moment it is made (one attempt, G-02 R6). A step is marked
   // started when its play begins; left before its end, it counts as played and pays nothing
@@ -16,14 +17,13 @@
   import Find from './screens/Find.svelte';
   import HideSeek from './screens/HideSeek.svelte';
   import Home from './screens/Home.svelte';
+  import Ink from './screens/Ink.svelte';
   import Interval from './screens/Interval.svelte';
   import { ACTS } from './lib/rules/for-scorecard';
   import Jump from './screens/Jump.svelte';
   import Pair from './screens/Pair.svelte';
-  import Read from './screens/Read.svelte';
   import Repeat from './screens/Repeat.svelte';
   import ScorecardScreen from './screens/Scorecard.svelte';
-  import Sort from './screens/Sort.svelte';
   import Stop from './screens/Stop.svelte';
   import { boardDate, cardNumber, dayOfCard, localDay, parseDay } from './lib/card';
   import { config } from './lib/config';
@@ -179,10 +179,8 @@
   <HideSeek {card} {results} onstart={start('hideseek')} onresult={result('hideseek')} onnext={() => next()} />
 {:else if screen === 'pair'}
   <Pair {card} {results} onstart={start('pair')} onresult={result('pair')} onnext={() => next()} />
-{:else if screen === 'sort'}
-  <Sort {card} {results} onstart={start('sort')} onresult={result('sort')} onnext={() => next()} />
-{:else if screen === 'read'}
-  <Read {card} {results} onstart={start('read')} onresult={result('read')} onnext={() => next()} onopen={hold} />
+{:else if screen === 'ink'}
+  <Ink {card} {results} onstart={start('ink')} onresult={result('ink')} onnext={() => next()} />
 {:else if screen === 'find'}
   <Find {card} {results} onstart={start('find')} onresult={result('find')} onnext={() => next()} />
 {:else if screen === 'interval'}

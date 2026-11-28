@@ -4,7 +4,7 @@
   // you clear, bank what you hold or go on for more; a miss loses it. The pattern and its timings
   // are the signed game (lib/events/repeat.ts, config/games.json); every number shown is from
   // lib/rules/for-repeat.ts, on repeatScore. Rulings 40 to 49 in tasks/G-09-repeat.md.
-  // G-18 FL1: it opens on its sign with its rule by the thumb; nine footlights on its stage.
+  // G-18 FL1: it opens on its sign with its rule by the thumb; a footlight a game on its stage.
   import { click } from '../lib/click';
   import Apron from '../components/stage/Apron.svelte';
   import Bulb from '../components/stage/Bulb.svelte';

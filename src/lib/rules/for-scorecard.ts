@@ -3,11 +3,12 @@
 // the card is finished (for-day.ts dayRecord) and these functions only read it, with the stored
 // results for what the record does not hold (a left step, a dare that did not come off). Pure.
 // Rulings 110 to 118 in tasks/G-16-scorecard.md.
-import { dayScore, doubles, STEPS, type DayRecord, type StepId, type StepResult } from './for-day';
+import { dayScore, doubles, STEPS, type CardStep, type DayRecord, type StepId, type StepResult } from './for-day';
 import { findCaption } from './for-find';
 import type { Personality } from './layers';
 
-/** A game's name on its footlight: six letters at most, so nine fit across a phone (ruling 110). */
+/** A game's name on its footlight: six letters at most, so the card's games fit across a phone
+ *  (ruling 110; eight since G-20). */
 export const SHORT: Record<StepId, string> = {
   stop: 'STOP',
   count: 'COUNT',
@@ -17,6 +18,7 @@ export const SHORT: Record<StepId, string> = {
   pair: 'PAIR',
   sort: 'SORT',
   read: 'GRAPH',
+  ink: 'INK',
   find: 'FIND',
 };
 
@@ -32,9 +34,10 @@ export function saidLine(r: StepResult | undefined, better: number): string | nu
 }
 
 /** Each game's stage light (DESIGN.md), as a token name; the graph read uses the game it reads. */
-export const LIGHT: Record<StepId, string> = { stop: 'stop', count: 'count', repeat: 'repeat', jump: 'jump', hideseek: 'hide', pair: 'pair', sort: 'sort', read: 'repeat', find: 'find' };
+export const LIGHT: Record<StepId, string> = { stop: 'stop', count: 'count', repeat: 'repeat', jump: 'jump', hideseek: 'hide', pair: 'pair', sort: 'sort', read: 'repeat', ink: 'ink', find: 'find' };
 
-/** One of the nine small footlights on a game's stage edge (G-18 S1): where you are in the card. */
+/** One of the small footlights on a game's stage edge (G-18 S1), one a game of the card: where
+ *  you are in it. */
 export interface RailLamp {
   step: StepId;
   name: string;
@@ -47,7 +50,7 @@ export interface RailLamp {
   state: LampState;
 }
 
-/** The nine small footlights, from the results so far: the scorecard's lamps, before the card is
+/** The card's small footlights, from the results so far: the scorecard's lamps, before the card is
  *  finished. at: the game on the stage (null on Home: none). A game not yet played is dark with
  *  no number. */
 export function railLamps(results: Partial<Record<StepId, StepResult>>, at: StepId | null): RailLamp[] {
@@ -60,25 +63,28 @@ export function railLamps(results: Partial<Record<StepId, StepResult>>, at: Step
   });
 }
 
-/** G-18 FL3: the nine games in three acts of three, in the card's order. */
-export const ACTS: StepId[][] = [STEPS.slice(0, 3), STEPS.slice(3, 6), STEPS.slice(6, 9)];
+/** G-18 FL3: the card's games in three acts, in the card's order: 3, 3 and 2 since G-20 (ruling
+ *  184: INK and Find yourself are act III). */
+export const ACT_SIZES = [3, 3, 2];
+export const ACTS: CardStep[][] = ACT_SIZES.map((_, a) => STEPS.slice(ACT_SIZES.slice(0, a).reduce((x, y) => x + y, 0), ACT_SIZES.slice(0, a + 1).reduce((x, y) => x + y, 0)));
 export const ACT_NAME = ['I', 'II', 'III'];
-/** Which act a game is in, 0 to 2. */
-export const actOf = (step: StepId): number => Math.floor(STEPS.indexOf(step) / 3);
+/** Which act a game is in, 0 to 2; -1 for a step off the card. */
+export const actOf = (step: StepId): number => ACTS.findIndex((a) => (a as StepId[]).includes(step));
 
 /** The interval after an act (FL3): that act's three lamps with what they paid, the points so far
  *  (the day's points from what is played; never your place, which Find yourself asks for), and
  *  the next act's games by name. act: 0 or 1 (after the third act comes the scorecard). */
 export function interval(results: Partial<Record<StepId, StepResult>>, act: 0 | 1): { lamps: RailLamp[]; points: number; next: string[] } {
   const all = railLamps(results, null);
-  return { lamps: all.filter((l) => ACTS[act].includes(l.step)), points: dayScore(results).points, next: ACTS[act + 1].map((s) => SHORT[s]) };
+  return { lamps: all.filter((l) => (ACTS[act] as StepId[]).includes(l.step)), points: dayScore(results).points, next: ACTS[act + 1].map((s) => SHORT[s]) };
 }
 
 /** What a game's sign says under its name: which act and which of its three (G-18 FL3; FL1 said
  *  GAME n OF 9 · n TO GO). */
 export function signSub(step: StepId): string {
   const a = actOf(step);
-  return `ACT ${ACT_NAME[a]} · ${ACTS[a].indexOf(step) + 1} OF ${ACTS[a].length}`;
+  if (a < 0) return '';
+  return `ACT ${ACT_NAME[a]} · ${(ACTS[a] as StepId[]).indexOf(step) + 1} OF ${ACTS[a].length}`;
 }
 
 /** A number with a real minus sign, as the look writes a loss ("−10"). */

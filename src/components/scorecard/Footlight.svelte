@@ -3,7 +3,7 @@
 <script lang="ts">
   // One footlight on the stage's edge (picked screen 21): a domed lamp in its game's stage light,
   // its beam up the curtain, and set into the stage front under it a small dark window with what
-  // the game paid, and the game's name. Nine stand in one row; their windows sit on two levels so
+  // the game paid, and the game's name. Eight stand in one row (nine before G-20); their windows sit on two levels so
   // each number has room (level 1 hangs lower, on a conduit). A lamp that paid nothing stays dark.
   import Dots from '../stage/Dots.svelte';
   import type { Footlight } from '../../lib/rules/for-scorecard';
