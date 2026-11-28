@@ -4,11 +4,14 @@
   // you clear, bank what you hold or go on for more; a miss loses it. The pattern and its timings
   // are the signed game (lib/events/repeat.ts, config/games.json); every number shown is from
   // lib/rules/for-repeat.ts, on repeatScore. Rulings 40 to 49 in tasks/G-09-repeat.md.
+  // G-18 FL1: it opens on its sign with its rule by the thumb; nine footlights on its stage.
   import Apron from '../components/stage/Apron.svelte';
   import Bulb from '../components/stage/Bulb.svelte';
   import Button from '../components/stage/Button.svelte';
   import Dots from '../components/stage/Dots.svelte';
   import FlapNumber from '../components/stage/FlapNumber.svelte';
+  import Footlights from '../components/understood/Footlights.svelte';
+  import Opening from '../components/understood/Opening.svelte';
   import Heads from '../components/stage/Heads.svelte';
   import House from '../components/stage/House.svelte';
   import Lens from '../components/stage/Lens.svelte';
@@ -28,7 +31,7 @@
   import { CX10 } from '../lib/stage';
   import { tokenMs } from '../lib/tokens';
 
-  let { card, onstart, onresult, onnext }: { card: number; results: Partial<Record<StepId, StepResult>>; onstart: () => void; onresult: (r: StepResult) => void; onnext: () => void } = $props();
+  let { card, results, onstart, onresult, onnext }: { card: number; results: Partial<Record<StepId, StepResult>>; onstart: () => void; onresult: (r: StepResult) => void; onnext: () => void } = $props();
 
   const gel = 'var(--repeat)';
   const p = repeatParams();
@@ -228,6 +231,7 @@
         <text x="195" y="372" class="t-body say cream mid">Round {offer.nextRound} makes it {offer.next}.</text>
         <text x="195" y="398" class="t-body line crowd mid">{offer.inTen === 0 ? 'Fewer than 1' : offer.inTen} in 10 cleared it.</text>
         <House counts={offer.counts} xs={CX10} rows={4} y0={466} dy={40} seed={172} />
+        <Footlights y={420} {results} at="repeat" />
         <Shade y={560} />
         <text x="195" y="618" class="t-body note mid">Miss a round and the {offer.hold} is gone.</text>
         <TwoButtons y={636} a={`Bank ${offer.hold}`} b="Go on" ona={bank} onb={goOn} />
@@ -240,6 +244,7 @@
           {end.inTen === 0 ? 'Fewer than 1' : end.inTen} in 10 {end.outcome === 'failed' ? `cleared round ${end.round}.` : 'got this far.'}
         </text>
         <House counts={end.counts} you={end.you} xs={CX10} rows={4} y0={466} dy={40} seed={172} rise />
+        <Footlights y={420} {results} at="repeat" />
         <Shade y={560} />
         <!-- what the step paid at the left, Next at the right, as on every reveal (ruling 123) -->
         <Score value={stored.hands} caption="OF 100" />
@@ -269,15 +274,16 @@
       <!-- the lamp lights the house -->
       {#if blaze >= 0}<ellipse cx={blazeX} cy="640" rx="190" ry="80" opacity=".2" filter="url(#fc-blur14)" style:fill={light} />{/if}
       <Heads rows={pit} {rim} seed={171} />
+      <Footlights y={490} {results} at="repeat" />
       <Shade top={130} />
-      <Tag label="REPEAT" {gel} />
 
       {#if phase === 'ready'}
-        <Title lines={['Watch the lamps.']} sub="Then press them back." />
         <Shade y={560} />
+        <Opening step="repeat" line="Watch the lamps, then press them back." y={612} />
         <Button y={630} label="Ready" onclick={begin} id="ready" />
       {:else}
-        <Title lines={[phase === 'watch' ? 'Watch.' : 'Your turn.']} />
+        <Tag label="REPEAT" {gel} />
+        <text x="195" y="612" class="t-body line cream mid" data-line>{phase === 'watch' ? 'Watch.' : 'Your turn: press them back.'}</text>
         {#each lamps as l (l.cell)}
           <g
             class="hit"

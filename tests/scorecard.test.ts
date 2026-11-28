@@ -1,7 +1,7 @@
 // G-16: what the scorecard says. Worked examples by hand, and properties over 60 cards.
 import { describe, expect, it } from 'vitest';
 import { abandonedStep, dayRecord, stepResult, STEPS, type DayRecord, type StepId, type StepResult } from '../src/lib/rules/for-day';
-import { footlights, personalityLine, railLamps, saidLine, shareText, SHORT, signed } from '../src/lib/rules/for-scorecard';
+import { footlights, personalityLine, railLamps, saidLine, signSub, shareText, SHORT, signed } from '../src/lib/rules/for-scorecard';
 
 const cards = Array.from({ length: 60 }, (_, i) => i + 1);
 type Results = Partial<Record<StepId, StepResult>>;
@@ -108,6 +108,15 @@ describe('the small footlights on a game\'s stage edge (G-18 S1)', () => {
     ]);
     // a lost double on the step with the lever is a loss
     expect(railLamps({ sort: stepResult('sort', -30, { dares: { taken: 1, offered: 1, cameOff: 0 } }) }, 'read')[6].state).toBe('lost');
+  });
+});
+
+describe('what a game\'s sign says (G-18 FL1)', () => {
+  it('which game of nine and how many are left, by hand', () => {
+    expect(signSub('stop')).toBe('GAME 1 OF 9 · 8 TO GO');
+    expect(signSub('hideseek')).toBe('GAME 5 OF 9 · 4 TO GO');
+    expect(signSub('read')).toBe('GAME 8 OF 9 · 1 TO GO');
+    expect(signSub('find')).toBe('GAME 9 OF 9 · LAST ONE');
   });
 });
 

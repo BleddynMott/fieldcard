@@ -6,7 +6,7 @@
 // the screen cannot have computed the score. Waits are on states, never on a fixed sleep.
 import { expect, launch } from './cdp.mjs';
 import { at, loadRules, pressBack } from './repeat.rules.mjs';
-import { focusIsWhite, readyInPlace, revealInPlace } from './same.mjs';
+import { focusIsWhite, openingSays, readyInPlace, revealInPlace } from './same.mjs';
 
 const R = await loadRules();
 const b = await launch();
@@ -15,7 +15,8 @@ const same = (a, e) => JSON.stringify(a) === JSON.stringify(e);
 async function open(card) {
   await b.goto(`${process.env.BASE}/?card=${card}&at=repeat`);
   await b.waitFor(`${at('state')} === 'ready'`, 30000, 'Repeat to open on Ready');
-  await readyInPlace(b, 'Repeat', 'Then press them back.');
+  await readyInPlace(b, 'Repeat', 'Watch the lamps, then press them back.');
+  await openingSays(b, 'Repeat', 'REPEAT', 3); // G-18 FL1
   await b.press('ready');
 }
 
