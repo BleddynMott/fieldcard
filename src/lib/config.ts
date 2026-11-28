@@ -41,7 +41,7 @@ export interface RepeatParams {
   grid: number;
   startLength: number;
   maxLength: number;
-  lengthStep: number; // lamps added each round: rounds are 3, 6, 9 (G-18, his word)
+  lengthStep: number; // lamps added each round: rounds are 4, 6, 8, 10 (G-19 ruling 172, his word)
   flashMsMonday: number;
   flashMsStepPerDay: number;
   gapMs: number;

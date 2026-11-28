@@ -22,6 +22,7 @@
   import { binXs, frameOf, heightY, linePath } from './geometry';
   import { factLines } from './words';
   import { clampSlide, pileCards, pileHeights, scoreAdjust, shiftCols, slideLimit, type ReadSetup } from '../../lib/rules/for-read';
+  import { readAxis } from '../../lib/rules/for-day';
 
   let { setup, onstart, onfinish, onnext }: { card: number; setup: ReadSetup; onstart: () => void; onfinish: (points: number, play: unknown) => number; onnext: () => void } = $props();
 
@@ -37,6 +38,7 @@
 
   const shift = $derived(setup.shift!);
   const bins = $derived(setup.pile.length);
+  const axis = readAxis();
   const xs = $derived(binXs(bins));
   const frame = $derived(frameOf(xs, y0, dy, rows));
   const cards = $derived(pileCards(setup.pile, rows));
@@ -104,15 +106,15 @@
 <Stage label={done ? 'The graph read: where the crowd really was' : 'The graph read: slide the crowd into place'}>
   <Tag label="GRAPH" gel="var(--repeat)" />
   {#if done}
-    <Title lines={factLines(setup.pile)} sub={seats === 0 ? 'You put them spot on.' : `You were ${seats} ${seats === 1 ? 'lamp' : 'lamps'} out.`} subTone="you" />
+    <Title lines={factLines(setup.pile)} sub={seats === 0 ? 'You put them spot on.' : `You were ${seats} ${seats === 1 ? 'round' : 'rounds'} out.`} subTone="you" />
   {:else}
     <Title lines={['Slide the crowd', 'into place.']} y={92} />
   {/if}
   <TopStage />
   <BulbBar y={204} states={xs.map(() => 'off')} {xs} />
-  <!-- the axis: how many lamps in a row everyone got in Repeat, 0 to all nine -->
-  {#each xs as x, k (k)}<text {x} y={234} class="t-dots dots-s mid" style="fill:var(--num-dim)">{k}</text>{/each}
-  <text x="195" y="176" class="t-dots dots-xs cap mid" style="fill:var(--mute)">LAMPS IN A ROW IN REPEAT</text>
+  <!-- the axis: the longest round everyone cleared in Repeat, NONE to 10 (G-19 ruling 173) -->
+  {#each xs as x, k (k)}<text {x} y={234} class="t-dots dots-s mid" style="fill:var(--num-dim)">{axis[k]}</text>{/each}
+  <text x="195" y="176" class="t-dots dots-xs cap mid" style="fill:var(--mute)">LONGEST ROUND CLEARED IN REPEAT</text>
   <House counts={shown} {rows} {y0} {dy} {xs} seed={231} rise={done} />
 
   {#if done && saidYs}
@@ -123,7 +125,7 @@
     </Mark>
     <Shade y={560} />
     <Mark n={2}>
-      <Score value={points} caption="OF 100 · BY LAMPS OUT" />
+      <Score value={points} caption="OF 100 · BY ROUNDS OUT" />
     </Mark>
     <NextButton onclick={onnext} />
   {:else}

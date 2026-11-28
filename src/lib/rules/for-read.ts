@@ -2,7 +2,7 @@
 // and the screen. How a share becomes cards in a column, how a finger's line becomes the stroke
 // the rule scores, the fact line's number, and each form's score, which is always the signed
 // rule's own. Pure and seeded. Rulings 90 to 99 in tasks/G-14-read.md.
-import { readDrawings, readForm, readPile, selectScore } from './for-day';
+import { readAdjust, readAxis, readDrawings, readForm, readPile, selectScore } from './for-day';
 import type { ReadForm } from './for-screens';
 import { rules } from './params';
 import { adjustScore, adjustShift, averageDrawing, drawResult, selectPiles, strokeToBins, type StrokePoint } from './read';
@@ -11,7 +11,8 @@ export type Tier = 'up' | 'down';
 
 export interface ReadSetup {
   form: ReadForm;
-  /** The real pile: the share of the crowd that got 0, 1, 2 ... lamps of Repeat in a row, fewest on the left. */
+  /** The real pile: the share of the crowd whose longest round cleared in Repeat was none, 4, 6, 8
+   *  or 10 lamps (G-19 ruling 173), fewest on the left. */
   pile: number[];
   /** Select: the two crowds. The rule's left pile is upstairs (ruling 92). */
   select?: { up: number[]; down: number[]; real: Tier };
@@ -33,7 +34,7 @@ export function readSetup(card: number): ReadSetup | null {
       return { form: 'draw', pile };
     }
   }
-  if (form === 'adjust') return { form, pile, shift: adjustShift(card) };
+  if (form === 'adjust') return { form, pile, shift: adjustShift(card, readAdjust()) };
   return { form, pile };
 }
 
@@ -64,11 +65,12 @@ export function shiftCols(cols: number[], by: number): number[] {
   return out;
 }
 
-/** The fact line's number: the share that got `lamps` lamps or more, where `lamps` is the first
- *  column of the pile's right half (5 of 0 to 9). */
-export function readFact(pile: number[]): { lamps: number; share: number } {
-  const lamps = Math.ceil(pile.length / 2);
-  return { lamps, share: Math.round(pile.reduce((s, x, i) => s + (i >= lamps ? x : 0), 0)) };
+/** The fact line's number: the share whose column is the middle one or further right (the
+ *  share that cleared 6 lamps or more, of NONE, 4, 6, 8, 10), and that column's name on the axis. */
+export function readFact(pile: number[], axis = readAxis()): { column: number; lamps: string; share: number } {
+  if (axis.length !== pile.length) throw new Error('readFact: one name a column');
+  const column = Math.floor(pile.length / 2);
+  return { column, lamps: axis[column], share: Math.round(pile.reduce((s, x, i) => s + (i >= column ? x : 0), 0)) };
 }
 
 // ---- Draw ---------------------------------------------------------------------------------------
@@ -153,12 +155,12 @@ export function scoreSelect(real: Tier, picked: Tier): { right: boolean; score: 
 
 // ---- Adjust -------------------------------------------------------------------------------------
 
-/** How far the lamp slides either way, in bins. */
-export const slideLimit = (): number => rules().adjust.maxShift;
+/** How far the lamp slides either way, in bins: the signed range shrunk to the read's columns. */
+export const slideLimit = (): number => readAdjust().maxShift;
 export const clampSlide = (n: number): number => Math.min(slideLimit(), Math.max(-slideLimit(), Math.round(n)));
 
 /** Adjust's score, and how far out of place you left the crowd: `out` signed (right is positive),
  *  `seats` how many. */
 export function scoreAdjust(shift: number, slide: number): { out: number; seats: number; score: number } {
-  return { out: shift + slide, seats: Math.abs(shift + slide), score: adjustScore(shift, slide) };
+  return { out: shift + slide, seats: Math.abs(shift + slide), score: adjustScore(shift, slide, readAdjust()) };
 }

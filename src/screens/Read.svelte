@@ -1,6 +1,7 @@
 <script lang="ts">
   // The graph read (G-14): one form a day, by card number: Draw, Select or Adjust. All three read
-  // the same pile, how many lamps in a row everyone got in Repeat today, and the house is the
+  // the same pile, the longest round everyone cleared in Repeat today (NONE, 4, 6, 8, 10: G-19
+  // ruling 173), and the house is the
   // graph (G-04 ruling 35). Each form is its own component in components/read/; this file picks
   // the form, stores the result once, and shows a test what was stored. Scores come from
   // lib/rules/ only. G-18 FL1: it opens on its sign, with Ready, before the form is shown (as every

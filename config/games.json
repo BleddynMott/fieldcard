@@ -60,9 +60,9 @@
       "how": "Watch the squares light up, then tap them back in order.",
       "params": {
         "grid": 3,
-        "startLength": 3,
-        "maxLength": 9,
-        "lengthStep": 3,
+        "startLength": 4,
+        "maxLength": 10,
+        "lengthStep": 2,
         "flashMsMonday": 520,
         "flashMsStepPerDay": -30,
         "gapMs": 160,

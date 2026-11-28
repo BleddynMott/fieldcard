@@ -4,7 +4,7 @@ import { readFact } from '../../lib/rules/for-read';
 /** The fact as the title's two lines: it does not fit one line at the title's size. */
 export function factLines(pile: number[]): [string, string] {
   const f = readFact(pile);
-  return [`${f.share}% got`, `${f.lamps} lamps or more.`];
+  return [`${f.share}% cleared`, `${f.lamps} lamps or more.`];
 }
 
 export const factLine = (pile: number[]): string => factLines(pile).join(' ');

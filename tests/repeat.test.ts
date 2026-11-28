@@ -41,16 +41,19 @@ describe('the small house', () => {
 });
 
 describe('rounds and lengths', () => {
-  it('worked example: rounds are 3, 6 and 9 lamps (G-18, his word)', () => {
-    expect(lengths).toEqual([3, 6, 9]);
-    expect(roundLengths({ ...repeatParams(), lengthStep: 1 })).toEqual([3, 4, 5, 6, 7, 8, 9]); // as it was
-    expect(roundLengths({ ...repeatParams(), lengthStep: 4 })).toEqual([3, 7]);
+  it('worked example: rounds are 4, 6, 8 and 10 lamps (G-19 ruling 172, his word)', () => {
+    expect(lengths).toEqual([4, 6, 8, 10]);
+    expect([repeatParams().startLength, repeatParams().maxLength, repeatParams().lengthStep]).toEqual([4, 10, 2]);
+    expect(roundLengths({ ...repeatParams(), startLength: 3, maxLength: 9, lengthStep: 3 })).toEqual([3, 6, 9]); // G-18
+    expect(roundLengths({ ...repeatParams(), startLength: 3, maxLength: 9, lengthStep: 1 })).toEqual([3, 4, 5, 6, 7, 8, 9]); // before G-18
+    expect(roundLengths({ ...repeatParams(), lengthStep: 4 })).toEqual([4, 8]);
     expect(() => roundLengths({ ...repeatParams(), lengthStep: 0 })).toThrow();
     expect(clearedLenOf(0)).toBe(0);
-    expect(clearedLenOf(1)).toBe(3);
+    expect(clearedLenOf(1)).toBe(4);
     expect(clearedLenOf(2)).toBe(6);
-    expect(clearedLenOf(3)).toBe(9);
-    expect(() => clearedLenOf(4)).toThrow();
+    expect(clearedLenOf(3)).toBe(8);
+    expect(clearedLenOf(4)).toBe(10);
+    expect(() => clearedLenOf(5)).toThrow();
     expect(() => clearedLenOf(-1)).toThrow();
   });
 });
@@ -63,17 +66,20 @@ describe('the offer and the end, on card 43', () => {
     expect(o.round).toBe(2);
     expect(o.nextRound).toBe(3);
     expect(o.hold).toBe(repeatScore(6, 'banked', field));
-    expect(o.next).toBe(repeatScore(9, 'banked', field));
-    expect(o.inTen).toBe(inTen(9, field));
+    expect(o.next).toBe(repeatScore(8, 'banked', field));
+    expect(o.inTen).toBe(inTen(8, field));
     expect(o.counts.reduce((a, b) => a + b, 0)).toBe(o.inTen);
+    // three offers a day now: after rounds 1, 2 and 3
+    const third = repeatOffer(43, 3);
+    expect([third.hold, third.next]).toEqual([repeatScore(8, 'banked', field), repeatScore(10, 'banked', field)]);
     const first = repeatOffer(43, 1);
-    expect(first.hold).toBe(repeatScore(3, 'banked', field));
+    expect(first.hold).toBe(repeatScore(4, 'banked', field));
     expect(first.next).toBe(repeatScore(6, 'banked', field));
     // "N in 10 cleared it", counted by hand from the field
     const share6 = field.filter((l) => l >= 6).length / field.length;
     expect(first.inTen).toBe(share6 === 1 ? 10 : Math.min(9, Math.round(share6 * 10)));
     expect(() => repeatOffer(43, 0)).toThrow(); // nothing held before a round is cleared
-    expect(() => repeatOffer(43, 3)).toThrow(); // the last round banks itself
+    expect(() => repeatOffer(43, 4)).toThrow(); // the last round banks itself
   });
 
   it('banking pays what you held, with your card among the crowd', () => {
@@ -101,12 +107,12 @@ describe('the offer and the end, on card 43', () => {
   });
 
   it('the last round is banked for you, and outcomes that cannot happen throw', () => {
-    const e = repeatEnd(43, 3, 'finished');
-    expect(e.points).toBe(repeatScore(9, 'finished', field));
-    expect(() => repeatEnd(43, 2, 'finished')).toThrow();
-    expect(() => repeatEnd(43, 3, 'banked')).toThrow();
+    const e = repeatEnd(43, 4, 'finished');
+    expect(e.points).toBe(repeatScore(10, 'finished', field));
+    expect(() => repeatEnd(43, 3, 'finished')).toThrow();
+    expect(() => repeatEnd(43, 4, 'banked')).toThrow();
     expect(() => repeatEnd(43, 0, 'banked')).toThrow();
-    expect(() => repeatEnd(43, 3, 'failed')).toThrow();
+    expect(() => repeatEnd(43, 4, 'failed')).toThrow();
   });
 });
 
@@ -140,16 +146,16 @@ describe('over 60 cards', () => {
   });
 });
 
-describe('the simulated crowd plays rounds of 3, 6 and 9 (G-18)', () => {
+describe('the simulated crowd plays rounds of 4, 6, 8 and 10 (G-19 ruling 172)', () => {
   it('over 60 cards: every longest run is 0 or a length played; reach is the lamps of the best go', () => {
     for (const card of cards) {
       const players = crowdFor(card).players.map((p) => p.results.repeat);
       expect(repeatField(card)).toEqual(players.map((r) => r.longest));
       for (const r of players) {
-        expect([0, 3, 6, 9]).toContain(r.longest);
+        expect([0, 4, 6, 8, 10]).toContain(r.longest);
         // they got through the run, and not through the next round
         expect(r.reach).toBeGreaterThanOrEqual(r.longest);
-        expect(r.reach).toBeLessThanOrEqual(9);
+        expect(r.reach).toBeLessThanOrEqual(10);
         const nextLen = lengths.find((l) => l > r.longest);
         if (nextLen !== undefined) expect(r.reach).toBeLessThan(nextLen);
         expect(Number.isInteger(r.reach)).toBe(true);
@@ -160,15 +166,16 @@ describe('the simulated crowd plays rounds of 3, 6 and 9 (G-18)', () => {
     for (const card of cards) {
       const field = repeatField(card);
       const shares = lengths.map((l) => field.filter((x) => x >= l).length / field.length);
-      // 0.85: since ruling 166 a player holding two lamps misses round 1; the lowest is card 53, 0.8975
-      expect(shares[0]).toBeGreaterThan(0.85);
+      // 0.75: round 1 is four lamps now (ruling 172); the lowest on cards 1 to 70 is card 46, 0.765
+      expect(shares[0]).toBeGreaterThan(0.75);
       expect(shares[1]).toBeLessThan(shares[0]);
       expect(shares[2]).toBeLessThan(shares[1]);
+      expect(shares[3]).toBeLessThanOrEqual(shares[2]);
     }
   });
 
-  it('a player who holds fewer lamps than round 1 misses it, so the read has players at 2 lamps (ruling 166)', () => {
-    const pile = Array(10).fill(0);
+  it('a player who holds fewer lamps than round 1 misses it (ruling 166, now at four lamps)', () => {
+    const pile = Array(11).fill(0);
     for (const card of cards) {
       for (const p of crowdFor(card).players) {
         const r = p.results.repeat;
@@ -177,9 +184,9 @@ describe('the simulated crowd plays rounds of 3, 6 and 9 (G-18)', () => {
         pile[r.reach!]++;
       }
     }
-    // over 60 cards every number of lamps from 0 to 9 has somebody: no empty column in the read
-    for (const n of pile) expect(n).toBeGreaterThan(0);
-    // and the column at 2 is not a crumb: under the old rule it was 0 in 24 000
-    expect(pile[2] / pile.reduce((a, b) => a + b, 0)).toBeGreaterThan(0.01);
+    // over 60 cards every number of lamps from 0 to 9 has somebody; 10 is a clear of the last round
+    for (const n of pile.slice(0, 10)) expect(n).toBeGreaterThan(0);
+    // and those who hold three lamps (one short of round 1) are not a crumb: they miss it
+    expect(pile[3] / pile.reduce((a, b) => a + b, 0)).toBeGreaterThan(0.01);
   });
 });

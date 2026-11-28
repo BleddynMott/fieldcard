@@ -3,9 +3,10 @@
 import type { StrokePoint } from '../../lib/rules/read';
 
 /** A seat's width: the house's own column step (lib/stage.ts CX), or the wider step of its
- *  ten-column house (CX10) when there are ten columns or fewer, so the seats still fill the house. */
+ *  ten-column house (CX10) when there are ten columns or fewer, so the seats still fill the house;
+ *  five columns or fewer (the read on Repeat's rounds, G-19 ruling 173) stand 64 apart. */
 export const STEP = 27;
-export const stepOf = (bins: number): number => (bins <= 10 ? 36 : STEP);
+export const stepOf = (bins: number): number => (bins <= 5 ? 64 : bins <= 10 ? 36 : STEP);
 const MID = 195;
 
 /** The middle of each bin's column: the bins centred on the stage (ruling 90). Twelve bins sit at

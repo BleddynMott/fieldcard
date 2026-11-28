@@ -19,6 +19,7 @@
   import { areaPath, binXs, frameOf, heightY, linePath, toRule } from './geometry';
   import { factLines } from './words';
   import { drawnCards, drawnHeights, emptyLine, binOf, paintLine, pileCards, pileHeights, scoreDraw, strokeOf, type DrawScore, type Line, type ReadSetup } from '../../lib/rules/for-read';
+  import { readAxis } from '../../lib/rules/for-day';
   import type { StrokePoint } from '../../lib/rules/read';
 
   let { card, setup, onstart, onfinish, onnext }: { card: number; setup: ReadSetup; onstart: () => void; onfinish: (points: number, play: unknown) => number; onnext: () => void } = $props();
@@ -27,6 +28,7 @@
   const y0 = 300;
   const dy = 37;
   const bins = $derived(setup.pile.length);
+  const axis = readAxis();
   const xs = $derived(binXs(bins));
   const frame = $derived(frameOf(xs, y0, dy, rows));
   const top = $derived(Math.max(...setup.pile));
@@ -100,9 +102,9 @@
   {/if}
   <TopStage />
   <BulbBar y={204} states={xs.map(() => 'off')} {xs} />
-  <!-- the axis: how many lamps in a row everyone got in Repeat, 0 to all nine -->
-  {#each xs as x, k (k)}<text {x} y={234} class="t-dots dots-s mid" style="fill:var(--num-dim)">{k}</text>{/each}
-  <text x="195" y="176" class="t-dots dots-xs cap mid" style="fill:var(--mute)">LAMPS IN A ROW IN REPEAT</text>
+  <!-- the axis: the longest round everyone cleared in Repeat, NONE to 10 (G-19 ruling 173) -->
+  {#each xs as x, k (k)}<text {x} y={234} class="t-dots dots-s mid" style="fill:var(--num-dim)">{axis[k]}</text>{/each}
+  <text x="195" y="176" class="t-dots dots-xs cap mid" style="fill:var(--mute)">LONGEST ROUND CLEARED IN REPEAT</text>
   <House counts={cards} {rows} {y0} {dy} {xs} seed={211} rise={!!res} />
 
   {#if res}
@@ -149,7 +151,7 @@
       fill="transparent"
       class="hit pad"
       role="application"
-      aria-label="The seats: drag across them to draw how many lamps in a row everyone got"
+      aria-label="The seats: drag across them to draw the longest round everyone cleared in Repeat"
       data-pad="draw"
       onpointerdown={down}
       onpointermove={move}

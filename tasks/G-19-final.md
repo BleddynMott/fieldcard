@@ -2,8 +2,8 @@
 
 ## Restart point (update after every step)
 
-- **Done:** his words recorded and read (below). Branch `g19-final`, made from `g18-flow` (FL3 is his pick, so `g18-flow` is the base now). Parts A and B committed.
-- **Next:** part C (Repeat 4-6-8-10), then C2.
+- **Done:** his words recorded and read (below). Branch `g19-final`, made from `g18-flow` (FL3 is his pick, so `g18-flow` is the base now). Parts A, B and C (with C2) committed.
+- **Next:** part D (clicks and vibration, mute lamp on Home).
 - **Rulings:** from 170, at the bottom.
 
 Size: project, and why: it changes two scores (Count's Hunch when the crowd agrees, Sort's lost double), three numbers in `config/games.json` (Repeat's rounds, on his word), the graph read's columns, adds sound and vibration to every screen, and draws a new game. The interview is his words below; my readings are marked as mine, for him to correct.
@@ -70,6 +70,25 @@ User can now:
   - The lever: the lamps say the four numbers in place of ×1 and ×2 (76 / IF RIGHT / WRONG 0 and 152 / IF RIGHT / WRONG −76 on card 47 at 7 s). A lost double's caption is "DOUBLE LOST" (ruling 175).
   - Tests: `day.test.ts` (`dared` for Sort by hand: right bank, right double, wrong bank 0, wrong double −P; other kinds stake their base; `leverOdds`, `oddsLine`; doubling is an even bet at P); `sort.test.ts` (card 47 by hand; over 60 cards `sortOutcome` against P worked out from `sortScore`); `sort.play.mjs` reads the four numbers off the lamps and checks them against P from the stored time, and the pay written out by hand; `card.play.mjs` passes.
   - Looked at, 390 by 720, card 47 sorted in 7 s: the lever and the reveal of a lost double. **Fixed after looking:** "NOT ALL IN ORDER · DOUBLE LOST · SIMULATED CROWD" ran off the right edge; it is "DOUBLE LOST · SIMULATED CROWD".
+  - Checks: `ci-checks: all passed` · `design-check: pass` · `play-checks: 13 passed`.
+
+- 28 Nov. **Part C, Repeat is rounds of 4, 6, 8 and 10** (ruling 172), **and C2, the read counts the longest round cleared** (ruling 173). One commit.
+  - `config/games.json`, Repeat only, on his word: `startLength` 3 → 4, `maxLength` 9 → 10, `lengthStep` 3 → 2. Nothing else in the file changed.
+  - **Three bank-or-go-on offers a day** (after 4, 6 and 8), so a day offers four dares; the simulated field's tallies count 4 chances (they counted 3); `dares.minChances` stays 2 (a player reaches it by banking after round 1). The 3 by 3 grid stays; Repeat's progress rail draws ten pips (looked at: round 4, seven of ten lit, fits).
+  - **The simulated crowd's clears** (cards 1 to 70, ten of each weekday; in 100):
+
+    | clear | Mon | Tue | Wed | Thu | Fri | Sat | Sun |
+    |---|---|---|---|---|---|---|---|
+    | 4 lamps | 90 | 89 | 88 | 86 | 84 | 82 | 80 |
+    | 6 lamps | 53 | 49 | 46 | 44 | 41 | 38 | 35 |
+    | 8 lamps | 13 | 10 | 9 | 9 | 7 | 6 | 5 |
+    | 10 lamps | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
+
+    Under G-18 the first round (3 lamps) was cleared by 93 to 97 and the last (9) by 1 to 4. Clearing 6 is unchanged. **Clearing 10 rounds to 0 in 100 from Wednesday on** (the lowest card has 0.3 in 100): the crowd model's wanted length (its numbers are in `config/games.json`, which I may not change) rarely reaches 10, so round 4's offer says "Fewer than 1 in 10 cleared it" and the read's 10 column is empty on the house. The lowest share clearing round 1 is card 46, 76.5 in 100.
+  - **C2, the read:** `readRounds` puts each simulated player in the column of the longest round they cleared; five columns, NONE, 4, 6, 8, 10 (`readAxis`); the fact line is the share that cleared 6 or more ("42% cleared / 6 lamps or more."); the axis says LONGEST ROUND CLEARED IN REPEAT. Five columns stand 64 apart. Adjust's slide range is the signed 3 shrunk to fit five columns, 2 either way (`readAdjust`), so a column out costs 50 (it cost 33 of 100 at 3), and the field's Adjust is scored on the same range; Adjust's words say "rounds out". Select still finds a fake on all 23 Select cards of 1 to 70 (none falls back to Draw). Cards 43 to 46, the read's pile in 100 (NONE, 4, 6, 8, 10): 16 42 34 7 1 · 15 47 33 5 0 · 16 46 31 7 0 · 24 43 29 4 0. The crowd's `reach` is still stored and no longer read.
+  - **Pinned fingerprint moved on purpose:** `88e95802` → `ba47a9f8`.
+  - Tests: `repeat.test.ts` (`roundLengths()` is `[4, 6, 8, 10]`; offers after 1, 2 and 3; every simulated run 0, 4, 6, 8 or 10; fewer clear each longer round); `for-read.test.ts` (the axis; the five columns by hand from the crowd's longest runs over 60 cards; the fact line; agrees with Repeat's "in ten"; five-column geometry; Adjust on 2); `day.test.ts` (four chances); `rules.test.ts` (fingerprint); `repeat.play.mjs` plays all four rounds on card 45 and pays 10's top score; `read.play.mjs` on all three forms (axis words, fact line counted from the crowd, the Draw stroke a point a column, Adjust's range 2).
+  - Looked at, 390 by 720: Repeat's bank after rounds 1 and 3, round 4's turn; Draw while drawing and revealed (card 43), Select (44), Adjust revealed (45). All draw whole; "OF 100 · BY ROUNDS OUT · SIMULATED CROWD" is the widest caption and ends inside the screen.
   - Checks: `ci-checks: all passed` · `design-check: pass` · `play-checks: 13 passed`.
 
 ## Rulings

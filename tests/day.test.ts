@@ -403,10 +403,10 @@ describe('the day adds up (R-20)', () => {
     expect(p.most.acts).toBeGreaterThanOrEqual(0);
     expect(p.most.acts).toBeLessThanOrEqual(3);
   });
-  it('the simulated field is offered what a day offers: one lever and Repeat\'s two go-ons', () => {
+  it('the simulated field is offered what a day offers: one lever and Repeat\'s three go-ons (G-19 ruling 172)', () => {
     for (const card of [2, 5, 43]) {
       const t = fieldDay(card).tallies;
-      expect(t.every((x) => x.chances === 3 && x.acts >= 0 && x.acts <= 3 && x.right <= x.acts)).toBe(true);
+      expect(t.every((x) => x.chances === 4 && x.acts >= 0 && x.acts <= 4 && x.right <= x.acts)).toBe(true);
     }
   });
   it('a step with no lever pays its 0-to-100 score as it is, and tallies no dare', () => {

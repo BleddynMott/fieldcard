@@ -2,7 +2,7 @@
 // what a double pays on the 0-to-100 scale, and the simulated field's day, so the scorecard can
 // say "better than N in 100 today". The steps and their order are src/lib/run.ts.
 // STAND-IN (G-05 ruling 6) and rulings 8 to 19 in tasks/G-06-home.md. Pure and seeded.
-import { config, repeatParams } from '../config';
+import { config } from '../config';
 import { crowdFor } from '../crowd';
 import { roundLengths } from '../events/repeat';
 import { dgauss } from '../dmath';
@@ -209,19 +209,33 @@ export const selectScore = (pickedReal: boolean, p = screens().read): number => 
 
 /**
  * The pile the graph read is about: how far everyone got in Repeat today (his ruling, 27 Nov:
- * "read:repeat"), counted in lamps pressed right in a row in their best go, 0 to all nine. It was
- * rounds cleared while a round added one lamp; with rounds of 3, 6 and 9 that is four columns and
- * Repeat's own bank screen says three of them, so the read counts lamps (G-18 ruling 162). One
- * column a number of lamps, so ten columns, not the draw rule's default twelve; every signed read
- * function takes the pile's own length. Shares over the columns, summing to 100.
+ * "read:repeat"), counted as the longest round each simulated player cleared (G-19 ruling 173):
+ * one column for none, then one for each round, 4, 6, 8 and 10, the numbers the player has just
+ * played. It counted lamps in a row while rounds were 3, 6 and 9 (G-18 ruling 162), which he found
+ * made no sense ("can only get 3, 6, 9"). Every signed read function takes the pile's own length.
+ * Shares over the columns, summing to 100.
  */
-export function readLamps(card: number): number[] {
-  return crowdFor(card).players.map((p) => p.results.repeat.reach ?? p.results.repeat.longest);
+export function readRounds(card: number, lengths = roundLengths()): number[] {
+  return crowdFor(card).players.map((p) => {
+    const l = p.results.repeat.longest;
+    if (l === 0) return 0;
+    const k = lengths.indexOf(l);
+    if (k < 0) throw new Error(`readRounds: ${l} is not a round played`);
+    return k + 1;
+  });
 }
-export const readBins = (): number => repeatParams().maxLength + 1;
+export const readBins = (): number => roundLengths().length + 1;
+/** The read's columns as the axis names them: NONE, then each round's lamps. */
+export const readAxis = (): string[] => ['NONE', ...roundLengths().map(String)];
 export function readPile(card: number): number[] | null {
   const bins = readBins();
-  return pileOf(readLamps(card), -0.5, bins - 0.5, bins);
+  return pileOf(readRounds(card), -0.5, bins - 0.5, bins);
+}
+/** Adjust on the read's columns (G-19 ruling 173): the signed rules.adjust, with the slide range
+ *  shrunk so the crowd moved its farthest still leaves most columns in the house: at most half
+ *  the columns but one (2 of 5; the signed 3 is kept wherever there is room for it). */
+export function readAdjust(p = rules().adjust): typeof p {
+  return { ...p, maxShift: Math.max(1, Math.min(p.maxShift, Math.floor((readBins() - 1) / 2))) };
 }
 
 /**
@@ -300,8 +314,8 @@ export function fieldDay(card: number): FieldDay {
   } else if (form === 'select') {
     read = Array.from({ length: n }, () => (rng() < S.selectRight ? screens().read.selectRight : 0));
   } else {
-    const shift = adjustShift(card);
-    read = Array.from({ length: n }, () => Math.round(adjustScore(shift, -shift + Math.round(S.adjustSd * dgauss(rng)))));
+    const shift = adjustShift(card, readAdjust());
+    read = Array.from({ length: n }, () => Math.round(adjustScore(shift, -shift + Math.round(S.adjustSd * dgauss(rng)), readAdjust())));
   }
 
   const paidHands = { count, repeat, jump, pair, sort };
@@ -361,7 +375,8 @@ export function placeSoFar(card: number, results: Partial<Record<StepId, StepRes
 
 /** The personality word and its line (Z4, R-12), from your dares today against the field's. The
  *  signed rule with one number of the screens' own: the fewest chances that give a word
- *  (config/screens.json dares.minChances, G-18 ruling 161), since a day now offers three at most. */
+ *  (config/screens.json dares.minChances, G-18 ruling 161); a day offers four at most since G-19
+ *  ruling 172 (the lever and Repeat's three bank-or-go-on offers), so 2 is kept. */
 export function dayPersonality(card: number, dares: Dares): Personality | null {
   const p = { ...rules().personality, minChances: screens().dares.minChances };
   return personality('dare', { acts: dares.taken, chances: dares.offered, right: dares.cameOff }, fieldDay(card).tallies, p);

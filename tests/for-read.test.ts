@@ -8,7 +8,7 @@ import { values } from '../src/lib/rules/field';
 import { crowdFor } from '../src/lib/crowd';
 import { roundLengths } from '../src/lib/events/repeat';
 import { fieldsFor } from '../src/lib/rules/fields';
-import { fieldDay, readBins, readDrawings, readForm, readPile, readLamps, selectScore } from '../src/lib/rules/for-day';
+import { fieldDay, readAdjust, readAxis, readBins, readDrawings, readForm, readPile, readRounds, selectScore } from '../src/lib/rules/for-day';
 import {
   binOf,
   clampSlide,
@@ -33,7 +33,7 @@ import { rules } from '../src/lib/rules/params';
 import { adjustScore, adjustShift, drawResult, selectPiles, strokeToBins } from '../src/lib/rules/read';
 
 const cards = Array.from({ length: 60 }, (_, i) => i + 1);
-const BINS = readBins(); // one column a number of lamps in a row: 0 to all nine
+const BINS = readBins(); // one column for none, then one a round: NONE, 4, 6, 8, 10 (G-19 ruling 173)
 
 describe('twelve bins in the house (ruling 90)', () => {
   it('sit centred on the stage, a seat apart, inside the house', () => {
@@ -88,38 +88,44 @@ describe('a share becomes cards (ruling 91)', () => {
 });
 
 describe('the fact line', () => {
-  it('is the share in the right half of the columns: 2 or more of 0 to 3', () => {
-    expect(readFact([10, 29, 30, 31])).toEqual({ lamps: 2, share: 61 });
-    expect(readFact([40, 30, 20, 10])).toEqual({ lamps: 2, share: 30 });
-    expect(factLine([10, 29, 30, 31])).toBe('61% got 2 lamps or more.');
+  it('the axis is NONE and the four rounds; the fact is the share that cleared the middle one or more', () => {
+    expect(readAxis()).toEqual(['NONE', '4', '6', '8', '10']);
+    expect(BINS).toBe(5);
+    // the middle column of five is the third, 6 lamps: 30 + 15 + 5
+    expect(readFact([10, 40, 30, 15, 5])).toEqual({ column: 2, lamps: '6', share: 50 });
+    expect(factLine([10, 40, 30, 15, 5])).toBe('50% cleared 6 lamps or more.');
+    expect(readFact([10, 29, 30, 31], ['A', 'B', 'C', 'D'])).toEqual({ column: 2, lamps: 'C', share: 61 });
+    expect(() => readFact([50, 50])).toThrow(); // one name a column
   });
-  it('over 60 cards: it is the pile summed by hand, and the pile is Repeat\'s crowd counted by lamps in a row', () => {
+  it('the five columns by hand from the crowd: each simulated player in the column of the longest round they cleared', () => {
     for (const card of cards) {
       const pile = readPile(card)!;
       expect(pile).toHaveLength(BINS);
       expect(pile.reduce((a, b) => a + b, 0)).toBeCloseTo(100, 6);
+      const longest = crowdFor(card).players.map((p) => p.results.repeat.longest);
+      const col = { 0: 0, 4: 1, 6: 2, 8: 3, 10: 4 } as Record<number, number>;
+      expect(readRounds(card)).toEqual(longest.map((l) => col[l]));
+      // the share in each column, counted here
+      [0, 4, 6, 8, 10].forEach((len, k) => expect(pile[k]).toBeCloseTo((longest.filter((l) => l === len).length / longest.length) * 100, 6));
       const f = readFact(pile);
-      expect(BINS).toBe(10); // 0 to 9 lamps
-      expect(f.lamps).toBe(BINS / 2);
-      expect(f.share).toBe(Math.round(pile.slice(BINS / 2).reduce((a, b) => a + b, 0)));
-      // by hand from the crowd: the lamps each simulated player pressed right in their best go
-      const lamps = crowdFor(card).players.map((p) => p.results.repeat.reach!);
-      expect(readLamps(card)).toEqual(lamps);
-      for (const k of [3, 5, 6]) expect(pile[k]).toBeCloseTo((lamps.filter((r) => r === k).length / lamps.length) * 100, 6);
+      expect(f.lamps).toBe('6');
+      expect(f.share).toBe(Math.round(((longest.filter((l) => l >= 6).length / longest.length) * 100)));
       expect(readPile(card)).toEqual(pile);
     }
   });
-  it('agrees with Repeat\'s own "in ten cleared it": the share that cleared a round is the pile from that many lamps on', () => {
+  it('agrees with Repeat\'s own "in ten cleared it": the share that cleared a round is the pile from its column on', () => {
     for (const card of cards.slice(0, 20)) {
       const pile = readPile(card)!;
       const longest = values(fieldsFor(card).repeat.longest);
-      for (const len of roundLengths()) {
+      roundLengths().forEach((len, k) => {
         const cleared = longest.filter((l) => l >= len).length / longest.length;
-        expect(pile.slice(len).reduce((a, b) => a + b, 0)).toBeCloseTo(cleared * 100, 6);
-      }
+        expect(pile.slice(k + 1).reduce((a, b) => a + b, 0)).toBeCloseTo(cleared * 100, 6);
+      });
     }
   });
-  it('ten columns (or eight) sit wider, so the house stays full; twelve keep the house\'s own step', () => {
+  it('five columns stand 64 apart, centred; ten columns (or eight) sit wider, so the house stays full; twelve keep the house\'s own step', () => {
+    expect(binXs(5)).toEqual([67, 131, 195, 259, 323]);
+    expect(frameOf(binXs(5), 300, 37, 9)).toEqual({ x0: 35, x1: 355, top: 260, depth: 333 });
     expect(binXs(8)).toEqual([69, 105, 141, 177, 213, 249, 285, 321]);
     expect(frameOf(binXs(8), 300, 37, 9)).toEqual({ x0: 51, x1: 339, top: 260, depth: 333 });
     expect(binXs(10)).toEqual([33, 69, 105, 141, 177, 213, 249, 285, 321, 357]);
@@ -229,17 +235,19 @@ describe('the three scores are the signed rules', () => {
     expect(scoreSelect('up', 'down')).toEqual({ right: false, score: 0 });
     expect(selectScore(true)).toBe(100);
   });
-  it('Adjust: sliding back by the shift is 100; each seat out costs a third', () => {
-    expect(slideLimit()).toBe(rules().adjust.maxShift);
+  it('Adjust: on five columns the slide reaches 2 either way (G-19 ruling 173); back by the shift is 100; each column out costs half', () => {
+    expect(rules().adjust.maxShift).toBe(3); // the signed range, kept where there is room
+    expect(readAdjust().maxShift).toBe(2); // half of five columns, but one
+    expect(slideLimit()).toBe(2);
     expect(scoreAdjust(2, -2)).toEqual({ out: 0, seats: 0, score: 100 });
     expect(scoreAdjust(2, -1).out).toBe(1);
-    expect(scoreAdjust(2, -1).score).toBeCloseTo(66.667, 2);
-    expect(scoreAdjust(-1, -2)).toEqual({ out: -3, seats: 3, score: 0 });
-    expect(scoreAdjust(3, 3).score).toBe(0);
-    expect(clampSlide(9)).toBe(3);
-    expect(clampSlide(-9)).toBe(-3);
+    expect(scoreAdjust(2, -1).score).toBe(50);
+    expect(scoreAdjust(-1, -1)).toEqual({ out: -2, seats: 2, score: 0 });
+    expect(scoreAdjust(2, 2).score).toBe(0);
+    expect(clampSlide(9)).toBe(2);
+    expect(clampSlide(-9)).toBe(-2);
     expect(clampSlide(1.4)).toBe(1);
-    for (let shift = -3; shift <= 3; shift++) for (let slide = -3; slide <= 3; slide++) expect(scoreAdjust(shift, slide).score).toBe(adjustScore(shift, slide));
+    for (let shift = -2; shift <= 2; shift++) for (let slide = -2; slide <= 2; slide++) expect(scoreAdjust(shift, slide).score).toBe(adjustScore(shift, slide, readAdjust()));
   });
 });
 
@@ -258,7 +266,7 @@ describe('the day’s read, over 60 cards', () => {
         expect(s.select!.real).toBe(by.realSide === 'left' ? 'up' : 'down');
         expect(s.select![s.select!.real]).toEqual(s.pile);
       } else if (s.form === 'adjust') {
-        expect(s.shift).toBe(adjustShift(card));
+        expect(s.shift).toBe(adjustShift(card, readAdjust()));
         expect(Math.abs(s.shift!)).toBeGreaterThanOrEqual(1);
         expect(Math.abs(s.shift!)).toBeLessThanOrEqual(slideLimit());
         expect(scoreAdjust(s.shift!, -s.shift!).score).toBe(100); // the lamp can always reach the truth
