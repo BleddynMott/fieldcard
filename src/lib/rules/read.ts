@@ -268,7 +268,7 @@ export function adjustScore(shift: number, slide: number, p = rules().adjust): n
 
 // ---- Q4: find yourself ------------------------------------------------------------------------
 
-/** gap = guess - truth (both 0..100, truth your Hands share beaten); Hunch = -|gap|. */
+/** gap = guess - truth (both 0..100; the truth is where you finish, G-18 ruling 165); Hunch = -|gap|. */
 export function findYourself(guess: number, truth: number): { gap: number; hunch: number } {
   const raw = clamp(guess, 0, 100) - clamp(truth, 0, 100);
   const gap = Math.sign(raw) * Math.round(Math.abs(raw)); // the same rounding either side (K05 14)

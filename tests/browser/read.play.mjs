@@ -68,12 +68,13 @@ try {
     expect((await disabled()) === 'false', 'Done to come on again once the line is redrawn');
     expect(await b.eval('!!document.querySelector("[data-line=you]")'), 'your line to be drawn');
     // D2 (G-18): faint cards under the line, one per row it reaches in each column
-    const faint = await b.eval('(() => { const g = document.querySelector("[data-faint]"); return g ? { said: g.dataset.faint, cards: g.querySelectorAll("rect").length / 2 } : null; })()');
+    // each faint card counted in the column it stands in, by its middle on the page
+    const faint = await b.eval(`(() => { const g = document.querySelector("[data-faint]"); if (!g) return null; const xs = Array.from({ length: ${BINS} }, (_, k) => 195 + (k - (${BINS} - 1) / 2) * 36); const per = xs.map(() => 0); const rects = [...g.querySelectorAll("rect")].filter((_, i) => i % 2 === 1); for (const r of rects) { const mid = Number(r.getAttribute("x")) + Number(r.getAttribute("width")) / 2; const c = xs.findIndex((x) => Math.abs(x - mid) < 6); if (c >= 0) per[c]++; else per.push(-1); } return { said: g.dataset.faint, cards: rects.length, per }; })()`);
     expect(faint && faint.cards > 0, 'faint cards to rise under the line while drawing, got ' + JSON.stringify(faint));
     await b.press('done');
     const { points, play } = await stored();
     const wantFaint = FR.drawnCards(FR.drawnHeights(play.stroke, BINS), 9);
-    expect(faint.said === wantFaint.join(' ') && faint.cards === wantFaint.reduce((a, n) => a + n, 0), `the faint cards to be drawnCards of the stored stroke (${wantFaint.join(' ')}), got ${JSON.stringify(faint)}`);
+    expect(faint.said === wantFaint.join(' ') && faint.per.join(' ') === wantFaint.join(' '), `the faint cards in each column to be drawnCards of the stored stroke (${wantFaint.join(' ')}), got ${JSON.stringify(faint)}`);
     expect(!(await b.eval('!!document.querySelector("[data-faint]")')), 'the faint cards to go on the reveal, where the real ones rise');
     expect(play.form === 'draw' && Array.isArray(play.stroke) && play.stroke.length >= 8, 'the stroke to be stored, a point a column, got ' + JSON.stringify(play).slice(0, 120));
     const deepest = play.stroke.reduce((a, p) => (p.y > a.y ? p : a));

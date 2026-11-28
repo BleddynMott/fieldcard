@@ -36,16 +36,25 @@ try {
       await b.waitFor(state('offer'), 4000, `card ${card}: the offer after the first tap`);
       const offer = await b.text();
       expect(offer.includes('See where everyone') && offer.includes('Play blind') && offer.includes('Peek'), 'the offer and its two buttons');
-      // the offer's cards are an even stand-in, so nothing of yesterday shows before it is answered (ruling 167)
+      // the offer's cards are an even stand-in with no YESTERDAY over them, so nothing of yesterday
+      // shows before it is answered and nothing claims to (ruling 167)
       const cards = (await b.eval(`document.querySelector('[data-state=offer]').dataset.cards`)).split(' ');
       expect(cards.length === 13 && new Set(cards).size === 1, 'the offer\'s cards to be an even stand-in, got ' + cards.join(' '));
+      expect(!offer.includes('YESTERDAY'), 'no YESTERDAY over the stand-in');
       // the tap that brought the offer up must not answer it, though it lands where its buttons are
       const [x, y] = await b.stagePoint(106, 635);
       await b.tapAt(x, y);
       expect(await b.eval(state('offer')), 'a tap on the heels of the first not to answer the offer');
       await b.sleep(450);
-      await b.press(mode === 'peek' ? 'b' : 'a');
+      // answered by a double tap: its second tap lands on the play and must not start go 1
+      const [bx, by] = await b.stagePoint(mode === 'peek' ? 284 : 106, 635);
+      await b.tapAt(bx, by);
+      await b.sleep(60);
+      await b.tapAt(bx, by);
       await b.waitFor(state('ready'), 4000, 'play, after the offer');
+      await b.sleep(150);
+      expect(await b.eval(state('ready')), 'a double tap on the offer\'s button to leave go 1 waiting');
+      await b.sleep(400);
     }
     expect((await b.text()).includes('YESTERDAY') === (mode === 'peek'), `YESTERDAY to show only having peeked (${mode})`);
 

@@ -105,7 +105,7 @@ describe('over 60 cards', () => {
     }
   });
 
-  it('double or bank on Sort: right is beating half the crowd, and the signed rule pays', () => {
+  it('double or bank on Sort: right is all five in order (G-18 ruling 164), and the signed rule pays', () => {
     for (const card of cards) {
       const field = sortField(card);
       for (const [order, ms] of [[[0, 1, 2, 3, 4], 3000], [[0, 1, 3, 2, 4], 3000], [[4, 3, 2, 1, 0], 30000]] as [number[], number][]) {

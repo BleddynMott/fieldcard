@@ -79,12 +79,14 @@ describe('the share text', () => {
 
 describe('what you said on Find yourself, under the number (G-18 F2)', () => {
   it('says the guess and how far off, by hand', () => {
-    expect(saidLine(stepResult('find', -42, { play: { guess: 70, truth: 28, gap: 42 } }))).toBe('YOU SAID 70 · 42 TOO PROUD');
-    expect(saidLine(stepResult('find', -5, { play: { guess: 20, truth: 25, gap: -5 } }))).toBe('YOU SAID 20 · 5 TOO MODEST');
-    expect(saidLine(stepResult('find', 0, { play: { guess: 28, truth: 28, gap: 0 } }))).toBe('YOU SAID 28 · SPOT ON');
-    expect(saidLine(abandonedStep('find'))).toBeNull();
-    expect(saidLine(undefined)).toBeNull();
-    expect(saidLine(stepResult('find', -13))).toBeNull(); // no play kept: nothing to say
+    expect(saidLine(stepResult('find', -42, { play: { guess: 70, truth: 28, gap: 42 } }), 28)).toBe('YOU SAID 70 · 42 TOO PROUD');
+    expect(saidLine(stepResult('find', -5, { play: { guess: 20, truth: 25, gap: -5 } }), 25)).toBe('YOU SAID 20 · 5 TOO MODEST');
+    expect(saidLine(stepResult('find', 0, { play: { guess: 28, truth: 28, gap: 0 } }), 28)).toBe('YOU SAID 28 · SPOT ON');
+    expect(saidLine(abandonedStep('find'), 28)).toBeNull();
+    expect(saidLine(undefined, 28)).toBeNull();
+    expect(saidLine(stepResult('find', -13), 28)).toBeNull(); // no play kept: nothing to say
+    // a card finished before F2: its truth was the old one, so the line would not add up under the number
+    expect(saidLine(stepResult('find', -43, { play: { guess: 81, truth: 38, gap: 43 } }), 40)).toBeNull();
   });
 });
 

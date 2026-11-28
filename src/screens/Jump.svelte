@@ -165,8 +165,8 @@
   // a no-jump still says why it paid nothing
   const sub = $derived(fact?.noJump ? 'A no-jump scores nothing.' : '');
   const better = $derived(stored ? stepBetter(card, 'jump', stored.hands) : 0);
-  // J2: a plate on one of the crowd's cards (the fullest rank on the left of the runway), and one
-  // on your planted card
+  // J2: a plate on one of the crowd's cards (the card left of the runway nearest the middle of
+  // the stage, so its plate clears the title), and one on your planted card
   const crowdMark = $derived.by(() => {
     const left = standing.filter((c) => c.x < VP);
     if (left.length === 0) return null;
@@ -262,7 +262,8 @@
 </Stage>
 
 <style>
+  /* the edge's own hot light, as on its plate: a rule, not a loss */
   .warn {
-    fill: var(--lose);
+    fill: var(--edge-hot);
   }
 </style>

@@ -21,7 +21,7 @@
   const folds = Array.from({ length: 12 }, (_, i) => i * 34);
 
   const lamps = $derived(footlights(day, results));
-  const findSaid = $derived(saidLine(results.find)); // what you said on Find yourself, and how far off (G-18 F2)
+  const findSaid = $derived(saidLine(results.find, day.better)); // what you said on Find yourself, and how far off (G-18 F2)
   const top = $derived(`CARD ${card}${streakDays > 0 ? ` · DAY ${streakDays}` : ''}`);
 
   // Share: the phone's share sheet where there is one, otherwise the clipboard; if neither

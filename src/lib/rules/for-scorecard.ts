@@ -21,10 +21,12 @@ export const SHORT: Record<StepId, string> = {
 };
 
 /** Under the scorecard's number, what you said on Find yourself and how far off (G-18 F2): Find
- *  asked for that number, so the scorecard answers it. null where Find was left or not played. */
-export function saidLine(r: StepResult | undefined): string | null {
-  const p = r?.play as { guess?: unknown; gap?: unknown } | undefined;
-  if (!r || r.abandoned || typeof p?.guess !== 'number' || typeof p.gap !== 'number') return null;
+ *  asked for that number, so the scorecard answers it. null where Find was left or not played, or
+ *  where its truth is not the scorecard's number (a card finished before F2, scored on the old
+ *  truth: the line would not add up under the sentence). */
+export function saidLine(r: StepResult | undefined, better: number): string | null {
+  const p = r?.play as { guess?: unknown; gap?: unknown; truth?: unknown } | undefined;
+  if (!r || r.abandoned || typeof p?.guess !== 'number' || typeof p.gap !== 'number' || p.truth !== better) return null;
   const cap = findCaption(p.gap);
   return cap === 'SPOT ON' ? `YOU SAID ${p.guess} · SPOT ON` : `YOU SAID ${p.guess} · ${Math.abs(p.gap)} ${cap}`;
 }
@@ -52,7 +54,7 @@ export function railLamps(results: Partial<Record<StepId, StepResult>>, at: Step
   return STEPS.map((step) => {
     const r = results[step];
     const paid = paidOf[step] ?? 0;
-    const state: LampState = !r ? 'dark' : r.abandoned ? 'left' : paid > 0 ? 'lit' : wrongDouble(step, r, paid) ? 'lost' : 'dark';
+    const state: LampState = r ? lampState(step, r, paid) : 'dark';
     return { step, name: SHORT[step], current: step === at, played: !!r, paid, text: r ? signed(paid) : '', state };
   });
 }
@@ -79,13 +81,18 @@ function wrongDouble(step: StepId, r: StepResult | undefined, paid: number): boo
   return r.dares.taken > r.dares.cameOff;
 }
 
+/** A lamp's state from what its step stored and paid: the one rule for the scorecard's footlights
+ *  and the small ones on a game's stage edge (G-18 review of C1, 26). */
+function lampState(step: StepId, r: StepResult | undefined, paid: number): LampState {
+  return r?.abandoned ? 'left' : paid > 0 ? 'lit' : wrongDouble(step, r, paid) ? 'lost' : 'dark';
+}
+
 /** One footlight for each step of the card, in card order (rulings 110 to 113). */
 export function footlights(day: DayRecord, results: Partial<Record<StepId, StepResult>>): Footlight[] {
   return STEPS.map((step) => {
     const paid = day.score.paid[step] ?? 0;
     const r = results[step];
-    const state: LampState = r?.abandoned ? 'left' : paid > 0 ? 'lit' : wrongDouble(step, r, paid) ? 'lost' : 'dark';
-    return { step, name: SHORT[step], paid, text: signed(paid), state };
+    return { step, name: SHORT[step], paid, text: signed(paid), state: lampState(step, r, paid) };
   });
 }
 
@@ -98,7 +105,7 @@ export function personalityLine(p: Personality): string {
 
 /**
  * The share text (ruling 115): plain text, words and numbers only, no link, nothing about the
- * card's contents. Three lines, or four when the day has a personality word. While the field is
+ * card's contents. Three lines (no personality word since G-18). While the field is
  * simulated the text says so.
  */
 export function shareText(day: DayRecord, card: number): string {

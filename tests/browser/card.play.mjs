@@ -90,6 +90,7 @@ try {
       await b.sleep(450); // the offer takes no answer from the tap that brought it up
       await b.press(c.peek ? 'b' : 'a');
       await b.waitFor(st('ready'), 4000, 'Stop to wait for the first tap');
+      await b.sleep(450); // a tap on the heels of the answer is the answer's own, not a start
     }
     await b.tapStage(195, 640);
     for (let go = 1; go <= 3; go++) {
@@ -359,7 +360,7 @@ try {
     expect((await q('[data-points]')) === sign(score.points), `card ${card}: the big number to be ${score.points}, got ${await q('[data-points]')}`);
     expect((await q('[data-hands]')) === `HANDS ${sign(score.hands)} · HUNCH ${sign(score.hunch)}`, `card ${card}: Hands ${score.hands} and Hunch ${score.hunch}, got ${await q('[data-hands]')}`);
     expect((await q('[data-better]')) === `Better than ${better} in 100 today.`, `card ${card}: the sentence to say ${better}, got ${await q('[data-better]')}`);
-    expect((await q('[data-find-said]')) === S.saidLine(kept.find), `card ${card}: the line under it to be "${S.saidLine(kept.find)}", got ${await q('[data-find-said]')}`);
+    expect((await q('[data-find-said]')) === S.saidLine(kept.find, better), `card ${card}: the line under it to be "${S.saidLine(kept.find, better)}", got ${await q('[data-find-said]')}`);
     const lamps = S.footlights(D.dayRecord(card, kept), kept);
     const shown = await b.eval('[...document.querySelectorAll("[data-foot]")].map((g) => [g.dataset.foot, g.querySelector("[data-foot-number]").textContent, g.dataset.state])');
     expect(shown.length === 9, `card ${card}: nine footlights, got ${shown.length}`);

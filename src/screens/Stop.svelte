@@ -93,12 +93,14 @@
   }
 
   let offerAt = 0;
+  let answeredAt = 0; // a tap on the heels of the answer is the answer's own, not a start
   let byKey = false; // the intro was answered from a keyboard: its focus goes on to the offer
   function answer(look: boolean) {
     // not from the click of the tap that brought the offer up, which lands where its buttons are
     if (phase !== 'offer' || performance.now() - offerAt < tokenMs('--dur-step')) return;
     peeked = look;
     begin(); // the choice is part of the play: it is stored with the result
+    answeredAt = performance.now();
     phase = 'ready';
   }
 
@@ -127,10 +129,14 @@
       // the peek is asked second, by its buttons (S1); with none to ask, the first tap starts go 1
       if (yesterday) {
         offerAt = performance.now();
-        byKey = !(e instanceof PointerEvent);
+        // a keyboard, or a click with no finger behind it (a screen reader's, which Chrome sends as
+        // a PointerEvent of type click): its focus goes on to the offer
+        byKey = e instanceof KeyboardEvent || e.type === 'click';
         return void (phase = 'offer');
       }
     }
+    // the second tap of a double tap on Play blind or Peek lands on the play: it does not start go 1
+    if (phase === 'ready' && performance.now() - answeredAt < tokenMs('--dur-step')) return;
     if (phase === 'intro' || phase === 'ready') {
       begin();
       run();
@@ -191,8 +197,10 @@
   const ticks = $derived(mine.slice(0, go));
   const none = CX.map(() => 0);
   const yesterdayCards = $derived(yesterday ? columns(yesterday, 0, 1, BAR, PILE) : none);
-  // the offer shows what a peek is with an even pile, not yesterday's: "Play blind" stays blind (ruling 167)
-  const standIn = CX.map(() => 3);
+  // the offer shows what a peek is with an even, faint pile, not yesterday's, and no YESTERDAY
+  // over it: "Play blind" stays blind and nothing on screen claims to be yesterday (ruling 167)
+  const STAND_IN = 3;
+  const standIn = CX.map(() => STAND_IN);
 
   // the reveal: everyone's stops today, the three goes on one house, and yours among them
   const crowd = $derived(columns(fields.flat(), 0, 1, BAR, PILE));
@@ -229,7 +237,7 @@
 </script>
 
 {#if phase === 'intro'}
-  <Stage label="Stop, game 1 of 9: stop the light over empty seats. Tap to start.">
+  <Stage label={`Stop, ${ORDINAL.toLowerCase()}: ${LINE}`}>
     <g data-state="intro" data-demo={demoCol}>
       <TopStage />
       <BulbBar y={204} states={demoBar} />
@@ -239,12 +247,12 @@
       <!-- the demonstration's beam is warm, not yours: it is not your go yet -->
       {#if demoCol >= 0}
         <path d="M{CX[demoCol] - 9} 214 L{CX[demoCol] - 30} 600 H{CX[demoCol] + 30} L{CX[demoCol] + 9} 214Z" opacity=".3" filter="url(#fc-blur6)" style="fill:var(--amber)" />
-        <path d="M{CX[demoCol] - 5} 214 L{CX[demoCol] - 15} 600 H{CX[demoCol] + 15} L{CX[demoCol] + 5} 214Z" opacity=".16" filter="url(#fc-blur3)" style="fill:var(--you-beam)" />
+        <path d="M{CX[demoCol] - 5} 214 L{CX[demoCol] - 15} 600 H{CX[demoCol] + 15} L{CX[demoCol] + 5} 214Z" opacity=".16" filter="url(#fc-blur3)" style="fill:var(--beam)" />
       {/if}
       <StepSign y={34} h={98} name="STOP" sub={ORDINAL} />
       <Shade y={540} />
       <text x="195" y="596" class="t-body line cream mid" data-line>{LINE}</text>
-      <g bind:this={tapEl} class="hit" role="button" tabindex="0" aria-label="Start" data-btn="tap" onpointerdown={press} onclick={click} onkeydown={key}>
+      <g bind:this={tapEl} class="hit" role="button" tabindex="0" aria-label={yesterday ? 'Begin: first, a look at yesterday is offered' : 'Start'} data-btn="tap" onpointerdown={press} onclick={click} onkeydown={key}>
         <rect width="390" height="720" fill="transparent" />
         <Call text="Tap to start" note="{goes.length} GOES" y={652} />
       </g>
@@ -256,10 +264,9 @@
       <TopStage />
       <BulbBar y={204} states={[]} />
       <House counts={standIn} />
-      <rect x="0" y="252" width="390" height="468" opacity=".74" style="fill:var(--dark)" />
+      <rect x="0" y="252" width="390" height="468" opacity=".82" style="fill:var(--dark)" />
       <Tag label="STOP" gel="var(--stop)" />
       <Footlights y={250} {results} at="stop" />
-      <Dots x={195} y={239} text="YESTERDAY" size="s" paint="var(--crowd)" wide />
       <Shade y={520} />
       <text x="195" y="566" class="t-body line cream mid">See where everyone</text>
       <text x="195" y="588" class="t-body line cream mid">stopped yesterday?</text>

@@ -126,7 +126,9 @@ export const PLAIN_CAPTION = 'OF 100';
  *  A wrong bank says why it paid nothing, in the step's own "right" (ruling 164). */
 export function leverCaption(base: number, right: boolean, choice: DareChoice, step: StepId, p = screens().dares): string {
   const b = whole(base, 'leverCaption');
-  const short = p.right[step] === 'perfect' ? 'NOT ALL IN ORDER' : `UNDER ${p.halfAt}`;
+  const kind = p.right[step];
+  if (kind !== 'perfect' && kind !== 'half') throw new Error(`leverCaption: no words for '${kind}'`);
+  const short = kind === 'perfect' ? 'NOT ALL IN ORDER' : `UNDER ${p.halfAt}`;
   if (choice === 'bank') return right ? `${b} BANKED` : `${b} · ${short}`;
   return right ? `${b} DOUBLED` : `${b} · DOUBLE LOST`;
 }
@@ -265,11 +267,9 @@ export function fieldDay(card: number): FieldDay {
 
   const paidHands = { count, repeat, jump, pair, sort };
   const handsOf = Array.from({ length: n }, (_, i) => Object.values(paidHands).reduce((t, xs) => t + xs[i], 0));
-  // Find yourself, like with like: a simulated player's truth is the share of the field their
-  // Hands beats today; their guess is that truth plus the pride (or modesty) the old crowd
-  // model gave them, its guess minus its own truth.
-  // F2 (ruling 165): a simulated player's truth is the share of the field their eight games
-  // before Find beat, as yours is
+  // Find yourself, like with like (F2, ruling 165): a simulated player's truth is the share of the
+  // field their eight games before Find beat, as yours is; their guess is that truth plus the
+  // pride (or modesty) the old crowd model gave them, its guess minus its own truth.
   const beforeOf = Array.from({ length: n }, (_, i) => handsOf[i] + stop[i] + hideseek[i] + read[i]);
   const truthNow = sharesWithin(beforeOf.map((h) => [-h]));
   const guesses = values(F.find.guesses);

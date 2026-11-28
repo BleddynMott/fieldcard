@@ -136,6 +136,11 @@ export async function resultSays(b, who, { points, better }) {
   expect(r.points === points && r.shown === String(points).replace('-', '−') && r.word, `${who}: the points to be ${points}, with POINTS, got ${JSON.stringify(r)}`);
   expect(r.better === better && r.meter === better && r.needle, `${who}: the dial's needle at ${better}, got ${JSON.stringify(r)}`);
   expect(r.lit === Math.floor(better / 10) + 1, `${who}: the dial's bulbs lit up to ${better} (${Math.floor(better / 10) + 1}), got ${r.lit}`);
+  // where the needle points, read from its drawing: LAST is left, BEST is right, half way is up
+  const tip = await b.eval(`(() => { const d = document.querySelector('[data-result-points] [data-needle]').getAttribute('d'); const n = d.match(/-?[\\d.]+/g).map(Number); const ends = [...document.querySelectorAll('[data-result-points] [data-meter] text')].map((t) => [t.textContent, Number(t.getAttribute('x'))]); return { cx: n[0], cy: n[1], x: n[2], y: n[3], ends }; })()`);
+  const angle = (Math.atan2(tip.cy - tip.y, tip.x - tip.cx) * 180) / Math.PI; // 180 at LAST, 0 at BEST
+  expect(Math.abs(angle - 180 * (1 - better / 100)) < 2, `${who}: the needle to point at ${better} of LAST to BEST, got ${angle.toFixed(1)} degrees`);
+  expect(tip.ends[0][0] === 'LAST' && tip.ends[1][0] === 'BEST' && tip.ends[0][1] < tip.ends[1][1], `${who}: LAST on the left and BEST on the right, got ${JSON.stringify(tip.ends)}`);
   expect(r.line === `BETTER THAN ${better} IN 100 · SIMULATED CROWD`, `${who}: the line, got "${r.line}"`);
   await noLarge(b, who);
 }

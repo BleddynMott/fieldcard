@@ -84,7 +84,7 @@ function simulate(card: number): Crowd {
     );
     // wanted: how many lamps in a row this player can hold. A run is 0 (the first round missed) or
     // one of the lengths played (review 24): the longest round that fits in it (G-18: 3, 6, 9).
-    // A player who holds fewer lamps than round 1 has misses it (G-18 ruling 166: it rounded one
+    // A player who can hold fewer lamps than round 1 asks for misses it (G-18 ruling 166: it rounded one
     // who held two up to clearing three, which left the read's pile empty at 2 lamps).
     // reach: the lamps they pressed right in their best go, which is the run or the part of the
     // next round they got through.

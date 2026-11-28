@@ -29,6 +29,7 @@
 | The graph read: Draw · Select · Adjust | the house is the graph; your drawn line; upstairs and downstairs; a lamp that slides the crowd | the game it reads |
 | Find yourself | the meter: a dial of bulbs and your needle, LAST to BEST | `--find` cool white |
 | Scorecard | the curtain down, the sign's number, one footlight a game in its light | each game's |
+| G-18 marks (S1 on Stop; H2, J2 on Hide and Seek, Long jump; the rail on all three) | the game's sign on chains (name, GAME n OF 9) and its rule one line by the thumb; nine small footlights on the stage's edge, this game ringed white, played ones lit with what they paid; a result as points, a small dial LAST to BEST, one line BETTER THAN N IN 100 · SIMULATED CROWD; a small plate on the thing a number is about | `--amber`, `--you`, `--crowd`, each game's |
 
 ## State marks
 
@@ -56,5 +57,4 @@
 
 ## Notes
 
-- A screen is one drawing, 390 by 720, scaled to the phone. Where a lamp stands in it is geometry and lives in its component; type sizes round to the nearest token, halfway up.
-- Bungee (titles, buttons), Outfit 600 and 800 (sentences) and Doto 900 (numbers, tags) are self-hosted. Motion tokens were set by the agent, not taken from the still mock-ups. Everything is inline SVG; no image files.
+- A screen is one drawing, 390 by 720, scaled to the phone. Where a lamp stands in it is geometry and lives in its component; type sizes round to the nearest token, halfway up. Bungee (titles, buttons), Outfit 600 and 800 (sentences) and Doto 900 (numbers, tags) are self-hosted. Motion tokens were set by the agent, not taken from the still mock-ups. Everything is inline SVG; no image files.

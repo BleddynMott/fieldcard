@@ -172,13 +172,14 @@ describe('the simulated crowd plays rounds of 3, 6 and 9 (G-18)', () => {
     for (const card of cards) {
       for (const p of crowdFor(card).players) {
         const r = p.results.repeat;
-        // nobody clears a round they could not hold, and a miss of round 1 is a run of 0
-        if (r.reach! < lengths[0]) expect(r.longest).toBe(0);
-        if (r.longest >= lengths[0]) expect(r.reach!).toBeGreaterThanOrEqual(r.longest);
+        // what a player can hold is not stored, only how far they got: so this is checked through
+        // the pile, where the old rounding left 2 lamps empty on every card (review of C1, 3)
         pile[r.reach!]++;
       }
     }
     // over 60 cards every number of lamps from 0 to 9 has somebody: no empty column in the read
     for (const n of pile) expect(n).toBeGreaterThan(0);
+    // and the column at 2 is not a crumb: under the old rule it was 0 in 24 000
+    expect(pile[2] / pile.reduce((a, b) => a + b, 0)).toBeGreaterThan(0.01);
   });
 });

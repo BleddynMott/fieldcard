@@ -1,5 +1,6 @@
 // G-06: the card's run and how a day adds up. Worked examples by hand, and properties over 60 cards.
 import { describe, expect, it } from 'vitest';
+import { findYourself } from '../src/lib/rules/read';
 import { nextMove, resultsOf, STEPS } from '../src/lib/run';
 import { doubleOrBank } from '../src/lib/rules/dare';
 import { fieldsFor } from '../src/lib/rules/fields';
@@ -292,8 +293,13 @@ describe('the day adds up (R-20)', () => {
       F.before.forEach((t, i) => expect(t).toBe(BEFORE_FIND.reduce((s, st) => s + F.paid[st][i], 0)));
       const half = { stop: stepResult('stop', 50), count: stepResult('count', 40) };
       const b = placeSoFar(c, half);
-      expect(b >= 0 && b <= 100).toBe(true);
+      // by hand on every card: the field below 90 over the eight games, and level with it at half
+      expect(b).toBe(Math.round(((F.before.filter((t) => t < 90).length + F.before.filter((t) => t === 90).length / 2) / F.before.length) * 100));
       expect(placeSoFar(c, half)).toBe(b);
+      // the field's own Find (F2): each one's truth is their rank on the eight games, and their score
+      // is the signed findYourself of their guess against it
+      const ranks = F.before.map((t) => ((F.before.filter((u) => u < t).length + (F.before.filter((u) => u === t).length - 1) / 2) / (F.before.length - 1)) * 100);
+      F.findGuesses.forEach((g, i) => expect(F.paid.find[i]).toBe(Math.round(findYourself(g, Math.round(ranks[i])).hunch)));
       for (const s of ['jump', 'hideseek'] as const) {
         const n = stepBetter(c, s, 60);
         expect(n >= 0 && n <= 100 && Number.isInteger(n)).toBe(true);
