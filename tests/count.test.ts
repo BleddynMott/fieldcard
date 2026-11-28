@@ -6,7 +6,7 @@ import { generateCount } from '../src/lib/events/count';
 import { values } from '../src/lib/rules/field';
 import { fieldsFor } from '../src/lib/rules/fields';
 import { countDay, countFinal, countOutcome, crowdOff, hill, meetRail, RAIL_SLOTS, railNumbers, revealRail } from '../src/lib/rules/for-count';
-import { dared, doubles, paidFor, rightFor, stepResult } from '../src/lib/rules/for-day';
+import { dared, doubles, rightFor, stepResult } from '../src/lib/rules/for-day';
 import { countScore } from '../src/lib/rules/for-events';
 import { countPeak, meetHunch, numberDistance } from '../src/lib/rules/read';
 
@@ -144,10 +144,11 @@ describe('Count\'s result is the rules\'', () => {
     // over 60 cards: the base, whole, no dare, and never -0
     for (const card of cards) {
       const d = countDay(card);
-      for (const blind of [0, d.truth, Math.min(d.max, d.truth + 3), d.max]) {
-        const o = countOutcome(card, blind, 'keep', null);
+      for (const blind of [0, d.truth, d.crowd ?? 0, Math.min(d.max, d.truth + 3), d.max]) for (const meet of ['keep', 'switch'] as const) {
+        const o = countOutcome(card, blind, meet, null);
+        const final = d.crowd === null || d.crowd === blind || meet === 'keep' ? blind : d.crowd;
+        expect(o.base).toBe(countScore(final, d.truth, d.answers));
         expect(o.points).toBe(o.base);
-        expect(o.points).toBe(paidFor(o.base, o.right, null));
         expect(o.result.dares).toBeUndefined();
         expect(o.result.hands).toBe(o.base);
         expect(Object.is(o.points, -0)).toBe(false);

@@ -29,7 +29,7 @@
     "dareSd": 0.2
   },
   "dares": {
-    "_about": "Which steps offer double or bank, and what 'right' means there (ruling 11, mine): your score on the step is halfAt or more. G-18 (his word, 27 Nov): one lever a day, on a game with a chosen answer, so the list is one step: Count (ruling 160), then Sort on his word of 28 Nov (ruling 163); it was Count, Pair, Sort and Hide and Seek (V2, the signed list). The rule and 'right' are kept for all four, so a step goes back on the list by adding its name. minChances: the fewest dares offered (the lever, and each bank-or-go-on in Repeat) before the scorecard gives a personality word; the signed rules.personality.minChances is 3, which a day of one lever and two rounds to go on to almost never reaches (ruling 161).",
+    "_about": "Which steps offer double or bank, and what 'right' means there (ruling 11, mine): your score on the step is halfAt or more. G-18 (his word, 27 Nov): one lever a day, on a game with a chosen answer, so the list is one step: Count (ruling 160), then Sort on his word of 28 Nov (ruling 163); it was Count, Pair, Sort and Hide and Seek (V2, the signed list). The rule and 'right' are kept for all four, so a step goes back on the list by adding its name. minChances: the fewest dares offered (the lever, and each bank-or-go-on in Repeat) before the scorecard gives a personality word; the signed rules.personality.minChances is 3, which a day of one lever and two rounds to go on to reaches only for a player who goes on and clears six lamps (ruling 161).",
     "doubleOn": [
       "sort"
     ],

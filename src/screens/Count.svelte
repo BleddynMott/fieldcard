@@ -59,6 +59,7 @@
   let meet = $state<Meet>('keep');
   let outcome = $state<CountOutcome | null>(null);
   let frame = 0;
+  let revealAt = 0;
   let timers: ReturnType<typeof setTimeout>[] = [];
 
   const mine = $derived(countFinal(day, n, meet)); // what the rules take your number to be
@@ -99,9 +100,20 @@
     if (outcome) return;
     outcome = countOutcome(card, n, meet, choice);
     onresult(outcome.result);
-    if (!choice) return void (phase = 'reveal');
+    if (!choice) return void reveal();
     // the lever is seen to land before the lights change
-    timers.push(setTimeout(() => (phase = 'reveal'), tokenMs('--dur-step')));
+    timers.push(setTimeout(reveal, tokenMs('--dur-step')));
+  }
+
+  function reveal() {
+    revealAt = performance.now();
+    phase = 'reveal';
+  }
+
+  /** Next, but not from the second tap of a double tap on Switch or Lock in, which lands where
+   *  Next is drawn now that the reveal follows them at once (as Repeat guards Bank). */
+  function next() {
+    if (phase === 'reveal' && performance.now() - revealAt >= tokenMs('--dur-step')) onnext();
   }
 
   $effect(() => () => {
@@ -195,7 +207,7 @@
       {#if truthColumn >= 0}<Beam x={CX[truthColumn]} y1={204} truth />{/if}
       <Shade y={560} />
       <Paid paid={outcome.result.hands} base={outcome.base} right={outcome.right} choice={outcome.play.choice} hunch={outcome.result.hunch} />
-      <NextButton onclick={onnext} />
+      <NextButton onclick={next} />
     </g>
   </Stage>
 {/if}

@@ -119,7 +119,8 @@ try {
   const a = await play(43, [0, 1, 2, 3, 4], 'bank');
   expect(a.pairs === 0 && a.right && a.points === a.base, 'card 43 in order and banked to keep its base, got ' + a.points);
   const d = await play(44, [0, 1, 3, 2, 4], 'double');
-  expect(d.pairs === 1 && d.points === (d.right ? 2 * d.base : d.base === 0 ? 0 : -d.base), 'card 44, one pair out and doubled, to pay twice its base if it beat half the crowd and lose it if not');
+  // one pair out still beats half the crowd on card 44, so the double comes off (G-18 ruling 163)
+  expect(d.pairs === 1 && d.right && d.points === 2 * d.base, 'card 44, one pair out and doubled, to beat half the crowd and pay twice its base, got ' + d.points + ' on ' + d.base);
   // everything backwards and banked: under half, so the bank pays 0
   const e = await play(46, [4, 3, 2, 1, 0], 'bank');
   expect(!e.right && e.points === 0, 'card 46 backwards and banked to pay 0, got ' + e.points);

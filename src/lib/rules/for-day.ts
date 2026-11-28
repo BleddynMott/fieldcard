@@ -104,7 +104,7 @@ export function dared(base: number, right: boolean, choice: DareChoice): number 
  *  lever offered (choice null; G-18, one lever a day) the base as it is. The one place this is
  *  decided, so no screen decides it. */
 export function paidFor(base: number, right: boolean, choice: DareChoice | null): number {
-  return choice ? dared(base, right, choice) : whole(base, 'paidFor');
+  return (choice ? dared(base, right, choice) : whole(base, 'paidFor')) + 0; // + 0: a lost double of nothing is 0, not -0
 }
 
 /** What a step that offers no lever says under its number: its 0-to-100 score as it is, as

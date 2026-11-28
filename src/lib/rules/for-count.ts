@@ -105,7 +105,8 @@ export interface CountOutcome {
   play: CountPlay;
   /** 0 to 100 before the dare (countScore). */
   base: number;
-  /** What "right" means for the lever, as rightFor rules it (G-06 ruling 11: the base is 50 or more). */
+  /** What "right" would mean for the lever, as rightFor rules it (G-06 ruling 11: the base is 50
+   *  or more); worked out on a day with no lever too, where it changes nothing paid. */
   right: boolean;
   /** What the step pays in Hands: after the dare, or the base as it is with no lever (paidFor). */
   points: number;

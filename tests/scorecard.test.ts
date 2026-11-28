@@ -144,8 +144,8 @@ describe('the personality line and the minus sign', () => {
   it('the varied day has a word, and its line is built from the record', () => {
     const day = dayRecord(43, varied());
     expect(day.personality).not.toBeNull();
-    // by hand from varied(): Repeat 1 of 1, Hide and Seek 1 of 1, Pair 1 of 1, Sort 1 of 1 (Count
-    // has no lever since ruling 163, so no dare)
+    // by hand from varied(), a made-up record and not a day the card can give now (only Sort has
+    // a lever): Repeat 1 of 1, Hide and Seek 1 of 1, Pair 1 of 1, Sort 1 of 1, Count none
     expect(personalityLine(day.personality!)).toBe(`You took 4 dares of 4. Most take ${day.personality!.most.acts}.`);
   });
 });

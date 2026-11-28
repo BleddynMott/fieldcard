@@ -1,6 +1,6 @@
 // Sort's own small rules (G-13 ruling 85): the field Sort is scored against, the reveal's fact
 // line, and which pools sit out of their true place. Pure; the score itself is sortScore
-// (for-events.ts) and the double is dared (for-day.ts). No existing rule's numbers change.
+// (for-events.ts) and what it pays is paidFor (for-day.ts). No existing rule's numbers change.
 import { crowdFor } from '../crowd';
 import type { SortResult } from '../events/sort';
 import type { DareChoice } from './dare';

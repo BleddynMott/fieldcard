@@ -327,8 +327,8 @@ describe('the day adds up (R-20)', () => {
     }
   });
   it('a step with no lever pays its 0-to-100 score as it is, and tallies no dare', () => {
-    const d = dayScore({ sort: stepResult('sort', 37), pair: stepResult('pair', 81, { extraHunch: 2 }), hideseek: stepResult('hideseek', 44) });
-    expect(d.paid).toEqual({ sort: 37, pair: 83, hideseek: 44 });
+    const d = dayScore({ count: stepResult('count', 37), pair: stepResult('pair', 81, { extraHunch: 2 }), hideseek: stepResult('hideseek', 44) });
+    expect(d.paid).toEqual({ count: 37, pair: 83, hideseek: 44 });
     expect(d.dares).toEqual({ taken: 0, offered: 0, cameOff: 0 });
     expect(PLAIN_CAPTION).toBe('OF 100');
     // by hand: no lever pays the base whether or not it is "right"; a lever pays the signed rule
@@ -339,6 +339,8 @@ describe('the day adds up (R-20)', () => {
     expect(paidFor(42, false, 'double')).toBe(-42);
     expect(paidFor(81, true, 'bank')).toBe(81);
     expect(paidFor(81, true, 'double')).toBe(162);
+    // a lost double of nothing (Sort backwards, doubled) is 0, never -0 (review of 3b8cfc7, 4)
+    expect(Object.is(paidFor(0, false, 'double'), 0)).toBe(true);
     expect(() => paidFor(NaN, true, null)).toThrow();
   });
 });

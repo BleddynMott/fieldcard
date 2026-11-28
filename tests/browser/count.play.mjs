@@ -84,7 +84,16 @@ async function play(b, card, blind, meet, sure) {
     const t = await b.text();
     expect(t.includes(`The crowd says ${crowd}.`) && t.includes(`You said ${blind}.`), 'keep or switch to name both numbers');
     expect(t.includes(`Keep ${blind}`) && t.includes(`Switch to ${crowd}`), 'the two buttons');
-    await b.press(meet === 'keep' ? 'a' : 'b');
+    if (meet === 'keep') await b.press('a');
+    else {
+      // a double tap on Switch: its second tap lands where Next is drawn, and must not skip the
+      // reveal now that the reveal follows Switch at once (review of 3b8cfc7, finding 1)
+      await b.tapStage(284, 635);
+      await b.sleep(80);
+      await b.tapStage(284, 635);
+      await b.sleep(300);
+      expect((await b.eval('document.querySelector("[data-screen]").dataset.screen')) === 'count', 'a double tap on Switch to leave the reveal up, not press Next');
+    }
   }
   const final = agreed || meet === 'keep' ? blind : crowd;
   // no lever: the reveal is the very next thing shown
