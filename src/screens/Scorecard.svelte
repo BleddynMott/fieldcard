@@ -12,11 +12,11 @@
   import { footlights, saidLine, shareText, signed } from '../lib/rules/for-scorecard';
   import { tokenMs } from '../lib/tokens';
   import { onMount } from 'svelte';
-  import { click } from '../lib/click';
+  import { clicks } from '../lib/click';
 
   let { card, day, results, streakDays = 0, preview = false, onagain }: { card: number; day: DayRecord; results: Partial<Record<StepId, StepResult>>; streakDays?: number; preview?: boolean; onagain?: () => void } = $props();
   // the curtain comes down with a thud as the scorecard opens on Find's Next (G-19 part D)
-  onMount(() => void (preview || click('thud')));
+  onMount(() => void (preview || clicks.afterTouch('thud')));
 
   const HEM = 500; // where the curtain meets the stage front
   const BY = 540; // the footlights' feet, on the stage's edge

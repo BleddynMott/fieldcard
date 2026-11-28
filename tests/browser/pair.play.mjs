@@ -4,7 +4,7 @@
 // from the rules (loaded through Vite, no browser), and the stored result must equal them: the
 // screen asks and shows, it does not score.
 import { expect, launch } from './cdp.mjs';
-import { doubleTapStays, focusIsWhite, noLever, openingSays, paidSays, readyInPlace, rulesServer } from './same.mjs';
+import { doubleTapStays, focusIsWhite, heard, noLever, openingSays, paidSays, readyInPlace, rulesServer } from './same.mjs';
 
 const KEY = 'play-test-key';
 const vite = await rulesServer('pair');
@@ -75,7 +75,7 @@ try {
     expect((await out('state')) === 'play', 'Lock in to do nothing before a pick');
     if (c === cases[0]) await focusIsWhite(b, 'Pair', `[data-btn=shape-${tap}]`, '.reach');
     if (c.waitMs) await b.sleep(c.waitMs);
-    await b.press('shape-' + tap);
+    await heard(b, 'Pair', ['lamp'], () => b.press('shape-' + tap)); // the pick clicks (G-19 part D)
     expect((await out('pick')) === String(tap), 'the tapped shape to be the pick');
     await b.press('lock');
     await b.waitFor('document.querySelector("output").dataset.state === "four"', 4000, 'the four');

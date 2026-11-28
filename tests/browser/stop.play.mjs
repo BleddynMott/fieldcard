@@ -4,7 +4,7 @@
 // recomputed here in Node, by the rules' own functions, from the stored play record: the screen
 // did not make the score. The rules are TypeScript, so Vite loads them (no browser involved).
 import { expect, launch } from './cdp.mjs';
-import { focusIsWhite, revealInPlace, rulesServer } from './same.mjs';
+import { focusIsWhite, heard, revealInPlace, rulesServer } from './same.mjs';
 
 const vite = await rulesServer('stop');
 let b;
@@ -73,7 +73,8 @@ try {
     for (let go = 1; go <= 3; go++) {
       await b.waitFor(`${state('running')} && document.querySelector('[data-state]').dataset.go === '${go}'`, 8000, `go ${go} to run`);
       await b.sleep(300 + Math.floor(Math.random() * 600));
-      await b.press('tap');
+      // the stop clicks on the tap itself (G-19 part D); the third also sounds the result
+      await heard(b, 'Stop', go === 3 ? ['lamp', 'result'] : ['lamp'], () => b.press('tap'));
       if (go === 1) {
         await b.press('tap'); // a tap while the bulb rests is not a stop
         expect(await b.eval(state('between')), 'the bulb to rest where it stopped');

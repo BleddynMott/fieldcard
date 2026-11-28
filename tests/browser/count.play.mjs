@@ -8,7 +8,7 @@
 // a score. The truth is the signed game's target, computed here too.
 import { deepStrictEqual } from 'node:assert';
 import { expect, launch } from './cdp.mjs';
-import { focusIsWhite, noLever, openingSays, paidSays, railOf, readyInPlace, rulesServer } from './same.mjs';
+import { focusIsWhite, heard, noLever, openingSays, paidSays, railOf, readyInPlace, rulesServer } from './same.mjs';
 
 const vite = await rulesServer('count');
 const load = (f) => vite.ssrLoadModule(f);
@@ -61,7 +61,7 @@ async function play(b, card, blind, meet, sure) {
   await b.waitFor('document.querySelectorAll("[data-figure=lit]").length > 0', 5000, 'a lit figure on the boards');
   await b.press('lock');
   expect((await data(b, 'state')) === 'watch', 'Lock in to wait until the troupe has crossed');
-  await slide(b, blind);
+  await heard(b, 'Count', ['tick'], () => slide(b, blind)); // the flap ticks as the lamp slides (G-19 part D)
   expect(Number(await data(b, 'value')) === blind, `the lamp to be dragged to ${blind}, got ${await data(b, 'value')}`);
   const flap = () => b.eval('[...document.querySelectorAll(".flap-turn text:last-child")].map((t) => t.textContent).join("").trim()');
   expect((await flap()) === String(blind), `the flap number to show ${blind}, got ${await flap()}`);

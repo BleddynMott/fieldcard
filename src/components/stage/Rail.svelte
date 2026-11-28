@@ -2,8 +2,9 @@
 
 <script lang="ts">
   // The rail laid straight along the stage: a number under each bulb. Bulbs up to yours are lit
-  // yellow and your lamp sits on yours; the crowd's answer gets a teal ring; the truth a white one. offer: a number Switch offers that
-  // is not the crowd's answer (Count, when the crowd says yours: G-19 ruling 170), in teal, no ring.
+  // yellow and your lamp sits on yours; the crowd's answer gets a teal ring; the truth a white one.
+  // offer: a number Switch offers that is not the crowd's answer (Count, when the crowd says
+  // yours: G-19 ruling 170), in teal, no ring.
   import Bulb from './Bulb.svelte';
   import Knob from './Knob.svelte';
   import { CX } from '../../lib/stage';

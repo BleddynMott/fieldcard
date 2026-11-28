@@ -14,7 +14,7 @@
   import TopStage from '../components/stage/TopStage.svelte';
   import Footlights from '../components/understood/Footlights.svelte';
   import Opening from '../components/understood/Opening.svelte';
-  import { CX10 } from '../lib/stage';
+  import { binXs } from '../components/read/geometry';
   import { signSub } from '../lib/rules/for-scorecard';
   import Draw from '../components/read/Draw.svelte';
   import Select from '../components/read/Select.svelte';
@@ -57,6 +57,7 @@
     finish(0, { form: 'none' });
     onnext();
   }
+  const cols = $derived(setup ? binXs(setup.pile.length) : []);
 </script>
 
 {#if !setup}
@@ -70,8 +71,9 @@
 {:else if !opened}
   <Stage label="The graph read, {signSub('read')}: {LINES[setup.form]}">
     <TopStage />
-    <BulbBar y={204} states={CX10.map(() => 'off')} xs={CX10} />
-    <House counts={CX10.map(() => 0)} xs={CX10} seed={211} />
+    <!-- the read's own columns, so the house does not change from ten seats to five on Ready -->
+    <BulbBar y={204} states={cols.map(() => 'off')} xs={cols} />
+    <House counts={cols.map(() => 0)} xs={cols} seed={211} />
     <Footlights y={250} {results} at="read" />
     <Shade y={560} />
     <Opening step="read" line={LINES[setup.form]} y={612} />

@@ -11,7 +11,7 @@
   //   ?card=43          play that card, kept in memory only (nothing is stored on the device)
   //   ?at=count         start on that step, with every step before it filled with a middling result
   //   ?at=scorecard     the same, with every step filled
-  import { click } from './lib/click';
+  import { click, clicks } from './lib/click';
   import Count from './screens/Count.svelte';
   import Find from './screens/Find.svelte';
   import HideSeek from './screens/HideSeek.svelte';
@@ -41,6 +41,8 @@
   const today = localDay(new Date());
   const card = forced ?? cardNumber(today);
   const store = forced !== null || at ? new AttemptStore(new MemoryKV()) : deviceStore(`${config.launch}:run`); // its own records: the old card's are another shape
+  // a test link stores nothing on the device: the mute lamp's choice too (G-19 review 9)
+  if (forced !== null || at) clicks.keepIn(new MemoryKV());
   const date = boardDate(card === null ? today : dayOfCard(card));
   const opensOn = boardDate(parseDay(config.launch));
 

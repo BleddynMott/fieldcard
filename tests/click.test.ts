@@ -88,7 +88,7 @@ describe('the right sound by name', () => {
     c.play('thud');
     const o = made.filter((m) => m.kind === 'osc');
     expect(o).toHaveLength(1);
-    expect(o[0].hz).toEqual([n('--snd-thud-hz'), n('--snd-thud-hz') * 0.5]);
+    expect(o[0].hz).toEqual([n('--snd-thud-hz'), n('--snd-thud-hz') * n('--snd-thud-fall')]);
     expect(o[0].at).toBe(2);
     expect(made.some((m) => m.kind === 'noise')).toBe(false);
   });
@@ -120,6 +120,35 @@ describe('the right sound by name', () => {
   });
 });
 
+describe('a sound a screen makes as it opens plays only after a touch (G-19 review 7)', () => {
+  it('within the touch window it plays; long after, or with no touch yet, it is silent', () => {
+    const a = standIn();
+    let since = Infinity;
+    const c = makeClicks({ audio: () => a.ctx, kv: null, tok, sinceTouch: () => since });
+    expect(c.afterTouch('thud')).toBe(false); // a cold load: no touch yet
+    since = n('--snd-touch-window') * 1000 - 1;
+    expect(c.afterTouch('thud')).toBe(true);
+    since = n('--snd-touch-window') * 1000 + 1;
+    expect(c.afterTouch('thud')).toBe(false);
+    expect(a.made.filter((m) => m.kind === 'osc')).toHaveLength(1);
+    // with no way to know, it stays silent
+    expect(makeClicks({ audio: () => a.ctx, kv: null, tok }).afterTouch('thud')).toBe(false);
+  });
+  it('an iPhone context left "interrupted" is woken too; a running one is not touched', () => {
+    for (const [state, wakes] of [['interrupted', 1], ['suspended', 1], ['running', 0]] as const) {
+      const a = standIn(state);
+      makeClicks({ audio: () => a.ctx, kv: null, tok }).play('lamp');
+      expect(a.ctx.resumed(), state).toBe(wakes);
+    }
+  });
+  it('the noise every burst is cut from is longer than any burst, and its shape is tokens', () => {
+    for (const s of ['press', 'lamp', 'tick']) expect(n('--snd-noise-len')).toBeGreaterThan(n(`--snd-${s}-dur`));
+    expect(n('--snd-band-q')).toBeGreaterThan(0);
+    expect(n('--snd-thud-fall')).toBeGreaterThan(0);
+    expect(n('--snd-thud-fall')).toBeLessThan(1);
+  });
+});
+
 describe('silent when muted', () => {
   it('makes nothing and buzzes nothing; the choice is kept on the device; sound starts on', () => {
     const fresh = setUp();
@@ -137,6 +166,13 @@ describe('silent when muted', () => {
     expect(kv!.getItem(MUTE_KEY)).toBe('off');
     // a new visit reads it back
     expect(makeClicks({ audio: () => null, kv: kv!, tok }).muted).toBe(true);
+    // a test link keeps it in memory instead, read afresh from there (review 9)
+    const memory = new MemoryKV();
+    c.keepIn(memory);
+    expect(c.muted).toBe(false);
+    c.setMuted(true);
+    expect(memory.getItem(MUTE_KEY)).toBe('off');
+    expect(kv!.getItem(MUTE_KEY)).toBe('off'); // the device's own choice is untouched
   });
 });
 

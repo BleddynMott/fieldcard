@@ -180,7 +180,7 @@ describe('Count\'s result is the rules\'', () => {
     expect([d.truth, d.crowd, d.answers.length]).toEqual([12, 11, 400]);
     expect([d.answers.filter((a) => a === 11).length, d.answers.filter((a) => a === 12).length]).toEqual([73, 71]);
     expect(countOffer(d, 11)).toBe(12);
-    // keep 11: further from 12 than the offer, the signed -1 Hunch. countScore(11) is 61
+    // keep 11: further from 12 than the offer, the signed -1 Hunch. countScore(11) is 66
     const k = countOutcome(45, 11, 'keep', null);
     expect(k.play).toEqual({ blind: 11, crowd: 11, offer: 12, final: 11, kept: true, choice: null, truth: 12 });
     expect([k.points, k.hunch]).toEqual([countScore(11, 12, d.answers), -1]);

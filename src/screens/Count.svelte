@@ -186,6 +186,8 @@
       <Title lines={[mine.agreed ? `The crowd says ${n} too.` : `The crowd says ${day.crowd}.`]} sub={mine.agreed ? `Next most said: ${mine.offer}.` : `You said ${n}.`} subTone={mine.agreed ? 'sub' : 'you'} />
       <TopStage />
       <Rail y={192} numbers={meetNumbers} you={n} crowd={day.crowd} offer={mine.agreed ? mine.offer : null} />
+      <!-- the crowd it names is simulated, said where it is named (G-19 review 4) -->
+      <text x="24" y="150" class="t-dots dots-xs cap" style="fill:var(--mute)" data-sim>SIMULATED CROWD</text>
       <House counts={meetHill} seed={181} />
       <Footlights y={250} {results} at="count" />
       <Shade y={540} />

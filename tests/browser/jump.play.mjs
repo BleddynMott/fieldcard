@@ -5,7 +5,7 @@
 // edge is marked and the rule is by the thumb; the crowd comes with the result, which is in H2's
 // form (points, the dial at your place at Long jump, one line), with nine footlights.
 import { expect, launch } from './cdp.mjs';
-import { focusIsWhite, openingSays, railOf, resultSays, rulesServer } from './same.mjs';
+import { focusIsWhite, heard, openingSays, railOf, resultSays, rulesServer } from './same.mjs';
 
 const vite = await rulesServer('jump');
 const b = await launch();
@@ -75,7 +75,7 @@ try {
   expect((await crowdCards()) === 0, 'the runway empty while the light runs (J2), got ' + (await crowdCards()));
   await focusIsWhite(b, 'Long jump', '[data-btn=go]', 'text.call:not([filter])', 'fill');
   await b.waitFor('Number(document.querySelector("[data-light]").dataset.light) < 50', 6000, 'the light to pass 50');
-  await b.tapStage(195, 400);
+  await heard(b, 'Long jump', ['lamp', 'result'], () => b.tapStage(195, 400)); // the take-off, on the tap
   await b.waitFor('document.querySelector("[data-state]").dataset.state === "reveal"', 2000, 'the reveal');
   expect(!(await b.eval('!!document.querySelector("[data-btn=next]")')), 'Next not to be there the moment the jump lands (ruling 52)');
   const a = await check(43, false);

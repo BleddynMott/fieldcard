@@ -2,7 +2,7 @@
 // The stored result is recomputed here in Node from the stored play record and the same filled
 // results the app starts ?at=find with, by the rules' own functions: the screen did not score it.
 import { expect, launch } from './cdp.mjs';
-import { focusIsWhite, openingSays, revealInPlace, rulesServer } from './same.mjs';
+import { focusIsWhite, heard, openingSays, revealInPlace, rulesServer } from './same.mjs';
 
 const vite = await rulesServer('find');
 const { fieldDay, placeSoFar, stepResult, STEPS } = await vite.ssrLoadModule('/src/lib/rules/for-day.ts');
@@ -93,7 +93,7 @@ async function playCard(card, guess, { keys = false, motion = false } = {}) {
       await follows(b, 40, 'a tap on the dial');
       at = 40;
     }
-    await dragTo(b, at, guess);
+    await heard(b, 'Find', ['tick'], () => dragTo(b, at, guess)); // the needle's flap ticks as it turns
     await follows(b, guess, 'a drag');
 
     await b.press('lock');

@@ -16,11 +16,13 @@
   import Shade from './Shade.svelte';
   import { click } from '../../lib/click';
   import type { DareChoice } from '../../lib/rules/dare';
-  import type { leverOdds } from '../../lib/rules/for-day';
+  import { signedText, type leverOdds } from '../../lib/rules/for-day';
 
   type Odds = ReturnType<typeof leverOdds>;
   let { gel, onchoose, seed = 182, odds = null }: { gel: string; onchoose: (c: DareChoice) => void; seed?: number; odds?: Odds | null } = $props();
-  const minus = (x: number) => (x < 0 ? `−${-x}` : `${x}`);
+  const minus = signedText;
+  // a reader is told what each side pays where the lamps show it (G-19 review 13)
+  const say = (c: 'bank' | 'double') => (odds ? `${c === 'bank' ? 'Bank' : 'Double'}: ${minus(c === 'bank' ? odds.bankRight : odds.doubleRight)} if right, ${minus(c === 'bank' ? odds.bankWrong : odds.doubleWrong)} if wrong` : c === 'bank' ? 'Bank' : 'Double');
   const big = (c: string) => (odds ? `${c === 'bank' ? odds.bankRight : odds.doubleRight}` : c === 'bank' ? '×1' : '×2');
   const lost = (c: string) => (odds ? `WRONG ${minus(c === 'bank' ? odds.bankWrong : odds.doubleWrong)}` : c === 'bank' ? 'WRONG 0' : 'WRONG −×1');
 
@@ -133,11 +135,11 @@
 
   <!-- the knob is dragged; either word can be tapped -->
   <circle cx={kx} cy={ky} r="44" fill="transparent" class="hit grab" data-lever="knob" aria-hidden="true" onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={cancel} />
-  <g class="hit" role="button" tabindex="0" aria-label="Bank" data-btn="bank" onclick={() => choose('bank')} onkeydown={key('bank')}>
+  <g class="hit" role="button" tabindex="0" aria-label={say('bank')} data-btn="bank" onclick={() => choose('bank')} onkeydown={key('bank')}>
     <rect x={195 - pr - 60} y={py + 14} width="120" height="44" fill="transparent" />
     <text x={195 - pr} y={py + 42} class="t-title lever mid">Bank</text>
   </g>
-  <g class="hit" role="button" tabindex="0" aria-label="Double" data-btn="double" onclick={() => choose('double')} onkeydown={key('double')}>
+  <g class="hit" role="button" tabindex="0" aria-label={say('double')} data-btn="double" onclick={() => choose('double')} onkeydown={key('double')}>
     <rect x={195 + pr - 60} y={py + 14} width="120" height="44" fill="transparent" />
     <text x={195 + pr} y={py + 42} class="t-title lever mid">Double</text>
   </g>

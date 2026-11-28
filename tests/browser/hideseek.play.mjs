@@ -4,7 +4,7 @@
 // in Node, from the rules' own functions and the stored `play` record, and must be the same: the
 // screen did not compute the score. The rules are loaded through Vite (they are TypeScript).
 import { expect, launch } from './cdp.mjs';
-import { doubleTapStays, focusIsWhite, noLever, openingSays, railOf, resultSays, rulesServer } from './same.mjs';
+import { doubleTapStays, focusIsWhite, heard, noLever, openingSays, railOf, resultSays, rulesServer } from './same.mjs';
 
 const vite = await rulesServer('hideseek');
 const load = (p) => vite.ssrLoadModule(p);
@@ -54,7 +54,7 @@ async function play(b, card, kind) {
   const other = F.playground.find((s) => s.id !== spot).id;
   await b.press(`spot-${other}`);
   await b.waitFor(`document.querySelector("[data-state]").dataset.picked === "${other}"`, 3000, 'a tap to pick a piece');
-  await b.press(`spot-${spot}`);
+  await heard(b, 'Hide', ['lamp'], () => b.press(`spot-${spot}`)); // the pick clicks (G-19 part D)
   await b.waitFor(`document.querySelector("[data-state]").dataset.picked === "${spot}"`, 3000, 'a second tap to move the light');
   await b.press('hide-here');
   await b.waitFor('document.querySelector("[data-state=seek]")', 3000, 'Seek after Hide is locked');
@@ -70,7 +70,7 @@ async function play(b, card, kind) {
   const path = [0, 0.25, 0.5, 0.75, 1].map((t) => [from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t]);
   const screen = [];
   for (const [x, y] of path) screen.push(await b.stagePoint(x, y));
-  await b.drag(screen);
+  await heard(b, 'Seek', ['lamp'], () => b.drag(screen)); // the spot lands with a click
   const put = await b.eval('(() => { const d = document.querySelector("[data-state]").dataset; return { x: Number(d.seekX), y: Number(d.seekY), found: d.found }; })()');
   const want = onPlayground(look);
   expect(Math.abs(put.x - want.x) < 0.02 && Math.abs(put.y - want.y) < 0.02, `the spot to follow the finger to ${JSON.stringify(want)}, got ${JSON.stringify(put)}`);

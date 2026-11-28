@@ -6,13 +6,13 @@
   // understood-g18.html sign18. It drops in on its chains when it first shows.
   import { onMount } from 'svelte';
   import Bulb from '../stage/Bulb.svelte';
-  import { click } from '../../lib/click';
+  import { clicks } from '../../lib/click';
 
   let { y, h, name, sub }: { y: number; h: number; name: string; sub: string } = $props();
   const bulbs = Array.from({ length: 14 }, (_, k) => 78 + k * 18);
   // the sign lands on its chains with a thud as it drops in (G-19 part D); it shows on the touch
   // that brought the game on (Play, Next or Go on)
-  onMount(() => void click('thud'));
+  onMount(() => void clicks.afterTouch('thud'));
 </script>
 
 <g data-sign={name} data-sign-sub={sub} class="drop">

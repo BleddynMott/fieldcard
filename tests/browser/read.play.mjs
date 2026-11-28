@@ -3,7 +3,7 @@
 // and its stored score is worked out again here in Node, from the stored `play` record and the
 // signed rules alone (read.ts, fields.ts), to prove the screen did not compute it.
 import { expect, launch } from './cdp.mjs';
-import { focusIsWhite, openingSays, readyInPlace, revealInPlace, rulesServer } from './same.mjs';
+import { focusIsWhite, heard, openingSays, readyInPlace, revealInPlace, rulesServer } from './same.mjs';
 
 const BASE = process.env.BASE;
 const vite = await rulesServer('read');
@@ -83,7 +83,7 @@ try {
     expect((await disabled()) === 'true', 'Done to stay off after a single touch');
     const pts = [];
     for (const [x, y] of hills[card]) pts.push(await b.stagePoint(x, y));
-    await b.drag(pts);
+    await heard(b, 'Draw', ['tick'], () => b.drag(pts)); // a tick for each column the line reaches
     expect((await disabled()) === 'false', 'Done to come on once a line is drawn');
     await b.tapStage(60, 560); // a stray touch starts a new line: it is not scored with the last one
     expect((await disabled()) === 'true', 'a stray touch to clear the line, so it is never scored with it');
@@ -121,7 +121,7 @@ try {
       expect(!(await b.eval('!!document.querySelector("[data-btn=done]")')), 'no button before a crowd is picked');
       if (tier === 'up') await focusIsWhite(b, 'Select', '[data-btn=up]', 'rect');
       await b.press(tier === 'up' ? 'down' : 'up');
-      await b.press(tier);
+      await heard(b, 'Select', ['lamp'], () => b.press(tier));
       expect((await b.eval('document.querySelector("[data-picked]").dataset.picked')) === tier, `the ${tier} crowd to be lit after changing to it`);
       await b.press('done');
       const { points, play } = await stored();
@@ -134,7 +134,7 @@ try {
     }
   }
 
-  // ---- Adjust: slide the lamp by drag, Done; once into place and once two seats past it ----
+  // ---- Adjust: slide the lamp by drag, Done; once into place and once two columns further (clamped at the end of the rail) ----
   {
     const card = 45;
     const A = D.readAdjust(); // the slide reaches 2 either way on five columns (G-19 ruling 173)
@@ -147,12 +147,13 @@ try {
       const from = await b.stagePoint(195 + 20, 582);
       const mid = await b.stagePoint(195 + 20 + slide * 22, 580);
       const to = await b.stagePoint(195 + 20 + slide * 45, 582);
-      await b.drag([from, mid, to]);
+      if (slide !== 0) await heard(b, 'Adjust', ['tick'], () => b.drag([from, mid, to])); // a tick a column
+      else await b.drag([from, mid, to]);
       expect((await b.eval('document.querySelector("[data-knob]").getAttribute("aria-valuenow")')) === String(slide), `the lamp to stand at ${slide}`);
       await b.press('done');
       const { points, play } = await stored();
       expect(play.form === 'adjust' && play.shift === shift && play.slide === slide, 'the slide to be stored, got ' + JSON.stringify(play));
-      const again = Math.round(R.adjustScore(R.adjustShift(card, A), play.slide, A));
+      const again = Math.round(R.adjustScore(R.adjustShift(card, A), play.slide)); // the signed range scores (ruling 176)
       expect(points === again, `Adjust sliding ${slide}: stored ${points}, the rules say ${again}`);
       if (slide === -shift) expect(points === 100, 'sliding back by the shift to score 100');
       scores.push(`${card} adjust ${slide} ${points}`);

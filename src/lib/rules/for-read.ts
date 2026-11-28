@@ -162,5 +162,7 @@ export const clampSlide = (n: number): number => Math.min(slideLimit(), Math.max
 /** Adjust's score, and how far out of place you left the crowd: `out` signed (right is positive),
  *  `seats` how many. */
 export function scoreAdjust(shift: number, slide: number): { out: number; seats: number; score: number } {
-  return { out: shift + slide, seats: Math.abs(shift + slide), score: adjustScore(shift, slide, readAdjust()) };
+  // scored on the signed range, so a column out still costs a third (G-19 ruling 176); only the
+  // slide and the puzzle's shift are kept to readAdjust's range
+  return { out: shift + slide, seats: Math.abs(shift + slide), score: adjustScore(shift, slide) };
 }

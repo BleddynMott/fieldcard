@@ -133,7 +133,8 @@
     <NextButton onclick={onnext} />
   {:else}
     <Shade y={520} />
-    <rect x="40" y={ry - 13} width="310" height="26" rx="13" class="channel" />
+    <!-- the channel runs from the first stop to the last, with room for the knob at each end -->
+    <rect x={stops[0] - 30} y={ry - 13} width={stops[stops.length - 1] - stops[0] + 60} height="26" rx="13" class="channel" />
     {#each stops as x (x)}<Bulb {x} y={ry} r={3} kind="off" />{/each}
     <g transform="translate({kx - 195} 0)" class:slide={!dragging}>
       <Knob x={195} y={ry} r={17} />
@@ -141,12 +142,12 @@
       {#if slide > -limit}<path d="M154 {ry - 9} l-10 9 l10 9" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".7" style="stroke:var(--cream)" />{/if}
     </g>
     {#if slide > -limit}
-      <g class="hit" role="button" tabindex="-1" aria-label="A lamp fewer" data-btn="left" onclick={() => set(slide - 1)} onkeydown={tap(-1)}>
+      <g class="hit" role="button" tabindex="-1" aria-label="One round left" data-btn="left" onclick={() => set(slide - 1)} onkeydown={tap(-1)}>
         <rect x={kx - 72} y={ry - 26} width="44" height="52" fill="transparent" />
       </g>
     {/if}
     {#if slide < limit}
-      <g class="hit" role="button" tabindex="-1" aria-label="A lamp more" data-btn="right" onclick={() => set(slide + 1)} onkeydown={tap(1)}>
+      <g class="hit" role="button" tabindex="-1" aria-label="One round right" data-btn="right" onclick={() => set(slide + 1)} onkeydown={tap(1)}>
         <rect x={kx + 28} y={ry - 26} width="44" height="52" fill="transparent" />
       </g>
     {/if}

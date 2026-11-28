@@ -52,7 +52,8 @@
   ];
 
   // ready: before play. watch: the pattern plays. turn: you press it back. pause: a round has
-  // just ended. bank: bank or go on. end: the game is over and its result is stored.
+  // just ended (after a miss or round 4 the result is already stored: G-19 part D). bank: bank or
+  // go on. end: the game is over and its result shows.
   type Phase = 'ready' | 'watch' | 'turn' | 'pause' | 'bank' | 'end';
   let phase = $state<Phase>('ready');
   let cleared = $state(0); // rounds cleared so far

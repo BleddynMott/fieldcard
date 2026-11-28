@@ -395,13 +395,16 @@ describe('the day adds up (R-20)', () => {
     // two: the lever, and one bank-or-go-on (banked after round 1)
     expect(dayPersonality(5, { taken: 0, offered: 2, cameOff: 0 })!.word).toBe('Careful');
     expect(dayPersonality(5, { taken: 2, offered: 2, cameOff: 1 })!.word).toBe('Bold');
-    // three: the most a day offers (the lever, and going on after rounds 1 and 2)
+    // three: the lever, and going on after rounds 1 and 2
     expect(dayPersonality(5, { taken: 3, offered: 3, cameOff: 3 })!.word).toBe('Bold');
     expect(dayPersonality(5, { taken: 0, offered: 3, cameOff: 0 })!.word).toBe('Careful');
     const p = dayPersonality(5, { taken: 1, offered: 3, cameOff: 1 })!;
     expect(p.you).toEqual({ acts: 1, chances: 3, right: 1 });
+    // four: the most a day offers since G-19 ruling 172 (the lever and three go-ons)
+    expect(dayPersonality(5, { taken: 4, offered: 4, cameOff: 4 })!.word).toBe('Bold');
+    expect(dayPersonality(5, { taken: 0, offered: 4, cameOff: 0 })!.word).toBe('Careful');
     expect(p.most.acts).toBeGreaterThanOrEqual(0);
-    expect(p.most.acts).toBeLessThanOrEqual(3);
+    expect(p.most.acts).toBeLessThanOrEqual(4);
   });
   it('the simulated field is offered what a day offers: one lever and Repeat\'s three go-ons (G-19 ruling 172)', () => {
     for (const card of [2, 5, 43]) {

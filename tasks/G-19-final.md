@@ -2,8 +2,8 @@
 
 ## Restart point (update after every step)
 
-- **Done:** his words recorded and read (below). Branch `g19-final`, made from `g18-flow` (FL3 is his pick, so `g18-flow` is the base now). Parts A, B, C (with C2) and D committed.
-- **Next:** the fresh-context review of A to D, then part E (the Stroop page), then stop for his pick.
+- **Done:** his words recorded and read (below). Branch `g19-final`, made from `g18-flow` (FL3 is his pick, so `g18-flow` is the base now). Parts A to D committed; reviewed once, fixes committed; part E drawn and committed (`design/directions/stroop-g19.html`).
+- **Next:** his pick on the Stroop page (E1/E2/E3, P1/P2, G1/G2/G3) and his rulings on what the review left; nothing is built for E.
 - **Rulings:** from 170, at the bottom.
 
 Size: project, and why: it changes two scores (Count's Hunch when the crowd agrees, Sort's lost double), three numbers in `config/games.json` (Repeat's rounds, on his word), the graph read's columns, adds sound and vibration to every screen, and draws a new game. The interview is his words below; my readings are marked as mine, for him to correct.
@@ -67,9 +67,9 @@ User can now:
   - **P depends on your time** (ruling 174): Sort ranks on pairs out, then time, so all five in order scores more the faster it was. P is what all five in order would score at your own time. It says nothing about your order, and when you are right it is your score exactly, so bank pays P and double 2P as the spec says.
   - **P by weekday** (cards 1 to 70, ten of each; in 100): at 5 s Mon 95 · Tue 95 · Wed 96 · Thu 97 · Fri 98 · Sat 99 · Sun 99; at the simulated crowd's median time for a perfect order (about 7 s) Mon 80 · Tue 82 · Wed 85 · Thu 88 · Fri 91 · Sat 93 · Sun 95; slowest (the floor: every imperfect order beaten) Mon 60 · Tue 65 · Wed 70 · Thu 76 · Fri 83 · Sat 87 · Sun 91. So a wrong double now costs between 56 and 100.
   - **Old and new pay on the play test's cards** (the test sorts in under 3 s, so P is 100 on each): card 43 in order banked 100, was 100 · card 48 in order doubled 200, was 200 · card 44 one pair out (base 80) banked 0, was 0 · **card 46 backwards (base 0) doubled −100, was 0** · **card 47 three pairs out (base 21) doubled −100, was −21**. By hand at 6 s on card 47 (`sort.test.ts`): P 90; in order 90 or 180; one pair out (base 48) 0 or −90.
-  - The lever: the lamps say the four numbers in place of ×1 and ×2 (76 / IF RIGHT / WRONG 0 and 152 / IF RIGHT / WRONG −76 on card 47 at 7 s). A lost double's caption is "DOUBLE LOST" (ruling 175).
+  - The lever: the lamps say the four numbers in place of ×1 and ×2 (76 / IF RIGHT / WRONG 0 and 152 / IF RIGHT / WRONG −76 on card 47 sorted in about 7.5 s: P is 82 at 7.0 s). A lost double's caption is "DOUBLE LOST" (ruling 175).
   - Tests: `day.test.ts` (`dared` for Sort by hand: right bank, right double, wrong bank 0, wrong double −P; other kinds stake their base; `leverOdds`, `oddsLine`; doubling is an even bet at P); `sort.test.ts` (card 47 by hand; over 60 cards `sortOutcome` against P worked out from `sortScore`); `sort.play.mjs` reads the four numbers off the lamps and checks them against P from the stored time, and the pay written out by hand; `card.play.mjs` passes.
-  - Looked at, 390 by 720, card 47 sorted in 7 s: the lever and the reveal of a lost double. **Fixed after looking:** "NOT ALL IN ORDER · DOUBLE LOST · SIMULATED CROWD" ran off the right edge; it is "DOUBLE LOST · SIMULATED CROWD".
+  - Looked at, 390 by 720, card 47 sorted in about 7.5 s: the lever and the reveal of a lost double. **Fixed after looking:** "NOT ALL IN ORDER · DOUBLE LOST · SIMULATED CROWD" ran off the right edge; it is "DOUBLE LOST · SIMULATED CROWD".
   - Checks: `ci-checks: all passed` · `design-check: pass` · `play-checks: 13 passed`.
 
 - 28 Nov. **Part C, Repeat is rounds of 4, 6, 8 and 10** (ruling 172), **and C2, the read counts the longest round cleared** (ruling 173). One commit.
@@ -97,7 +97,40 @@ User can now:
   - Tests: `tests/click.test.ts` (11, a stand-in audio context: each sound by name makes its own nodes at its token's pitch and level, now, and buzzes its token's length; silent and buzz-free when muted; the choice kept and read back; no throw with no audio, a throwing one, no vibration, a throwing one, no store, a throwing one, or no window); `home.play.mjs` (the lamp on, muted, kept over a reload, silent while muted, back on; Play heard as a press and Stop's sign as a thud); `card.play.mjs` (two whole cards with sound on, over 50 sounds heard). Every play test runs with sound on (the default).
   - How it sounds is his ear on his phone: not checked here. On an iPhone it is sound only (no web vibration), and the iPhone's silent switch mutes web audio.
   - Not done: DESIGN.md has no row for the sounds or the mute lamp (it is at its 60-line limit).
-  - Checks: `ci-checks: all passed` (382 unit tests) · `design-check: pass` · `play-checks: 13 passed`.
+  - Checks: `ci-checks: all passed` (381 unit tests) · `design-check: pass` · `play-checks: 13 passed`.
+
+- 28 Nov. **K05 review of A to D, one round, fresh context, on `aa548bb`** (CI first, by the reviewer: `ci-checks: all passed`, `design-check: pass`, `play-checks: 13 passed`). Graded against this file, his words, `CLAUDE.md` and the design rules; told to report everything. **30 findings.** It recomputed card 45's pay, P at 5 s by weekday, the Sort play test's five pays, the Repeat clear table and the read piles of cards 43 to 46, and found them right; one Log time was wrong (24). No scoring bug; nothing in `config/games.json` but Repeat's three numbers; no dependency; `.method/` untouched.
+  - **Taken:**
+    - 1: the read's opening (sign and Ready) drew ten columns, then five after Ready. It draws the read's own five.
+    - 2: Adjust's shrunk range had also changed its score (a column out cost 50, not 33). **Scores now stay on the signed range** (ruling 176): a column out costs a third, two out 33; only the slide and the puzzle's shift are kept to 2. The simulated field's Adjust is scored the same. Card 45, one column out, pays 67 (it paid 50 before this fix).
+    - 4: Count's keep or switch now says SIMULATED CROWD under its title (it names the crowd every day now).
+    - 5, 6: Adjust's arrows are labelled "One round left/right"; its rail runs from the first stop to the last.
+    - 7: a sign or curtain sound as a screen opens now plays only within `--snd-touch-window` (1 s) of a touch, so a reload, a cold scorecard or a deep link is silent (`afterTouch`).
+    - 8: an iPhone audio context left "interrupted" (after a call or Siri) is woken too, not only a "suspended" one.
+    - 9: on a test link (`?card=`, `?at=`) the mute choice is kept in memory, as everything there is (`keepIn`); the real page keeps it on the device.
+    - 10, 28: the noise length, the band filter's width and the thud's fall are tokens (`--snd-noise-len`, `--snd-band-q`, `--snd-thud-fall`); a test checks the noise is longer than every burst; token values are read once.
+    - 11: `leverCaption`'s bare "DOUBLE LOST" is for a `perfect` stake only; `dares.stake._about` says only Sort's result passes a stake.
+    - 12, 13: one minus-sign helper (`signedText`) for the lever and `oddsLine`; Bank and Double tell a screen reader what each pays ("Bank: 90 if right, 0 if wrong").
+    - 15: a Sort drag the system takes back is silent (only a real lift sounds the drop).
+    - 16: each game's main touch is now checked to sound (`heard` in `same.mjs`, a sound log on the page): Stop's stop (and the result on go 3), Count's slide, Repeat's deciding lamp, Long jump's take-off, Hide and Seek's pick and spot, Pair's pick, Sort's drag, Draw, Select, Adjust, Find's needle.
+    - 17: Repeat's play test checks the result is stored, and heard, on the deciding press while the pause still shows. A reload in the pause cannot be played on a test link (memory only); that stays untested.
+    - 18 to 21, 24 to 27: stale comments and test wording; the four-dare personality case added; the Log's lever time (card 47 was sorted in about 7.5 s, P 76; at 7.0 s P is 82).
+    - Also tested: a cold scorecard makes no sound (`home.play.mjs`); `afterTouch`, the woken states and `keepIn` (`click.test.ts`, 14 tests).
+  - **Left, for him (the first two matter):**
+    - 3: **an Adjust shift of 2 on five columns pushes most of the crowd off the house** (card 9 shows 33 6 0 0 0, so 61 in 100 are off it); 57 of 133 Adjust days on cards 1 to 400 shift by 2. The fix is a choice: shift by 1 only (then left or right is a coin toss), or keep 2. Not changed.
+    - 23: DESIGN.md has no row for the sounds or the mute lamp; it is at its 60-line limit.
+    - 14: a press on a button that is deaf for a moment after a reveal (Next's double-tap guard) still clicks.
+    - 22: the 60-card Count loop works the offer out with the function under test; only the by-hand cases are independent.
+    - 29: the sound log is written on `<html>` in the real build too, like the other test hooks.
+  - **Housekeeping:** 21 headless Chromes left running by earlier test runs (the harness's own `fieldcard-chrome-*` profiles, parent gone, some over a day old) were slowing the play tests to a timeout; they were ended. One Stop run failed while they ran (Chrome's profile cleanup), and passed once they were gone.
+  - Checks after the fixes: `ci-checks: all passed` (384 unit tests) · `design-check: pass` · `play-checks: 13 passed`. Looked at, 390 by 720: Count's keep or switch with its new line, the read's opening (five columns), Adjust's rail. One round: the fixes are words, tests, a scoring range put back to the signed one, and guards.
+- 28 Nov. **Part E, the Stroop page: `design/directions/stroop-g19.html`.** Nothing in the app changed for it. Drawn with the flow page's own drawing code, so the phones are in the studio look. The working name is **INK**; the four inks are four event colours (red, blue, green, orange), never your yellow. Ids:
+  - **Where it sits:** **E1** takes the graph read's place, act III game 8 (nine games, three acts; the read moves off Repeat) · **E2** a tenth game, before the read (act III becomes four) · **E3** replaces Long jump, act II game 4 (the read stays on Repeat).
+  - **The play:** **P1** four ink lamps under the thumb, tap the ink · **P2** two buttons, Same or Clash. About twelve words, under 20 s; score is time per right answer against the simulated crowd, "better than N in 100".
+  - **The guess (before your own result):** **G1** "How much slower was everyone?" on a dial from SAME SPEED to 60 % SLOWER, revealed on the same dial with the crowd's needle, your guess and your own slow-down · **G2** draw the crowd's clash times (the read's Draw) · **G3** "How many got all twelve right?" on Find's dial.
+  - **The crowd:** simulated, said on every reveal; the numbers it would draw on (0.75 s a matching word, +15 % when it clashes, 0 or 1 wrong) are my estimate, not measured and not checked against a source, and the page says so.
+  - What I saw (rendered in headless Chrome at 1100 wide and read section by section): every phone draws whole; no page error. **Fixed after looking:** the intro promised a second shared screen that was not drawn; G1's dial ran to "twice as slow", which bunched every needle at its left end, so it runs to 60 % slower.
+  - **My picks: E1, P1, G1.** E1 keeps nine games and three acts and puts the read straight after the game it asks about; P1 gives the biggest slow-down to guess; G1 asks his own question ("changes due to colour") as one number on one dial.
 
 ## Rulings
 
@@ -109,3 +142,4 @@ Mine, under K03. Numbering runs on from G-18 (160 to 169).
 173. **The read on Repeat counts the longest round cleared (NONE, 4, 6, 8, 10) until the Stroop decision.** To overrule: "read on lamps in a row".
 174. **P is what all five in order would score at your own time.** Sort ranks on pairs out and then time, so there is no single "perfect order pays" for a card. At your own time P is your score whenever you are right (so bank pays P, double 2P), and it gives nothing away about your order. To overrule: "P is the card's" (a fixed P, say at the crowd's median perfect time; then a right bank pays P, not your score).
 175. **A lost double on Sort is captioned "DOUBLE LOST"** (it was the base and "DOUBLE LOST"). The base no longer explains the loss; the lever said "WRONG −P" and the reveal's line above says the base. To overrule: say the words.
+176. **Adjust on five columns: the slide and the shift reach 2, the score stays on the signed 3** (review 2). Shrinking `maxShift` for the score as well would have made a column out cost 50 instead of the signed third, a scoring change the spec did not ask for. To overrule: "Adjust scores on 2".

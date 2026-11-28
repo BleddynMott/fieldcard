@@ -135,10 +135,13 @@ export function leverOdds(stake: number): { bankRight: number; bankWrong: number
   };
 }
 
+/** A number as the screens write it: a true minus sign below 0. */
+export const signedText = (x: number): string => (x < 0 ? `\u2212${-x}` : `${x}`);
+
 /** The lever's odds as one line: "Bank 90 or 0 · Double 180 or −90" (a true minus sign). */
 export function oddsLine(stake: number): string {
   const o = leverOdds(stake);
-  const n = (x: number) => (x < 0 ? `\u2212${-x}` : `${x}`);
+  const n = signedText;
   return `Bank ${n(o.bankRight)} or ${n(o.bankWrong)} · Double ${n(o.doubleRight)} or ${n(o.doubleWrong)}`;
 }
 
@@ -169,7 +172,7 @@ export function leverCaption(base: number, right: boolean, choice: DareChoice, s
   // a staked step loses the stake, not its base, so the base would explain nothing; the lever
   // said what a wrong double costs, and the reveal's own line still says the base (G-19 ruling
   // 175; the longer "NOT ALL IN ORDER · DOUBLE LOST" ran off the screen)
-  return p.stake?.[step] ? 'DOUBLE LOST' : `${b} · DOUBLE LOST`;
+  return p.stake?.[step] === 'perfect' ? 'DOUBLE LOST' : `${b} · DOUBLE LOST`;
 }
 
 export interface DayScore {
@@ -232,8 +235,9 @@ export function readPile(card: number): number[] | null {
   return pileOf(readRounds(card), -0.5, bins - 0.5, bins);
 }
 /** Adjust on the read's columns (G-19 ruling 173): the signed rules.adjust, with the slide range
- *  shrunk so the crowd moved its farthest still leaves most columns in the house: at most half
- *  the columns but one (2 of 5; the signed 3 is kept wherever there is room for it). */
+ *  and the puzzle's shift shrunk to fit five columns: at most floor((columns - 1) / 2), so 2 of 5
+ *  (the signed 3 is kept wherever there is room for it). Scores stay on the signed range: a
+ *  column out costs a third, as signed (ruling 176). */
 export function readAdjust(p = rules().adjust): typeof p {
   return { ...p, maxShift: Math.max(1, Math.min(p.maxShift, Math.floor((readBins() - 1) / 2))) };
 }
@@ -315,7 +319,7 @@ export function fieldDay(card: number): FieldDay {
     read = Array.from({ length: n }, () => (rng() < S.selectRight ? screens().read.selectRight : 0));
   } else {
     const shift = adjustShift(card, readAdjust());
-    read = Array.from({ length: n }, () => Math.round(adjustScore(shift, -shift + Math.round(S.adjustSd * dgauss(rng)), readAdjust())));
+    read = Array.from({ length: n }, () => Math.round(adjustScore(shift, -shift + Math.round(S.adjustSd * dgauss(rng)))));
   }
 
   const paidHands = { count, repeat, jump, pair, sort };

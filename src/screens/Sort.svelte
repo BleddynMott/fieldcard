@@ -101,7 +101,7 @@
   }
   function up(e: PointerEvent) {
     if (drag && e.pointerId === drag.pointer) {
-      click('lamp'); // and put down, as the finger lifts
+      if (e.type === 'pointerup') click('lamp'); // put down as the finger lifts; a drag the system took back is silent
       drag = null;
     }
   }

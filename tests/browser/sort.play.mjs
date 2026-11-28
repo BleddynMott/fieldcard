@@ -11,7 +11,7 @@
 // rightFor, the pay written out by hand, stepResult), to prove the screen did not compute the score. The rules are loaded
 // through Vite (already a dev dependency), so Node runs the same TypeScript the app does.
 import { expect, launch } from './cdp.mjs';
-import { focusIsWhite, leverAsks, openingSays, paidSays, readyInPlace, revealAfterStep, rulesServer, watchTimers } from './same.mjs';
+import { focusIsWhite, heard, leverAsks, openingSays, paidSays, readyInPlace, revealAfterStep, rulesServer, watchTimers } from './same.mjs';
 
 const BASE = process.env.BASE;
 const XS = [52, 123, 195, 267, 338];
@@ -72,7 +72,8 @@ try {
     expect(Math.max(...ratios) / Math.min(...ratios) < 1.005, 'every pool drawn at one scale, got area ratios ' + ratios.map((r) => r.toFixed(1)));
     expect(new Set(drawn.map((d) => d.tf)).size === 1, 'one transform for every pool');
 
-    await arrange(c, want);
+    if (want.some((id, i) => id !== c.start[i])) await heard(b, 'Sort', ['tick', 'lamp'], () => arrange(c, want)); // picked up, put down
+    else await arrange(c, want);
     await b.press('done');
     const sorting = Date.now() - readyAt;
     await b.waitFor('document.querySelector("[data-sort=dare]")', 4000, 'the lever');

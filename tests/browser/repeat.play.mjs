@@ -6,7 +6,7 @@
 // the screen cannot have computed the score. Waits are on states, never on a fixed sleep.
 import { expect, launch } from './cdp.mjs';
 import { at, loadRules, pressBack } from './repeat.rules.mjs';
-import { focusIsWhite, openingSays, readyInPlace, revealInPlace } from './same.mjs';
+import { focusIsWhite, heard, openingSays, readyInPlace, revealInPlace } from './same.mjs';
 
 const R = await loadRules();
 const b = await launch();
@@ -76,7 +76,10 @@ try {
     await b.waitFor(`${at('state')} === 'bank'`, 4000, 'bank or go on after round 1');
     await b.press('b');
     await pressBack(b, seq, 2, lengths[1], 1);
-    await b.press(`lamp-${(seq[1] + 1) % 9}`);
+    // the wrong lamp decides the result: it is stored, and heard, on that press, while the pause
+    // still shows the lamps (G-19 part D), not when the end comes up
+    await heard(b, 'Repeat', ['lamp', 'result'], () => b.press(`lamp-${(seq[1] + 1) % 9}`));
+    expect((await b.eval(at('state'))) === 'pause' && (await b.eval(`${at('result')} !== undefined`)), 'the result to be stored on the deciding press, during the pause');
     const f = await ended(card, { play: { cleared: 1, clearedLen: lengths[0], outcome: 'failed' }, dares: { taken: 1, offered: 1, cameOff: 0 } });
     expect(f.hands === 0, 'a missed round to pay 0');
   }

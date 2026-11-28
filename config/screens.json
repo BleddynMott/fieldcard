@@ -42,7 +42,7 @@
     },
     "halfAt": 50,
     "stake": {
-      "_about": "G-19 ruling 171 (his word, 28 Nov: 'more risk more reward ... make it actually worth it with the number of negative points'): on these steps the lever stakes what a perfect answer pays today, not your own score. 'perfect' (Sort): the stake P is what all five in order would score at your own time (Sort ranks on pairs out, then time; ruling 174), so a right bank pays P, a right double 2P, a wrong bank 0 and a wrong double -P, through the signed doubleOrBank and its multipliers, which are not changed. A step not named here stakes its own score, as signed.",
+      "_about": "G-19 ruling 171 (his word, 28 Nov: 'more risk more reward ... make it actually worth it with the number of negative points'): on these steps the lever stakes what a perfect answer pays today, not your own score. 'perfect' (Sort): the stake P is what all five in order would score at your own time (Sort ranks on pairs out, then time; ruling 174), so a right bank pays P, a right double 2P, a wrong bank 0 and a wrong double -P, through the signed doubleOrBank and its multipliers, which are not changed. A step not named here stakes its own score, as signed. Only Sort's result passes a stake (sortOutcome); naming another step here also needs its own outcome to pass one, or its pay will not change.",
       "sort": "perfect"
     }
   }

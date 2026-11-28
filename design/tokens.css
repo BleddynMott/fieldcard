@@ -273,4 +273,8 @@
   --buzz-thud: 25ms;
   --buzz-tick: 5ms;
   --buzz-result: 15ms;
+  --snd-noise-len: 200ms;    /* the noise every burst is cut from: longer than any burst */
+  --snd-band-q: 4;           /* how narrow a burst's band filter is */
+  --snd-thud-fall: 0.5;      /* a thud falls to this share of its pitch */
+  --snd-touch-window: 1000ms; /* a sound a screen makes as it opens plays only this soon after a touch */
 }

@@ -50,6 +50,8 @@ export interface ClickEnv {
   tok: (name: string) => string;
   /** Told the name of each sound played (a play test reads it off the page). */
   onplay?: (name: Sound) => void;
+  /** ms since the last touch or key press on the page; Infinity if none yet. */
+  sinceTouch?: () => number;
 }
 
 const SILENT = 0.0001; // an exponential ramp cannot reach 0
@@ -68,17 +70,25 @@ export function makeClicks(env: ClickEnv) {
   let ctx: AudioContextLike | null | undefined;
   let noise: { getChannelData(c: number): Float32Array } | null = null;
   let muted = false;
-  try {
-    muted = env.kv?.getItem(MUTE_KEY) === 'off';
-  } catch {
-    muted = false;
-  }
+  const readMuted = (from: KeyValue | null): boolean => {
+    try {
+      return from?.getItem(MUTE_KEY) === 'off';
+    } catch {
+      return false;
+    }
+  };
+  muted = readMuted(env.kv);
 
+  const seen = new Map<string, number>(); // tokens do not change while the page is open
   const num = (name: string): number => {
+    const kept = seen.get(name);
+    if (kept !== undefined) return kept;
     const v = tokenValue(env.tok(name) ?? '');
     if (!Number.isFinite(v)) throw new Error(`click: no token ${name}`);
+    seen.set(name, v);
     return v;
   };
+  let kv = env.kv;
 
   function context(): AudioContextLike | null {
     if (ctx === undefined) {
@@ -88,7 +98,8 @@ export function makeClicks(env: ClickEnv) {
         ctx = null;
       }
     }
-    if (ctx && ctx.state === 'suspended') ctx.resume?.().catch(() => undefined);
+    // asleep ('suspended') or, on an iPhone after a call or Siri, 'interrupted': wake it
+    if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume?.().catch(() => undefined);
     return ctx;
   }
 
@@ -105,7 +116,7 @@ export function makeClicks(env: ClickEnv) {
     const t = a.currentTime;
     const dur = num(`--snd-${name}-dur`);
     if (!noise) {
-      const len = Math.max(1, Math.round(a.sampleRate * 0.1));
+      const len = Math.max(1, Math.round(a.sampleRate * num('--snd-noise-len')));
       noise = a.createBuffer(1, len, a.sampleRate);
       const d = noise.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1; // noise, not the game's seed
@@ -115,7 +126,7 @@ export function makeClicks(env: ClickEnv) {
     const f = a.createBiquadFilter();
     f.type = 'bandpass';
     f.frequency.value = num(`--snd-${name}-hz`);
-    f.Q.value = 4;
+    f.Q.value = num('--snd-band-q');
     src.connect(f);
     f.connect(envelope(a, num(`--snd-${name}-gain`) * level, t, dur));
     src.start(t);
@@ -136,7 +147,7 @@ export function makeClicks(env: ClickEnv) {
   function voice(a: AudioContextLike, name: Sound) {
     const level = num('--snd-level');
     if (name === 'press' || name === 'lamp' || name === 'tick') return burst(a, name, level);
-    if (name === 'thud') return note(a, 'sine', num('--snd-thud-hz'), num('--snd-thud-gain') * level, a.currentTime, num('--snd-thud-dur'), 0.5);
+    if (name === 'thud') return note(a, 'sine', num('--snd-thud-hz'), num('--snd-thud-gain') * level, a.currentTime, num('--snd-thud-dur'), num('--snd-thud-fall'));
     const t = a.currentTime;
     const dur = num('--snd-result-dur');
     const peak = num('--snd-result-gain') * level;
@@ -163,6 +174,19 @@ export function makeClicks(env: ClickEnv) {
       env.onplay?.(name);
       return true;
     },
+    /** A sound a screen makes as it opens (a sign dropping, a curtain falling): it plays only when
+     *  a touch brought the screen on, so a reload or a link opened cold stays silent. */
+    afterTouch(name: Sound): boolean {
+      const since = env.sinceTouch?.() ?? Infinity;
+      if (!(since <= num('--snd-touch-window') * 1000)) return false;
+      return this.play(name);
+    },
+    /** Where the mute choice is kept from now on (memory on a test link, which stores nothing on
+     *  the device); the choice is read again from there. */
+    keepIn(store: KeyValue | null): void {
+      kv = store;
+      muted = readMuted(store);
+    },
     get muted(): boolean {
       return muted;
     },
@@ -170,7 +194,7 @@ export function makeClicks(env: ClickEnv) {
     setMuted(m: boolean): void {
       muted = m;
       try {
-        env.kv?.setItem(MUTE_KEY, m ? 'off' : 'on');
+        kv?.setItem(MUTE_KEY, m ? 'off' : 'on');
       } catch {
         /* kept for this visit only */
       }
@@ -180,8 +204,10 @@ export function makeClicks(env: ClickEnv) {
 
 export type Clicks = ReturnType<typeof makeClicks>;
 
+let lastTouch = -1;
 function browserClicks(): Clicks {
   const has = typeof window !== 'undefined';
+  if (has) for (const t of ['pointerdown', 'keydown']) window.addEventListener(t, () => (lastTouch = performance.now()), { capture: true, passive: true });
   let kv: KeyValue | null = null;
   try {
     kv = has ? window.localStorage : null;
@@ -197,6 +223,7 @@ function browserClicks(): Clicks {
     vibrate: has && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function' ? (p) => navigator.vibrate(p) : undefined,
     kv,
     tok: (name) => (typeof document === 'undefined' ? '' : getComputedStyle(document.documentElement).getPropertyValue(name)),
+    sinceTouch: () => (lastTouch < 0 ? Infinity : performance.now() - lastTouch),
     // the last sound's name and how many have played, on the page, so a play test can see a
     // touch was heard
     onplay: (name) => {
@@ -204,6 +231,7 @@ function browserClicks(): Clicks {
       const d = document.documentElement.dataset;
       d.sound = name;
       d.sounds = String(Number(d.sounds ?? 0) + 1);
+      d.soundLog = `${d.soundLog ?? ''} ${name}`.trim().split(' ').slice(-24).join(' ');
     },
   });
 }

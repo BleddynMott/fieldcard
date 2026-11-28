@@ -116,6 +116,6 @@
     <Button y={606} label={started ? `Carry on card ${card}` : `Play card ${card}`} onclick={onplay} id="play" />
   {/if}
   {#if day > 0}<Dots x={195} y={700} text={`DAY ${day}`} size="s" wide />{/if}
-  <!-- G-19 part D: the mute lamp, on the pelmet's left -->
+  <!-- G-19 part D: the mute lamp, on the left curtain under the pelmet -->
   <SoundLamp x={40} y={92} />
 </Stage>

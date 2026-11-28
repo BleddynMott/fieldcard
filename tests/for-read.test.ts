@@ -235,19 +235,20 @@ describe('the three scores are the signed rules', () => {
     expect(scoreSelect('up', 'down')).toEqual({ right: false, score: 0 });
     expect(selectScore(true)).toBe(100);
   });
-  it('Adjust: on five columns the slide reaches 2 either way (G-19 ruling 173); back by the shift is 100; each column out costs half', () => {
-    expect(rules().adjust.maxShift).toBe(3); // the signed range, kept where there is room
-    expect(readAdjust().maxShift).toBe(2); // half of five columns, but one
+  it('Adjust: on five columns the slide reaches 2 either way (G-19 ruling 173); back by the shift is 100; each column out still costs a third (ruling 176)', () => {
+    expect(rules().adjust.maxShift).toBe(3); // the signed range, still what a column out costs
+    expect(readAdjust().maxShift).toBe(2); // floor((5 - 1) / 2)
     expect(slideLimit()).toBe(2);
     expect(scoreAdjust(2, -2)).toEqual({ out: 0, seats: 0, score: 100 });
     expect(scoreAdjust(2, -1).out).toBe(1);
-    expect(scoreAdjust(2, -1).score).toBe(50);
-    expect(scoreAdjust(-1, -1)).toEqual({ out: -2, seats: 2, score: 0 });
-    expect(scoreAdjust(2, 2).score).toBe(0);
+    expect(scoreAdjust(2, -1).score).toBeCloseTo(66.667, 2);
+    expect(scoreAdjust(-1, -1).out).toBe(-2);
+    expect(scoreAdjust(-1, -1).score).toBeCloseTo(33.333, 2);
+    expect(scoreAdjust(2, 2).score).toBe(0); // four out
     expect(clampSlide(9)).toBe(2);
     expect(clampSlide(-9)).toBe(-2);
     expect(clampSlide(1.4)).toBe(1);
-    for (let shift = -2; shift <= 2; shift++) for (let slide = -2; slide <= 2; slide++) expect(scoreAdjust(shift, slide).score).toBe(adjustScore(shift, slide, readAdjust()));
+    for (let shift = -2; shift <= 2; shift++) for (let slide = -2; slide <= 2; slide++) expect(scoreAdjust(shift, slide).score).toBe(adjustScore(shift, slide));
   });
 });
 

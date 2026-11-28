@@ -161,3 +161,12 @@ export async function openingSays(b, who, name, n) {
   expect(rail.slice(0, n - 1).every((s) => s !== 'to'), `${who}: the games before it shown as played, got ${rail.join(' ')}`);
   expect((await b.eval('document.querySelectorAll("svg.stage .t-title:not(.call)").length')) === 0, `${who}: no title at the top on the opening`);
 }
+
+/** G-19 part D: the touch in `act` is heard. Clears the page's sound log, runs act, and expects
+ *  every name in `names` among the sounds played (lib/click.ts keeps the last 24 on <html>). */
+export async function heard(b, who, names, act) {
+  await b.eval('(document.documentElement.dataset.soundLog = "", true)');
+  await act();
+  const log = (await b.eval('document.documentElement.dataset.soundLog ?? ""')).split(' ');
+  for (const n of names) expect(log.includes(n), `${who}: the touch to sound ${n}, heard "${log.join(' ')}"`);
+}
