@@ -3,7 +3,7 @@
 // and its stored score is worked out again here in Node, from the stored `play` record and the
 // signed rules alone (read.ts, fields.ts), to prove the screen did not compute it.
 import { expect, launch } from './cdp.mjs';
-import { focusIsWhite, revealInPlace, rulesServer } from './same.mjs';
+import { focusIsWhite, openingSays, readyInPlace, revealInPlace, rulesServer } from './same.mjs';
 
 const BASE = process.env.BASE;
 const vite = await rulesServer('read');
@@ -24,9 +24,15 @@ try {
     await b.waitFor('document.querySelector("[data-screen]").dataset.screen === "read"', 4000, 'the graph read');
     expect(D.readForm(card) === form, `card ${card} to be ${form} by the rule`);
     expect((await out('read')) === form, `card ${card} to show ${form}, got ${await out('read')}`);
-    expect((await out('state')) === 'play', 'the step to start unplayed');
-    // Select and Adjust show the day's puzzle at once, so they count as started when shown; Draw
-    // shows dark seats, so it starts at the first touch (ruling 122)
+    // G-18 FL1: it opens on its sign with Ready, the form not yet shown, nothing started
+    expect((await out('state')) === 'ready' && (await out('started')) === 'false', 'the read to open on Ready, unstarted');
+    await openingSays(b, 'The graph read', 'GRAPH', 8);
+    const lines = { draw: 'Draw how far everyone got in Repeat.', select: 'Pick the real crowd from Repeat.', adjust: 'Slide Repeat\u2019s crowd into place.' };
+    await readyInPlace(b, 'The graph read', lines[form]);
+    await b.press('ready');
+    await b.waitFor('document.querySelector("output[data-read]").dataset.state === "play"', 3000, 'the form after Ready');
+    // Select and Adjust show the day's puzzle as Ready is pressed, so they count as started then;
+    // Draw shows dark seats, so it starts at the first touch (ruling 122)
     expect((await out('started')) === String(form !== 'draw'), `${form} to ${form === 'draw' ? 'wait for the first touch' : 'count as started when shown'}, got started ${await out('started')}`);
   };
   const stored = async () => {

@@ -18,11 +18,13 @@
   import Title from '../stage/Title.svelte';
   import TopStage from '../stage/TopStage.svelte';
   import Mark from './Mark.svelte';
+  import Footlights from '../understood/Footlights.svelte';
+  import type { StepId, StepResult } from '../../lib/rules/for-day';
   import { binXs } from './geometry';
   import { factLines } from './words';
   import { pileCards, scoreSelect, sideOf, type ReadSetup, type Tier } from '../../lib/rules/for-read';
 
-  let { setup, onstart, onfinish, onnext }: { card: number; setup: ReadSetup; onstart: () => void; onfinish: (points: number, play: unknown) => number; onnext: () => void } = $props();
+  let { setup, results, onstart, onfinish, onnext }: { card: number; setup: ReadSetup; results: Partial<Record<StepId, StepResult>>; onstart: () => void; onfinish: (points: number, play: unknown) => number; onnext: () => void } = $props();
 
   onMount(() => onstart());
 
@@ -88,6 +90,8 @@
   <rect x="0" y="415" width="390" height="2" fill="url(#fc-brass)" opacity=".6" />
   {#each front as x (x)}<Bulb {x} y={395} r={3.6} kind="dim" />{/each}
   <House counts={tiers[1].cards} {rows} y0={tiers[1].y0} dy={tiers[1].dy} {xs} seed={tiers[1].seed} floor={false} />
+  <!-- on the balcony front between the two houses: the top of the house holds the axis -->
+  <Footlights y={410} {results} at="read" />
 
   {#each tiers as t (t.id)}
     {#if done && t.id !== sel.real}

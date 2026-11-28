@@ -3,8 +3,17 @@
   // the same pile, how many lamps in a row everyone got in Repeat today, and the house is the
   // graph (G-04 ruling 35). Each form is its own component in components/read/; this file picks
   // the form, stores the result once, and shows a test what was stored. Scores come from
-  // lib/rules/ only.
+  // lib/rules/ only. G-18 FL1: it opens on its sign, with Ready, before the form is shown (as every
+  // other game does); footlights on its stage edge.
   import Adjust from '../components/read/Adjust.svelte';
+  import BulbBar from '../components/stage/BulbBar.svelte';
+  import Button from '../components/stage/Button.svelte';
+  import House from '../components/stage/House.svelte';
+  import Shade from '../components/stage/Shade.svelte';
+  import TopStage from '../components/stage/TopStage.svelte';
+  import Footlights from '../components/understood/Footlights.svelte';
+  import Opening from '../components/understood/Opening.svelte';
+  import { CX10 } from '../lib/stage';
   import Draw from '../components/read/Draw.svelte';
   import Select from '../components/read/Select.svelte';
   import NextButton from '../components/stage/NextButton.svelte';
@@ -15,10 +24,13 @@
   import { stepResult, type StepId, type StepResult } from '../lib/rules/for-day';
   import { readSetup } from '../lib/rules/for-read';
 
-  let { card, onstart, onresult, onnext }: { card: number; results: Partial<Record<StepId, StepResult>>; onstart: () => void; onresult: (r: StepResult) => void; onnext: () => void } = $props();
+  let { card, results, onstart, onresult, onnext }: { card: number; results: Partial<Record<StepId, StepResult>>; onstart: () => void; onresult: (r: StepResult) => void; onnext: () => void } = $props();
 
   const setup = $derived(readSetup(card));
   let started = $state(false);
+  let opened = $state(false); // Ready pressed: the form is shown
+  /** What the opening says the form asks, by the thumb. */
+  const LINES = { draw: 'Draw how far everyone got in Repeat.', select: 'Pick the real crowd from Repeat.', adjust: 'Slide Repeat\u2019s crowd into place.' } as const;
   let stored = $state<StepResult | null>(null);
 
   /** Play begins when the day's puzzle is shown (Select, Adjust) or at the first touch (Draw):
@@ -53,11 +65,21 @@
     <Score value={0} caption="OF 100 · NO CROWD TODAY" sim={false} />
     <NextButton onclick={none} />
   </Stage>
+{:else if !opened}
+  <Stage label="The graph read, game 8 of 9: {LINES[setup.form]}">
+    <TopStage />
+    <BulbBar y={204} states={CX10.map(() => 'off')} xs={CX10} />
+    <House counts={CX10.map(() => 0)} xs={CX10} seed={211} />
+    <Footlights y={250} {results} at="read" />
+    <Shade y={560} />
+    <Opening step="read" line={LINES[setup.form]} y={612} />
+    <Button y={630} label="Ready" onclick={() => (opened = true)} id="ready" />
+  </Stage>
 {:else if setup.form === 'draw'}
-  <Draw {card} {setup} onstart={start} onfinish={finish} {onnext} />
+  <Draw {card} {setup} {results} onstart={start} onfinish={finish} {onnext} />
 {:else if setup.form === 'select'}
-  <Select {card} {setup} onstart={start} onfinish={finish} {onnext} />
+  <Select {card} {setup} {results} onstart={start} onfinish={finish} {onnext} />
 {:else}
-  <Adjust {card} {setup} onstart={start} onfinish={finish} {onnext} />
+  <Adjust {card} {setup} {results} onstart={start} onfinish={finish} {onnext} />
 {/if}
-<output hidden data-read={setup?.form ?? 'none'} data-started={started} data-state={stored ? 'reveal' : 'play'} data-points={stored ? stored.hunch : ''} data-play={stored ? JSON.stringify(stored.play) : ''}></output>
+<output hidden data-read={setup?.form ?? 'none'} data-started={started} data-state={stored ? 'reveal' : setup && !opened ? 'ready' : 'play'} data-points={stored ? stored.hunch : ''} data-play={stored ? JSON.stringify(stored.play) : ''}></output>

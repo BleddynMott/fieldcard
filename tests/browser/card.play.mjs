@@ -275,7 +275,9 @@ try {
 
   async function read(card, c) {
     const out = (name) => b.eval(`document.querySelector('output[data-read]').dataset.${name}`);
-    await b.waitFor('document.querySelector("output[data-read]")?.dataset.state === "play"', 4000, 'the graph read to open');
+    await b.waitFor('document.querySelector("output[data-read]")?.dataset.state === "ready"', 4000, 'the graph read to open on its sign');
+    await b.press('ready');
+    await b.waitFor('document.querySelector("output[data-read]")?.dataset.state === "play"', 4000, 'the graph read\'s form');
     const form = await out('read');
     expect(form === D.readForm(card) && form === c.form, `the graph read on card ${card} to be ${c.form}, got ${form} (the rule says ${D.readForm(card)})`);
     if (form === 'draw') {

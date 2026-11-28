@@ -16,12 +16,14 @@
   import Title from '../stage/Title.svelte';
   import TopStage from '../stage/TopStage.svelte';
   import Mark from './Mark.svelte';
+  import Footlights from '../understood/Footlights.svelte';
+  import type { StepId, StepResult } from '../../lib/rules/for-day';
   import { areaPath, binXs, frameOf, heightY, linePath, toRule } from './geometry';
   import { factLines } from './words';
   import { drawnCards, drawnHeights, emptyLine, binOf, paintLine, pileCards, pileHeights, scoreDraw, strokeOf, type DrawScore, type Line, type ReadSetup } from '../../lib/rules/for-read';
   import type { StrokePoint } from '../../lib/rules/read';
 
-  let { card, setup, onstart, onfinish, onnext }: { card: number; setup: ReadSetup; onstart: () => void; onfinish: (points: number, play: unknown) => number; onnext: () => void } = $props();
+  let { card, setup, results, onstart, onfinish, onnext }: { card: number; setup: ReadSetup; results: Partial<Record<StepId, StepResult>>; onstart: () => void; onfinish: (points: number, play: unknown) => number; onnext: () => void } = $props();
 
   const rows = 9;
   const y0 = 300;
@@ -104,6 +106,7 @@
   {#each xs as x, k (k)}<text {x} y={234} class="t-dots dots-s mid" style="fill:var(--num-dim)">{k}</text>{/each}
   <text x="195" y="176" class="t-dots dots-xs cap mid" style="fill:var(--mute)">LAMPS IN A ROW IN REPEAT</text>
   <House counts={cards} {rows} {y0} {dy} {xs} seed={211} rise={!!res} />
+  <Footlights y={250} {results} at="read" />
 
   {#if res}
     {#if allYs}
