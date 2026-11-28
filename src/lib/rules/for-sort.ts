@@ -4,7 +4,8 @@
 import { crowdFor } from '../crowd';
 import type { SortResult } from '../events/sort';
 import type { DareChoice } from './dare';
-import type { Dares } from './for-day';
+import { paidFor, rightFor, stakeFor, stepResult, type Dares, type StepResult } from './for-day';
+import { sortScore } from './for-events';
 
 /** The field for Sort: every simulated player's result on the same five pools. */
 export const sortField = (card: number): SortResult[] => crowdFor(card).players.map((p) => p.results.sort);
@@ -52,4 +53,40 @@ export function cardsUp(share: number, seats: number): number {
 export function sortDares(choice: DareChoice, right: boolean): Dares {
   const taken = choice === 'double' ? 1 : 0;
   return { taken, offered: 1, cameOff: taken === 1 && right ? 1 : 0 };
+}
+
+/** What all five in order scores on this card at this time: P, the stake of Sort's lever (G-19
+ *  rulings 171 and 174). Sort ranks on pairs out, then time, so a perfect order's score depends
+ *  on the time only; worked out from the card and your time, it says nothing of your order. */
+export function sortStake(card: number, timeMs: number, field: SortResult[] = sortField(card)): number {
+  if (!(timeMs >= 0)) throw new Error('sortStake: a time of 0 or more');
+  const perfect: SortResult = { order: field[0]?.order.map((_, i) => i) ?? [0, 1, 2, 3, 4], pairsOut: 0, timeMs };
+  return sortScore(perfect, field);
+}
+
+export interface SortOutcome {
+  /** 0 to 100 before the lever (sortScore). */
+  base: number;
+  /** All five in order (rightFor, kind 'perfect'). */
+  right: boolean;
+  /** What the lever stakes (stakeFor): P on Sort. */
+  stake: number;
+  /** What the step pays into Hands (paidFor). */
+  paid: number;
+  result: StepResult;
+}
+
+/** Sort's result from the rules: the one place it is put together (it was in the screen). choice
+ *  null: no lever offered, the base as it is. */
+export function sortOutcome(card: number, mine: SortResult, choice: DareChoice | null): SortOutcome {
+  const field = sortField(card);
+  const base = sortScore(mine, field);
+  const right = rightFor('sort', { perfect: mine.pairsOut === 0, base });
+  const stake = stakeFor('sort', base, sortStake(card, mine.timeMs, field));
+  const paid = paidFor(base, right, choice, stake);
+  const result = stepResult('sort', paid, {
+    ...(choice ? { dares: sortDares(choice, right) } : {}),
+    play: { order: mine.order, timeMs: mine.timeMs, pairsOut: mine.pairsOut, ...(choice ? { choice } : {}) },
+  });
+  return { base, right, stake, paid, result };
 }

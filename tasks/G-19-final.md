@@ -2,8 +2,8 @@
 
 ## Restart point (update after every step)
 
-- **Done:** his words recorded and read (below). Branch `g19-final`, made from `g18-flow` (FL3 is his pick, so `g18-flow` is the base now). Part A committed.
-- **Next:** part B.
+- **Done:** his words recorded and read (below). Branch `g19-final`, made from `g18-flow` (FL3 is his pick, so `g18-flow` is the base now). Parts A and B committed.
+- **Next:** part C (Repeat 4-6-8-10), then C2.
 - **Rulings:** from 170, at the bottom.
 
 Size: project, and why: it changes two scores (Count's Hunch when the crowd agrees, Sort's lost double), three numbers in `config/games.json` (Repeat's rounds, on his word), the graph read's columns, adds sound and vibration to every screen, and draws a new game. The interview is his words below; my readings are marked as mine, for him to correct.
@@ -63,6 +63,15 @@ User can now:
   - Looked at, 390 by 720, card 45: the meet screen ("THE CROWD SAYS 11 TOO.", 12 in teal on the rail, Keep 11 / Switch to 12) and the reveal. **Fixed after looking:** the reveal said "You and the crowd said 12" after switching away from 11; it says "You switched to 12. The crowd was 1 under." and the play test checks it.
   - Checks: `ci-checks: all passed` · `design-check: pass` · `play-checks: 13 passed`.
 
+- 28 Nov. **Part B, the double is worth the risk** (rulings 171, 174, 175). `config/screens.json` `dares.stake` is `{ "sort": "perfect" }`; `config/games.json` untouched (the signed `double` multipliers and `doubleOrBank` are as they were). New rules in `for-day.ts`: `stakeFor` (P on a staked step, the base on any other), `dared` and `paidFor` take the stake (default: the base, as signed), `leverOdds` and `oddsLine` (the four numbers, from `doubleOrBank`). In `for-sort.ts`: `sortStake(card, timeMs)` (P) and `sortOutcome`, so Sort's result is put together in the rules now, not in the screen (closes the G-18 review's item 18 for Sort). The simulated field still banks.
+  - **P depends on your time** (ruling 174): Sort ranks on pairs out, then time, so all five in order scores more the faster it was. P is what all five in order would score at your own time. It says nothing about your order, and when you are right it is your score exactly, so bank pays P and double 2P as the spec says.
+  - **P by weekday** (cards 1 to 70, ten of each; in 100): at 5 s Mon 95 · Tue 95 · Wed 96 · Thu 97 · Fri 98 · Sat 99 · Sun 99; at the simulated crowd's median time for a perfect order (about 7 s) Mon 80 · Tue 82 · Wed 85 · Thu 88 · Fri 91 · Sat 93 · Sun 95; slowest (the floor: every imperfect order beaten) Mon 60 · Tue 65 · Wed 70 · Thu 76 · Fri 83 · Sat 87 · Sun 91. So a wrong double now costs between 56 and 100.
+  - **Old and new pay on the play test's cards** (the test sorts in under 3 s, so P is 100 on each): card 43 in order banked 100, was 100 · card 48 in order doubled 200, was 200 · card 44 one pair out (base 80) banked 0, was 0 · **card 46 backwards (base 0) doubled −100, was 0** · **card 47 three pairs out (base 21) doubled −100, was −21**. By hand at 6 s on card 47 (`sort.test.ts`): P 90; in order 90 or 180; one pair out (base 48) 0 or −90.
+  - The lever: the lamps say the four numbers in place of ×1 and ×2 (76 / IF RIGHT / WRONG 0 and 152 / IF RIGHT / WRONG −76 on card 47 at 7 s). A lost double's caption is "DOUBLE LOST" (ruling 175).
+  - Tests: `day.test.ts` (`dared` for Sort by hand: right bank, right double, wrong bank 0, wrong double −P; other kinds stake their base; `leverOdds`, `oddsLine`; doubling is an even bet at P); `sort.test.ts` (card 47 by hand; over 60 cards `sortOutcome` against P worked out from `sortScore`); `sort.play.mjs` reads the four numbers off the lamps and checks them against P from the stored time, and the pay written out by hand; `card.play.mjs` passes.
+  - Looked at, 390 by 720, card 47 sorted in 7 s: the lever and the reveal of a lost double. **Fixed after looking:** "NOT ALL IN ORDER · DOUBLE LOST · SIMULATED CROWD" ran off the right edge; it is "DOUBLE LOST · SIMULATED CROWD".
+  - Checks: `ci-checks: all passed` · `design-check: pass` · `play-checks: 13 passed`.
+
 ## Rulings
 
 Mine, under K03. Numbering runs on from G-18 (160 to 169).
@@ -71,3 +80,5 @@ Mine, under K03. Numbering runs on from G-18 (160 to 169).
 171. **A wrong double costs what a perfect order pays today (−P), not minus your own base.** So the double is an even bet, and the loss is big enough to matter. To overrule: "double pays 3x" (a bigger reward, same −P) or "keep the signed loss".
 172. **Repeat is 4, 6, 8, 10.** To overrule: "rounds 5 6 7 8".
 173. **The read on Repeat counts the longest round cleared (NONE, 4, 6, 8, 10) until the Stroop decision.** To overrule: "read on lamps in a row".
+174. **P is what all five in order would score at your own time.** Sort ranks on pairs out and then time, so there is no single "perfect order pays" for a card. At your own time P is your score whenever you are right (so bank pays P, double 2P), and it gives nothing away about your order. To overrule: "P is the card's" (a fixed P, say at the crowd's median perfect time; then a right bank pays P, not your score).
+175. **A lost double on Sort is captioned "DOUBLE LOST"** (it was the base and "DOUBLE LOST"). The base no longer explains the loss; the lever said "WRONG −P" and the reveal's line above says the base. To overrule: say the words.

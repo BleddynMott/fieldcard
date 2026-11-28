@@ -23,9 +23,8 @@
   import Title from '../components/stage/Title.svelte';
   import { blobPath, blobRadius, generateSort, sortResult, type SortResult } from '../lib/events/sort';
   import type { DareChoice } from '../lib/rules/dare';
-  import { doubles, paidFor, rightFor, stepResult, type StepId, type StepResult } from '../lib/rules/for-day';
-  import { sortScore } from '../lib/rules/for-events';
-  import { cardsUp, outOfPlace, perfectShare, sortDares, sortField, truePlaces } from '../lib/rules/for-sort';
+  import { doubles, type StepId, type StepResult } from '../lib/rules/for-day';
+  import { cardsUp, outOfPlace, perfectShare, sortField, sortOutcome, truePlaces } from '../lib/rules/for-sort';
   import { tokenMs } from '../lib/tokens';
 
   let { card, results, onstart, onresult, onnext }: { card: number; results: Partial<Record<StepId, StepResult>>; onstart: () => void; onresult: (r: StepResult) => void; onnext: () => void } = $props();
@@ -54,6 +53,7 @@
   let started = 0;
   let mine = $state(null as SortResult | null);
   let base = $state(0);
+  let stake = $state(0); // what the lever stakes: what all in order pays at your time (G-19 ruling 171)
   let stored = $state(null as StepResult | null);
   let choice = $state(null as DareChoice | null);
   let right = $state(false); // what the rules said: were all five in order? (ruling 164)
@@ -115,7 +115,7 @@
     drag = null;
     focused = null;
     mine = sortResult(order.slice(), performance.now() - started);
-    base = sortScore(mine, sortField(card));
+    ({ base, stake } = sortOutcome(card, mine, null));
     // one lever a day (G-18): where Sort does not offer it, Done goes straight to the reveal
     if (doubles('sort')) phase = 'dare';
     else choose(null);
@@ -124,13 +124,10 @@
   /** ch null: no lever was offered, and Sort pays its score as it is. */
   function choose(ch: DareChoice | null) {
     if (!mine || stored) return;
-    right = rightFor('sort', { perfect: mine.pairsOut === 0, base });
-    const paid = paidFor(base, right, ch);
+    const o = sortOutcome(card, mine, ch);
+    right = o.right;
     choice = ch;
-    stored = stepResult('sort', paid, {
-      ...(ch ? { dares: sortDares(ch, right) } : {}),
-      play: { order: mine.order, timeMs: mine.timeMs, pairsOut: mine.pairsOut, ...(ch ? { choice: ch } : {}) },
-    });
+    stored = o.result;
     onresult(stored);
     if (!ch) return void (phase = 'reveal');
     // the lever is seen to land before the curtain comes back
@@ -151,14 +148,14 @@
 
 {#if phase === 'dare'}
   <Stage label="Sort: double or bank">
-    <g data-sort="dare">
-      <Ask step="sort" tag="SORT" gel={GEL} onchoose={choose} />
+    <g data-sort="dare" data-stake={stake}>
+      <Ask step="sort" tag="SORT" gel={GEL} onchoose={choose} {stake} />
       <Footlights y={414} {results} at="sort" />
     </g>
   </Stage>
 {:else if phase === 'reveal' && mine && stored}
   <Stage label="Sort: how it came out">
-    <g data-sort="reveal" data-result={JSON.stringify(stored)} data-perfect={perfect} data-base={base} data-right={right}>
+    <g data-sort="reveal" data-result={JSON.stringify(stored)} data-perfect={perfect} data-base={base} data-right={right} data-stake={stake}>
       <Drape gel={GEL} hem={HEM} />
       {#each mine.order as id, at (id)}
         <g transform="translate({XS[at]} {Y0})" class="screen lamp-on">

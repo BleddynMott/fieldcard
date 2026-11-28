@@ -6,14 +6,22 @@
   // thing: one lamp or two (G-04 P1). Scores are 0 to 100 and hidden until the reveal, so the
   // lamps say x1 and x2 of your score, not points (the signed rule: bank pays your score if
   // right and 0 if wrong; a double pays twice it if right and takes it away if wrong).
+  // odds (G-19 ruling 171): on a step that stakes a known number (Sort stakes what all in order
+  // pays today), the lamps say the four numbers themselves, from the rules' leverOdds: what each
+  // side pays if right, and if wrong.
   // Fill the whole screen with this: it draws its own stage. The screen adds its Tag and Title.
   import Bulb from './Bulb.svelte';
   import Heads from './Heads.svelte';
   import Knob from './Knob.svelte';
   import Shade from './Shade.svelte';
   import type { DareChoice } from '../../lib/rules/dare';
+  import type { leverOdds } from '../../lib/rules/for-day';
 
-  let { gel, onchoose, seed = 182 }: { gel: string; onchoose: (c: DareChoice) => void; seed?: number } = $props();
+  type Odds = ReturnType<typeof leverOdds>;
+  let { gel, onchoose, seed = 182, odds = null }: { gel: string; onchoose: (c: DareChoice) => void; seed?: number; odds?: Odds | null } = $props();
+  const minus = (x: number) => (x < 0 ? `−${-x}` : `${x}`);
+  const big = (c: string) => (odds ? `${c === 'bank' ? odds.bankRight : odds.doubleRight}` : c === 'bank' ? '×1' : '×2');
+  const lost = (c: string) => (odds ? `WRONG ${minus(c === 'bank' ? odds.bankWrong : odds.doubleWrong)}` : c === 'bank' ? 'WRONG 0' : 'WRONG −×1');
 
   const py = 566;
   const pr = 92;
@@ -95,10 +103,10 @@
         <ellipse cx={x - 12.2} cy={217.6} rx="10.8" ry="6.5" opacity=".7" transform="rotate(-30 {x - 12.2} 217.6)" style="fill:var(--white)" />
       </g>
     {/each}
-    <text x={side.cx} y="338" class="t-dots dots-2xl num mid" filter="url(#fc-blur6)" opacity=".8">{side.c === 'bank' ? '×1' : '×2'}</text>
-    <text x={side.cx} y="338" class="t-dots dots-2xl num mid">{side.c === 'bank' ? '×1' : '×2'}</text>
+    <text x={side.cx} y="338" class="t-dots dots-2xl num mid" filter="url(#fc-blur6)" opacity=".8">{big(side.c)}</text>
+    <text x={side.cx} y="338" class="t-dots dots-2xl num mid" data-odds-right={side.c}>{big(side.c)}</text>
     <text x={side.cx} y="362" class="t-dots dots-s cap mid" style="fill:var(--you-dim)">IF RIGHT</text>
-    <text x={side.cx} y="392" class="t-dots dots-m mid" style:fill={side.c === 'bank' ? 'var(--mute)' : 'var(--lose)'} style="letter-spacing:var(--track-tight)">{side.c === 'bank' ? 'WRONG 0' : 'WRONG −×1'}</text>
+    <text x={side.cx} y="392" class="t-dots dots-m mid" style:fill={side.c === 'bank' ? 'var(--mute)' : 'var(--lose)'} style="letter-spacing:var(--track-tight)" data-odds-wrong={side.c}>{lost(side.c)}</text>
   {/each}
 
   <!-- the lever, set in the stage front -->

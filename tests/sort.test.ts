@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { blobPath, generateSort, pairsOut, sortResult } from '../src/lib/events/sort';
 import { sortScore } from '../src/lib/rules/for-events';
 import { dared, rightFor, stepResult } from '../src/lib/rules/for-day';
-import { cardsUp, outOfPlace, perfectShare, sortDares, sortField, truePlaces } from '../src/lib/rules/for-sort';
+import { cardsUp, outOfPlace, perfectShare, sortDares, sortField, sortOutcome, sortStake, truePlaces } from '../src/lib/rules/for-sort';
 
 const cards = Array.from({ length: 60 }, (_, i) => i + 1);
 
@@ -115,11 +115,23 @@ describe('over 60 cards', () => {
         expect(base).toBeLessThanOrEqual(100);
         const right = rightFor('sort', { perfect: r.pairsOut === 0, base });
         expect(right).toBe(r.pairsOut === 0); // all five in order (G-18 ruling 164)
-        expect(dared(base, right, 'bank')).toBe(right ? base : 0);
-        const doubled = dared(base, right, 'double');
-        expect(doubled === (right ? 2 * base : -base) || (doubled === 0 && base === 0)).toBe(true);
-        expect(stepResult('sort', doubled).hands).toBe(doubled);
-        expect(stepResult('sort', doubled).hunch).toBe(0);
+        // the stake is what all in order pays at the same time (G-19 rulings 171 and 174)
+        const P = sortScore(sortResult([0, 1, 2, 3, 4], ms), field);
+        expect(sortStake(card, ms)).toBe(P);
+        if (right) expect(base).toBe(P);
+        const bank = sortOutcome(card, r, 'bank');
+        const dbl = sortOutcome(card, r, 'double');
+        expect([bank.base, bank.right, bank.stake]).toEqual([base, right, P]);
+        expect(bank.paid).toBe(right ? P : 0);
+        expect(dbl.paid).toBe(right ? 2 * P : P === 0 ? 0 : -P);
+        expect(Object.is(dbl.paid, -0)).toBe(false);
+        expect(dbl.paid).toBe(dared(base, right, 'double', P) + 0);
+        expect(dbl.result).toEqual(stepResult('sort', dbl.paid, { dares: sortDares('double', right), play: { order: r.order, timeMs: r.timeMs, pairsOut: r.pairsOut, choice: 'double' } }));
+        expect(bank.result.dares).toEqual(sortDares('bank', right));
+        // no lever: the base as it is
+        const none = sortOutcome(card, r, null);
+        expect(none.paid).toBe(base);
+        expect(none.result).toEqual(stepResult('sort', base, { play: { order: r.order, timeMs: r.timeMs, pairsOut: r.pairsOut } }));
       }
       // a quick perfect sort beats a quick sort with a pair out, which beats everything backwards and slow
       const b = (o: number[], ms: number) => sortScore(sortResult(o, ms), field);
@@ -151,6 +163,24 @@ describe('over 60 cards', () => {
         expect(Math.abs(drawn[i] / drawn[i - 1] - blobs[i].area / blobs[i - 1].area)).toBeLessThan(0.005);
       }
     }
+  });
+});
+
+describe('the stake by hand (G-19 ruling 171)', () => {
+  it('card 47 at 6 s: P is 90; in order pays 90 or 180; one pair out (48) pays 0 or -90', () => {
+    expect(sortStake(47, 6000)).toBe(90);
+    const inOrder = sortResult([0, 1, 2, 3, 4], 6000);
+    expect(sortOutcome(47, inOrder, 'bank')).toMatchObject({ base: 90, right: true, stake: 90, paid: 90 });
+    expect(sortOutcome(47, inOrder, 'double')).toMatchObject({ base: 90, right: true, stake: 90, paid: 180 });
+    const onePair = sortResult([1, 0, 2, 3, 4], 6000);
+    expect(sortOutcome(47, onePair, 'bank')).toMatchObject({ base: 48, right: false, stake: 90, paid: 0 });
+    expect(sortOutcome(47, onePair, 'double')).toMatchObject({ base: 48, right: false, stake: 90, paid: -90 });
+    // backwards scores 0, and a wrong double still costs P
+    expect(sortOutcome(47, sortResult([4, 3, 2, 1, 0], 6000), 'double')).toMatchObject({ base: 0, stake: 90, paid: -90 });
+    // a slower perfect order is worth less: P falls with time, to the floor of all the perfect
+    expect(sortStake(47, 10000)).toBe(63);
+    expect(sortStake(47, 60000)).toBe(59);
+    expect(() => sortStake(47, -1)).toThrow();
   });
 });
 

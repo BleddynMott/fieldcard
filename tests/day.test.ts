@@ -5,7 +5,7 @@ import { nextMove, resultsOf, STEPS } from '../src/lib/run';
 import { doubleOrBank } from '../src/lib/rules/dare';
 import { fieldsFor } from '../src/lib/rules/fields';
 import { countScore, hideSeekPoints, jumpRun, jumpScore, lightAt, lightOf, repeatScore, sortScore, takeoffAt } from '../src/lib/rules/for-events';
-import { abandonedStep, BEFORE_FIND, BUCKET, dared, dayPersonality, dayRecord, dayScore, doubles, fieldDay, leverAsk, leverCaption, paidFor, placeSoFar, PLAIN_CAPTION, readForm, rightFor, selectScore, stepBetter, stepResult } from '../src/lib/rules/for-day';
+import { abandonedStep, BEFORE_FIND, BUCKET, dared, dayPersonality, leverOdds, oddsLine, stakeFor, dayRecord, dayScore, doubles, fieldDay, leverAsk, leverCaption, paidFor, placeSoFar, PLAIN_CAPTION, readForm, rightFor, selectScore, stepBetter, stepResult } from '../src/lib/rules/for-day';
 import { pairField, pairPickCard, pairPickScore } from '../src/lib/rules/for-pair';
 import { openStopPoints, openStopScore, openStopScoresWithin, peekField, peekLine, simPeekLine, simStopPoints, stopFields } from '../src/lib/rules/for-stop';
 import { AttemptStore, MemoryKV } from '../src/lib/store';
@@ -221,7 +221,8 @@ describe('the words under the number after the lever (G-17 ruling 124)', () => {
     expect(leverCaption(43, false, 'double', 'count')).toBe('43 · DOUBLE LOST');
     // Sort (ruling 164): a wrong bank says the order was not all right, not a score under 50
     expect(leverCaption(80, false, 'bank', 'sort')).toBe('80 · NOT ALL IN ORDER');
-    expect(leverCaption(80, false, 'double', 'sort')).toBe('80 · DOUBLE LOST');
+    // a lost double on Sort loses the stake, not the base, so its caption says why (G-19 ruling 175)
+    expect(leverCaption(80, false, 'double', 'sort')).toBe('DOUBLE LOST');
     expect(leverCaption(96, true, 'double', 'sort')).toBe('96 DOUBLED');
   });
 
@@ -229,6 +230,57 @@ describe('the words under the number after the lever (G-17 ruling 124)', () => {
     expect(leverAsk('sort')).toEqual({ title: 'All in order?', sub: 'Right is all five in order.' });
     expect(leverAsk('count')).toEqual({ title: 'Sure of 50?', sub: 'Right is a score of 50 or more.' });
     expect(() => leverAsk('stop')).toThrow();
+  });
+});
+
+describe('the stake: what a perfect order pays today (G-19 ruling 171)', () => {
+  it('dared for Sort by hand: right bank P, right double 2P, wrong bank 0, wrong double -P', () => {
+    // card 47 at 6 s: all in order scores 90, so P is 90 (sortStake; for-sort tests). One pair out
+    // at the same time scores 48: it was -48 doubled, it is now -90
+    const P = stakeFor('sort', 90, 90);
+    expect(P).toBe(90);
+    expect(dared(90, true, 'bank', P)).toBe(90);
+    expect(dared(90, true, 'double', P)).toBe(180);
+    const wrong = stakeFor('sort', 48, 90);
+    expect(wrong).toBe(90);
+    expect(dared(48, false, 'bank', wrong)).toBe(0);
+    expect(dared(48, false, 'double', wrong)).toBe(-90);
+    // everything backwards scores 0: a wrong double still costs P
+    expect(paidFor(0, false, 'double', stakeFor('sort', 0, 90))).toBe(-90);
+    expect(paidFor(0, false, 'bank', stakeFor('sort', 0, 90))).toBe(0);
+    // no lever: the base as it is, the stake ignored
+    expect(paidFor(48, false, null, 90)).toBe(48);
+    // through the signed rule and its multipliers, which are not changed
+    expect(dared(48, false, 'double', 90)).toBe(doubleOrBank(false, 90, 'double'));
+    expect(dared(90, true, 'double', 90)).toBe(doubleOrBank(true, 90, 'double'));
+  });
+
+  it('other kinds are unchanged: a step not named in dares.stake stakes its own base', () => {
+    for (const step of ['count', 'pair', 'hideseek'] as const) {
+      expect(stakeFor(step, 43, 90)).toBe(43);
+      expect(stakeFor(step, 43, undefined)).toBe(43);
+      expect(paidFor(43, false, 'double', stakeFor(step, 43, undefined))).toBe(-43);
+      expect(paidFor(56, true, 'double', stakeFor(step, 56, undefined))).toBe(112);
+    }
+    // the stake defaults to the base, as signed
+    expect(dared(60, false, 'double')).toBe(-60);
+    expect(paidFor(60, false, 'double')).toBe(-60);
+    // Sort must be told what a perfect order pays; an unknown kind is refused
+    expect(() => stakeFor('sort', 48, undefined)).toThrow();
+    expect(() => stakeFor('count', 48, 90, { doubleOn: [], minChances: 2, right: {}, halfAt: 50, stake: { count: 'best' } })).toThrow();
+  });
+
+  it('the lever\'s four numbers come from the signed rule', () => {
+    expect(leverOdds(90)).toEqual({ bankRight: 90, bankWrong: 0, doubleRight: 180, doubleWrong: -90 });
+    expect(oddsLine(90)).toBe('Bank 90 or 0 · Double 180 or \u221290');
+    expect(Object.is(leverOdds(0).doubleWrong, -0)).toBe(false);
+  });
+
+  it('with the stake fixed at P, doubling is an even bet: worth it exactly when more than half sure', () => {
+    const ev = (p: number, c: 'bank' | 'double') => p * dared(90, true, c, 90) + (1 - p) * dared(30, false, c, 90);
+    expect(ev(0.49, 'double')).toBeLessThan(ev(0.49, 'bank'));
+    expect(ev(0.51, 'double')).toBeGreaterThan(ev(0.51, 'bank'));
+    expect(ev(0.5, 'double')).toBeCloseTo(ev(0.5, 'bank'), 9);
   });
 });
 

@@ -10,12 +10,16 @@
   import Tag from '../stage/Tag.svelte';
   import Title from '../stage/Title.svelte';
   import type { DareChoice } from '../../lib/rules/dare';
-  import { leverAsk, type StepId } from '../../lib/rules/for-day';
+  import { leverAsk, leverOdds, oddsLine, type StepId } from '../../lib/rules/for-day';
 
-  let { step, tag, gel, onchoose }: { step: StepId; tag: string; gel: string; onchoose: (c: DareChoice) => void } = $props();
+  // stake: what the lever stakes where a step stakes a known number (G-19 ruling 171: Sort stakes
+  // what all in order pays today); the lamps then show the four numbers, from the rules
+  let { step, tag, gel, onchoose, stake = null }: { step: StepId; tag: string; gel: string; onchoose: (c: DareChoice) => void; stake?: number | null } = $props();
   const ask = $derived(leverAsk(step));
 </script>
 
-<Lever {gel} {onchoose} />
+<g data-odds={stake === null ? null : oddsLine(stake)}>
+  <Lever {gel} {onchoose} odds={stake === null ? null : leverOdds(stake)} />
+</g>
 <Tag label={tag} {gel} />
 <Title lines={[ask.title]} sub={ask.sub} />

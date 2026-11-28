@@ -92,19 +92,54 @@ export function rightFor(step: StepId, facts: { exact?: boolean; twin?: boolean;
 }
 
 /**
- * Double or bank on the 0-to-100 scale: the signed rule, whole (dare.ts doubleOrBank; ruling 11
- * as revised after review). Bank: the base if right, 0 if wrong. Double: 2 x base if right,
- * - base if wrong. What "right" means is rightFor.
+ * What the lever stakes on this step (G-19 ruling 171). A step named in config/screens.json
+ * dares.stake as 'perfect' (Sort) stakes what a perfect answer pays today, `perfect`, which the
+ * caller works out from the card (for Sort, sortStake); any other step stakes its own base.
  */
-export function dared(base: number, right: boolean, choice: DareChoice): number {
-  return doubleOrBank(right, whole(base, 'dared'), choice);
+export function stakeFor(step: StepId, base: number, perfect: number | undefined, p = screens().dares): number {
+  const kind = p.stake?.[step];
+  if (kind === undefined) return whole(base, 'stakeFor');
+  if (kind !== 'perfect') throw new Error(`stakeFor: no stake '${kind}'`);
+  if (perfect === undefined) throw new Error(`stakeFor: ${step} stakes what a perfect answer pays; pass it`);
+  return whole(perfect, 'stakeFor');
 }
 
-/** What a step pays from its 0-to-100 base: through the lever where one was thrown; with no
- *  lever offered (choice null; G-18, one lever a day) the base as it is. The one place this is
- *  decided, so no screen decides it. */
-export function paidFor(base: number, right: boolean, choice: DareChoice | null): number {
-  return (choice ? dared(base, right, choice) : whole(base, 'paidFor')) + 0; // + 0: a lost double of nothing is 0, not -0
+/**
+ * Double or bank on the 0-to-100 scale: the signed rule, whole (dare.ts doubleOrBank; ruling 11
+ * as revised after review). Bank: the stake if right, 0 if wrong. Double: 2 x stake if right,
+ * - stake if wrong. The stake is the base, except where stakeFor says otherwise (G-19 ruling 171:
+ * Sort stakes what all in order pays, which is its base whenever it is right). What "right"
+ * means is rightFor.
+ */
+export function dared(base: number, right: boolean, choice: DareChoice, stake: number = base): number {
+  whole(base, 'dared');
+  return doubleOrBank(right, whole(stake, 'dared'), choice);
+}
+
+/** What a step pays from its 0-to-100 base: through the lever where one was thrown (on stake,
+ *  the base unless stakeFor says otherwise); with no lever offered (choice null; G-18, one lever
+ *  a day) the base as it is. The one place this is decided, so no screen decides it. */
+export function paidFor(base: number, right: boolean, choice: DareChoice | null, stake: number = base): number {
+  return (choice ? dared(base, right, choice, stake) : whole(base, 'paidFor')) + 0; // + 0: a lost double of nothing is 0, not -0
+}
+
+/** The four numbers the lever shows before you choose (G-19 ruling 171), from the signed rule:
+ *  what banking pays right and wrong, and what doubling pays right and wrong, on this stake. */
+export function leverOdds(stake: number): { bankRight: number; bankWrong: number; doubleRight: number; doubleWrong: number } {
+  const s = whole(stake, 'leverOdds');
+  return {
+    bankRight: doubleOrBank(true, s, 'bank') + 0,
+    bankWrong: doubleOrBank(false, s, 'bank') + 0,
+    doubleRight: doubleOrBank(true, s, 'double') + 0,
+    doubleWrong: doubleOrBank(false, s, 'double') + 0,
+  };
+}
+
+/** The lever's odds as one line: "Bank 90 or 0 · Double 180 or −90" (a true minus sign). */
+export function oddsLine(stake: number): string {
+  const o = leverOdds(stake);
+  const n = (x: number) => (x < 0 ? `\u2212${-x}` : `${x}`);
+  return `Bank ${n(o.bankRight)} or ${n(o.bankWrong)} · Double ${n(o.doubleRight)} or ${n(o.doubleWrong)}`;
 }
 
 /** What the lever asks, from what "right" means on the step (G-17 ruling 125 kept one question for
@@ -130,7 +165,11 @@ export function leverCaption(base: number, right: boolean, choice: DareChoice, s
   if (kind !== 'perfect' && kind !== 'half') throw new Error(`leverCaption: no words for '${kind}'`);
   const short = kind === 'perfect' ? 'NOT ALL IN ORDER' : `UNDER ${p.halfAt}`;
   if (choice === 'bank') return right ? `${b} BANKED` : `${b} · ${short}`;
-  return right ? `${b} DOUBLED` : `${b} · DOUBLE LOST`;
+  if (right) return `${b} DOUBLED`;
+  // a staked step loses the stake, not its base, so the base would explain nothing; the lever
+  // said what a wrong double costs, and the reveal's own line still says the base (G-19 ruling
+  // 175; the longer "NOT ALL IN ORDER · DOUBLE LOST" ran off the screen)
+  return p.stake?.[step] ? 'DOUBLE LOST' : `${b} · DOUBLE LOST`;
 }
 
 export interface DayScore {
