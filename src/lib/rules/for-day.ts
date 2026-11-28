@@ -14,7 +14,7 @@ import { doubleOrBank, type DareChoice } from './dare';
 import { values } from './field';
 import { fieldsFor } from './fields';
 import { hideSeekPoints, jumpScore } from './for-events';
-import { inkFieldPaid } from './for-ink';
+import { inkField, inkFieldHands, inkFieldHunch } from './for-ink';
 import { pairField, pairPickScore } from './for-pair';
 import { screens, type ReadForm } from './for-screens';
 import { simStopPoints } from './for-stop';
@@ -158,6 +158,8 @@ export function leverAsk(step: StepId, p = screens().dares): { title: string; su
   const kind = p.right[step];
   if (!kind) throw new Error(`leverAsk: ${step} has no double`);
   if (kind === 'perfect') return { title: 'All in order?', sub: 'Right is all five in order.' };
+  // Pair's lever rides your own tap, locked in before you met the four (ruling 192)
+  if (kind === 'half' && step === 'pair') return { title: `Sure of ${p.halfAt}?`, sub: `On your own tap: the twin, and ${p.halfAt}+.` };
   if (kind === 'half') return { title: `Sure of ${p.halfAt}?`, sub: `Right is a score of ${p.halfAt} or more.` };
   throw new Error(`leverAsk: no words for '${kind}'`);
 }
@@ -276,7 +278,7 @@ export interface FieldDay {
   hands: number[]; // each simulated player's Hands for the day, in the field's order
   hunch: number[];
   points: number[];
-  /** each one's total over the seven games before Find yourself (ruling 165; G-20: eight games) */
+  /** each one's total over the seven games before Find yourself (ruling 165; the card is eight since G-20) */
   before: number[];
   paid: Record<StepId, number[]>;
   tallies: Tally[]; // their dares, for the personality line
@@ -329,7 +331,10 @@ export function fieldDay(card: number): FieldDay {
     read = Array.from({ length: n }, () => Math.round(adjustScore(shift, -shift + Math.round(S.adjustSd * dgauss(rng)))));
   }
 
-  const ink = inkFieldPaid(card);
+  // INK pays Hands for the play and Hunch for the guess (ruling 185): kept apart for the day's split
+  const inkHands = inkFieldHands(inkField(card).tallies);
+  const inkHunch = inkFieldHunch(card);
+  const ink = inkHands.map((h, i) => h + inkHunch[i]);
   // Find yourself, like with like (F2, ruling 165): a simulated player's truth is the share of the
   // field their games before Find beat, as yours is (G-20: the seven of the card's eight; Sort
   // and the read are off the card, still scored so their screens can say "better than"); their
@@ -344,11 +349,10 @@ export function fieldDay(card: number): FieldDay {
   const find = truthNow.map((t, i) => Math.round(findYourself(findGuesses[i], Math.round(t)).hunch));
 
   const paid: Record<StepId, number[]> = { ...part, find };
-  const sum = (bucket: 'hands' | 'hunch') => Array.from({ length: n }, (_, i) => STEPS.reduce((t, s) => t + (BUCKET[s] === bucket ? paid[s][i] : 0), 0));
-  // INK pays into both: its Hands are its play and its Hunch its guess, so the day's split is
-  // not needed for the field (only points and before are read); INK counts as Hands here
-  const hands = sum('hands');
-  const hunch = sum('hunch');
+  const sum = (bucket: 'hands' | 'hunch') => Array.from({ length: n }, (_, i) => STEPS.reduce((t, s) => t + (s === 'ink' ? 0 : BUCKET[s] === bucket ? paid[s][i] : 0), 0));
+  // INK pays into both, as yours does: its play's Hands and its guess's Hunch (review 20)
+  const hands = sum('hands').map((h, i) => h + inkHands[i]);
+  const hunch = sum('hunch').map((h, i) => h + inkHunch[i]);
   // every dare the card can offer: each double, and each bank-or-go-on in Repeat (after every
   // round but the last)
   const offered = screens().dares.doubleOn.length + (roundLengths().length - 1);
@@ -409,7 +413,7 @@ export interface DayRecord {
 
 export function dayRecord(card: number, results: Partial<Record<StepId, StepResult>>): DayRecord {
   const score = dayScore(results);
-  // F2 (ruling 165): the scorecard's number is Find yourself's truth, your place on the eight
-  // games before Find, so the two never disagree; the points still count Find
+  // F2 (ruling 165): the scorecard's number is Find yourself's truth, your place on the seven
+  // games before Find (G-20), so the two never disagree; the points still count Find
   return { card, score, better: placeSoFar(card, results), personality: dayPersonality(card, score.dares), simulated: true };
 }

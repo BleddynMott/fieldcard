@@ -43,6 +43,8 @@
     fact = null,
     factSub = null,
     aria = 'The seats: drag across them to draw the longest round everyone cleared in Repeat',
+    name = 'The graph read',
+    sim = false,
     you = null,
     scorer = null,
     result = undefined,
@@ -61,6 +63,8 @@
     fact?: string[] | null;
     factSub?: string | null;
     aria?: string;
+    name?: string;
+    sim?: boolean;
     you?: number | null;
     scorer?: ((stroke: StrokePoint[]) => DrawScore | null) | null;
     result?: Snippet;
@@ -138,11 +142,12 @@
   }
 </script>
 
-<Stage label={res ? 'The graph read: how your drawing matched' : 'The graph read: draw the crowd'}>
+<Stage label={res ? `${name}: how your drawing matched` : `${name}: draw the crowd`}>
   <Tag label={tag} {gel} />
   {#if res}
     {#if factSub}
       <Title lines={fact ?? factLines(setup.pile)} sub={factSub} subTone="you" />
+      {#if sim}<text x="24" y="162" class="t-dots dots-xs cap" style="fill:var(--crowd)" data-sim>SIMULATED CROWD</text>{/if}
     {:else}
       <Title lines={fact ?? factLines(setup.pile)} />
       {#if res.crowdPoints !== null}<text x="24" y="138" class="t-body sub crowd">Everyone’s guess matched {res.crowdPoints}.</text>{/if}

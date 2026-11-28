@@ -7,7 +7,7 @@
   // the way of a control under it. This game's lamp glows with a white ring; a game played is lit in
   // its stage light with what it paid under it (not this game's: its reveal says it); one to come is dark glass. From the rules'
   // railLamps; drawn from understood-g18.html railFoot.
-  import { ACTS, actOf, LIGHT, railLamps } from '../../lib/rules/for-scorecard';
+  import { ACT_NAME, ACTS, actOf, LIGHT, railLamps } from '../../lib/rules/for-scorecard';
   import { STEPS, type StepId, type StepResult } from '../../lib/rules/for-day';
 
   let { y, results, at, labels = false }: { y: number; results: Partial<Record<StepId, StepResult>>; at: StepId | null; labels?: boolean } = $props();
@@ -46,7 +46,7 @@
   {#if labels}
     {#each ACTS as act, k (k)}
       {@const first = lamps.findIndex((l) => l.step === act[0])}
-      <text x={(x(first) + x(first + act.length - 1)) / 2} y={y - 22} class="t-dots dots-xs cap mid" style="fill:var(--mute)" data-act-label>ACT {['I', 'II', 'III'][k]}</text>
+      <text x={(x(first) + x(first + act.length - 1)) / 2} y={y - 22} class="t-dots dots-xs cap mid" style="fill:var(--mute)" data-act-label>ACT {ACT_NAME[k]}</text>
     {/each}
   {/if}
 </g>

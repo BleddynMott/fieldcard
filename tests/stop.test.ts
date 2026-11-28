@@ -76,7 +76,7 @@ describe("each go's own number", () => {
         expect(s).toBeLessThanOrEqual(100);
         expect(s).toBe(Math.round(openStopScore(places[i], fields[i])));
       });
-      // the event's points are the rules' own average, within rounding of the three shown
+      // the event's points are the rules' own average, within rounding of each go's shown (one go since G-20)
       const mean = a.reduce((x, y) => x + y, 0) / a.length;
       expect(Math.abs(openStopPoints(places, fields) - mean)).toBeLessThanOrEqual(1);
     }
@@ -85,7 +85,7 @@ describe("each go's own number", () => {
 
 describe("the reveal's fact", () => {
   it('worked example: five of eight in the middle third', () => {
-    // left: 0.1, 0.3. middle: 0.4, 0.45, 0.5, 0.55, 0.6. right: 0.9. Pooled over two goes.
+    // left: 0.1, 0.3. middle: 0.4, 0.45, 0.5, 0.55, 0.6. right: 0.9. Pooled over two goes (the rule pools any number; the card plays one since G-20).
     expect(crowdedThird([[0.1, 0.4, 0.45, 0.5], [0.3, 0.55, 0.6, 0.9]])).toEqual({ third: 'middle', share: 63 });
   });
 

@@ -2,7 +2,7 @@
   // Count (picked screens 4 to 7). The signed game's figures cross the boards once; the lit ones
   // are the ones to count. You slide your lamp along the arc rail to your number and lock it in,
   // meet the crowd's answer (keep or switch, every day: G-19 ruling 170), throw the lever on a day Count offers it (double or
-  // bank; one lever a day, on Sort since G-18 ruling 163), and see the truth.
+  // bank; one lever a day, on Pair since G-20 ruling 178), and see the truth.
   // Every score comes from src/lib/rules/for-count.ts, which calls the rules; this file draws.
   // G-18 FL1: it opens on its sign with its rule by the thumb; a footlight a game on the stage edge.
   import ArcRail from '../components/count/ArcRail.svelte';

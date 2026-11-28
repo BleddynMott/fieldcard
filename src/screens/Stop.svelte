@@ -209,7 +209,7 @@
   const STAND_IN = 3;
   const standIn = CX.map(() => STAND_IN);
 
-  // the reveal: everyone's stops today, the three goes on one house, and yours among them
+  // the reveal: everyone's stops today, the one go (three before G-20) on the house, and yours among them
   const crowd = $derived(columns(fields.flat(), 0, 1, BAR, PILE));
   const points = $derived(result ? result.hunch : 0);
   const fact = $derived(crowdedThird(fields));

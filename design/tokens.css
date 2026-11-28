@@ -28,7 +28,7 @@
   --jump: #e04a3a;           /* red */
   --hide: #7a6af0;           /* indigo; Hide, Seek and their reveal */
   --find: #9fb0c8;           /* cool white; Find yourself */
-  --ink: #e9e2ff;            /* pale lilac; INK (G-20 F), the board's own light */
+  --ink: #b9a2ff;            /* lilac; INK (G-20 F), the board's own light (off white, review 34) */
   --ink-board: #f4efe4;      /* INK's board: the pale card the word is painted on */
   /* INK's four inks: four games' colours as paint, never a state, never your yellow (G-20 F) */
   --ink-red: var(--jump);

@@ -79,7 +79,7 @@ export function interval(results: Partial<Record<StepId, StepResult>>, act: 0 | 
   return { lamps: all.filter((l) => (ACTS[act] as StepId[]).includes(l.step)), points: dayScore(results).points, next: ACTS[act + 1].map((s) => SHORT[s]) };
 }
 
-/** What a game's sign says under its name: which act and which of its three (G-18 FL3; FL1 said
+/** What a game's sign says under its name: which act and which of its games (G-18 FL3; 3, 3 and 2 since G-20; FL1 said
  *  GAME n OF 9 · n TO GO). */
 export function signSub(step: StepId): string {
   const a = actOf(step);

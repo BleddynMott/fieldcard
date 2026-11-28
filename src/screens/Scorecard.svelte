@@ -9,7 +9,7 @@
   import Sign from '../components/stage/Sign.svelte';
   import Stage from '../components/stage/Stage.svelte';
   import type { DayRecord, StepId, StepResult } from '../lib/rules/for-day';
-  import { actOf, footlights, saidLine, shareText, signed } from '../lib/rules/for-scorecard';
+  import { ACTS, actOf, footlights, saidLine, shareText, signed } from '../lib/rules/for-scorecard';
   import { tokenMs } from '../lib/tokens';
   import { onMount } from 'svelte';
   import { clicks } from '../lib/click';
@@ -128,8 +128,8 @@
   <rect x="0" y={BY} width="390" height={720 - BY} style="fill:var(--apron)" />
   <rect x="0" y={BY} width="390" height={720 - BY} fill="url(#fc-shade)" />
   {#each lamps as lamp, i (lamp.step)}
-    <!-- in three acts of three, as on every stage's small rail (G-18 FL3: the finale) -->
-    <Footlight x={195 - ((lamps.length - 1) * 38 + 2 * 12) / 2 + i * 38 + Math.max(0, actOf(lamp.step)) * 12} by={BY - 2} gel={`var(--${LIGHT[lamp.step]})`} {lamp} level={i % 2 ? 1 : 0} k={i} />
+    <!-- in their acts (3, 3 and 2 since G-20), as on every stage's small rail (G-18 FL3: the finale) -->
+    <Footlight x={195 - ((lamps.length - 1) * 38 + (ACTS.length - 1) * 12) / 2 + i * 38 + Math.max(0, actOf(lamp.step)) * 12} by={BY - 2} gel={`var(--${LIGHT[lamp.step]})`} {lamp} level={i % 2 ? 1 : 0} k={i} />
   {/each}
 
   <Button y={648} label={said === 'copied' ? 'Copied' : 'Share'} onclick={share} id="share" />

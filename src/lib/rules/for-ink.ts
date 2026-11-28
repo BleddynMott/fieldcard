@@ -354,5 +354,27 @@ export function inkOutcome(card: number, taps: InkTap[], guess: InkGuess, p = in
   return { tally, hands, guess: score, result };
 }
 
+/** The opening's example word (review 2): RED in blue ink, unless that is the day's first word,
+ *  then BLUE in red; so no word of the day is seen before its clock starts. */
+export function inkExample(card: InkCard): InkWord {
+  const a = { word: 0, ink: 1, clash: true };
+  const first = card.words[0];
+  return first && first.word === a.word && first.ink === a.ink ? { word: 1, ink: 0, clash: true } : a;
+}
+
+/** The reveal's words for G1 and G3 (review 7, 36): everyone's answer as the title's two lines,
+ *  and the line under it in your yellow, your guess and your own number. A slow-down below 0
+ *  (your clashes quicker than your matches) is said as quicker, never "-12% slower". */
+export function inkRevealWords(form: 'slower' | 'all', truth: number | null, said: number, tally: InkTally): { title: string[]; mine: string } {
+  if (form === 'slower') {
+    const you = tally.slower === null ? 'You got no clash right.' : tally.slower < 0 ? `You were ${-tally.slower}% quicker.` : `You were ${tally.slower}% slower.`;
+    return { title: truth === null ? ['Nobody played.'] : [`Everyone was ${truth}%`, 'slower on a clash.'], mine: `You said ${said}%. ${you}` };
+  }
+  return { title: truth === null ? ['Nobody played.'] : [`${truth} in 100 got`, 'all twelve right.'], mine: `You said ${said}. You got ${tally.right} of ${tally.right + tally.wrong} right.` };
+}
+
+/** Where a number stands on the guess's dial, 0 to 100: G1's runs 0 to slowerMax %. */
+export const dialOf = (form: 'slower' | 'all', v: number, p = inkParams()): number => Math.min(100, Math.max(0, form === 'slower' ? (v * 100) / p.slowerMax : v));
+
 /** How a tap's time reads on the reveal: "0.84 s". */
 export const seconds = (ms: number): string => `${(ms / 1000).toFixed(2)} s`;

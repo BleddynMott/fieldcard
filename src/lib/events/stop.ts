@@ -1,4 +1,4 @@
-// Stop: a marker sweeps along a track with a notch; press Stop to stop it; three goes, each with its
+// Stop: a marker sweeps along a track with a notch; press Stop to stop it; config's goes (one since G-20 ruling 180; it was three), each with its
 // own notch and speed (spec, Rules 2.1). Raw result: mean distance from the notch, % of track, lower
 // is better. Also kept: the signed mean, negative early and positive late in the direction of travel.
 // Harder after his first play (26 Nov, "just really easy"): each go is faster than the last, the

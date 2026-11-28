@@ -51,7 +51,7 @@ export function dareStopCard(card: number, p = rules().dareStop): DareStopCard {
 }
 
 /** R-19 (his "Surely is just most to least", 27 Nov): open Stop's points are the average of the
- *  three goes' openStopScore, rounded, 0 to 100. places[i] is your stop on go i, fields[i] that
+ *  goes' openStopScore (one go since G-20 ruling 180; it was three), rounded, 0 to 100. places[i] is your stop on go i, fields[i] that
  *  go's field. (R-15b's 1-to-5 average is gone; openStopPrice stays for the probes.) */
 export function openStopPoints(places: number[], fields: number[][], p = rules().dareStop): number {
   if (places.length === 0 || places.length !== fields.length) throw new Error('openStopPoints: one field per go');

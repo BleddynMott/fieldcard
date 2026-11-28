@@ -20,15 +20,17 @@ const onDial = (v, cy = 452, r = 146) => {
   return [195 + r * Math.cos(a), cy - r * Math.sin(a)];
 };
 
-async function play(card, wrongAt, guess) {
+async function play(card, wrongAt, guess, runOut = -1) {
   const day = I.inkCard(card);
   const form = I.inkForm(card);
   expect(form === guess.form, `card ${card} to ask ${guess.form}, the rules say ${form}`);
   await b.goto(`${process.env.BASE}/?card=${card}&at=ink`);
   await state('ready', 'INK to open on Ready');
   await openingSays(b, 'INK', 'INK', 7); // act III, the first of two (ruling 184)
-  // no word of the day before Ready: the board shows an example, RED in blue
-  expect((await b.eval('document.querySelector("[data-word]")?.dataset.word')) === 'RED' && (await b.eval('document.querySelector("[data-paint]")?.dataset.paint')) === '1', 'the opening to show RED in blue, not the day\'s first word');
+  // no word of the day before Ready: the board shows an example, never the day's first word
+  const ex = I.inkExample(day);
+  const shownEx = await b.eval('(() => { const g = document.querySelector("g[data-paint]"); return [g.dataset.word, Number(g.dataset.paint)]; })()');
+  expect(shownEx[0] === I.INK_NAMES[ex.word] && shownEx[1] === ex.ink && !(ex.word === day.words[0].word && ex.ink === day.words[0].ink), `the opening to show the example, not the day's first word, got ${shownEx}`);
   expect((await b.eval('document.querySelectorAll("[data-btn^=ink-]").length')) === 0, 'no lamp to tap before Ready');
   await b.press('ready');
   for (let k = 0; k < day.words.length; k++) {
@@ -36,6 +38,11 @@ async function play(card, wrongAt, guess) {
     const w = day.words[k];
     const shown = await b.eval('(() => { const g = document.querySelector("g[data-paint]"); return [g.dataset.word, Number(g.dataset.paint)]; })()');
     expect(shown[0] === I.INK_NAMES[w.word] && shown[1] === w.ink, `word ${k + 1} to be ${I.INK_NAMES[w.word]} in ink ${w.ink}, got ${shown}`);
+    if (k === runOut) {
+      // left to run out (ruling 191): the next word comes on by itself after the day's wordMs
+      await b.waitFor(`document.querySelector("output[data-ink-state]").dataset.word === "${k + 1}"`, day.wordMs + 3000, `word ${k + 1} to run out`);
+      continue;
+    }
     const tap = k === wrongAt ? w.word === w.ink ? (w.ink + 1) % 4 : w.word : w.ink; // the wrong one: the word, not the ink
     if (k === 0) await heard(b, 'INK', ['lamp'], () => b.press(`ink-${tap}`)); // the lamp clicks on the tap itself
     else await b.press(`ink-${tap}`);
@@ -61,12 +68,13 @@ async function play(card, wrongAt, guess) {
   const stored = JSON.parse(await out('result'));
   const p = stored.play;
   // the play record: one tap a word, in order, each time from the word showing to the tap
-  expect(p.taps.length === 12 && p.taps.every((t) => Number.isInteger(t.ms) && t.ms >= 0 && t.ms < day.wordMs), 'twelve taps, each in time, got ' + JSON.stringify(p.taps));
-  expect(p.taps.filter((t, i) => t.ink !== day.words[i].ink).length === 1, 'one wrong answer, as played');
+  expect(p.taps.length === 12 && p.taps.every((t, i) => Number.isInteger(t.ms) && t.ms >= 0 && (i === runOut ? t.ink === null && t.ms === day.wordMs : t.ms < day.wordMs)), 'twelve taps, each in time but the one left to run out, got ' + JSON.stringify(p.taps));
+  const wrongs = runOut >= 0 ? 2 : 1;
+  expect(p.taps.filter((t, i) => t.ink !== day.words[i].ink).length === wrongs, `${wrongs} wrong, as played`);
   // Hands by hand: time per right answer, a wrong answer costing wrongMs, against the field
   const P = I.inkParams();
   const total = p.taps.reduce((t, x, i) => t + Math.min(x.ms, day.wordMs) + (x.ink === day.words[i].ink ? 0 : P.wrongMs), 0);
-  const per = total / 11;
+  const per = total / (12 - wrongs);
   let beat = 0;
   for (const o of I.inkField(card).tallies) beat += o.perRightMs === null || o.perRightMs > per ? 1 : o.perRightMs === per ? 0.5 : 0;
   const hands = Math.round((beat / 400) * 100);
@@ -89,7 +97,7 @@ async function play(card, wrongAt, guess) {
   } else if (guess.form === 'all') {
     expect(text.includes(`${g.truth} in 100 got | all twelve right.`), `the title to give ${g.truth} in 100`);
     expect((await b.eval('document.querySelector("[data-crowd]")?.dataset.crowd')) === String(g.truth), 'the crowd\'s needle at their answer');
-    expect(text.includes(`You said ${p.guess.value}. You got 11 of 12 right.`), 'your guess and your own number said');
+    expect(text.includes(`You said ${p.guess.value}. You got ${12 - wrongs} of 12 right.`), 'your guess and your own number said');
   } else {
     expect((await b.eval('document.querySelector("[data-you-column]")')) !== null, 'your own column marked YOU');
     const fact = I.inkDrawFact(g.truth);
@@ -97,6 +105,8 @@ async function play(card, wrongAt, guess) {
     expect((await b.eval('document.querySelector("[data-line=everyone]")')) !== null, "everyone's drawing on the reveal");
   }
   await resultSays(b, 'INK', { points: stored.hands + stored.hunch, better: D.stepBetter(card, 'ink', stored.hands + stored.hunch) });
+  expect(text.includes('SIMULATED CROWD') && (await b.eval('!!document.querySelector("[data-sim]")')), "everyone's answer said to be the simulated crowd's");
+  expect((await b.eval('document.querySelector("[data-ink-split]")?.textContent')) === `HANDS ${stored.hands} · HUNCH ${stored.hunch}`, 'the points said as Hands and Hunch');
   await b.press('next');
   await b.waitFor('document.querySelector("[data-screen]").dataset.screen === "find"', 4000, 'Next to reach Find yourself');
   return `card ${card} ${guess.form}: Hands ${stored.hands}, Hunch ${stored.hunch} (truth ${Array.isArray(g.truth) ? 'a pile' : g.truth})`;
@@ -107,7 +117,7 @@ try {
   const lines = [];
   lines.push(await play(43, 2, { form: 'slower', dial: 30 }));
   lines.push(await play(44, 5, { form: 'draw' }));
-  lines.push(await play(45, 0, { form: 'all', dial: 60 }));
+  lines.push(await play(45, 0, { form: 'all', dial: 60 }, 4));
   expect(b.errors.length === 0, 'no page errors, got: ' + b.errors.join('; '));
   console.log('ink: P1 and the three guesses played by finger, each stored result recomputed in Node (' + lines.join(' | ') + ')');
 } finally {

@@ -24,7 +24,7 @@
   import Opening from '../components/understood/Opening.svelte';
   import Result from '../components/understood/Result.svelte';
   import { stepBetter, type StepId, type StepResult } from '../lib/rules/for-day';
-  import { inkAxis, inkCard, inkColumn, inkDrawFact, inkForm, inkGuessScore, inkOutcome, inkParams, inkPile, type InkGuess, type InkOutcome, type InkTap } from '../lib/rules/for-ink';
+  import { dialOf, inkAxis, inkCard, inkColumn, inkDrawFact, inkExample, inkForm, inkGuessScore, inkRevealWords, inkOutcome, inkParams, inkPile, type InkGuess, type InkOutcome, type InkTap } from '../lib/rules/for-ink';
   import type { DrawScore } from '../lib/rules/for-read';
   import type { StrokePoint } from '../lib/rules/read';
 
@@ -101,7 +101,9 @@
   }
   function lock() {
     if (phase !== 'guess' || !moved) return;
-    finish(form === 'slower' ? { form: 'slower', value: pct } : { form: 'all', value: dial });
+    // a G2 day with nobody to draw (an empty field) is shown the dial and pays no Hunch (review 11)
+    if (form === 'draw') finish({ form: 'draw', stroke: [] });
+    else finish(form === 'slower' ? { form: 'slower', value: pct } : { form: 'all', value: dial });
   }
   /** G2's drawing, scored by the rules as Draw shows it: your shares, everyone's average, the
    *  overlap (INK's Hunch). null for a stroke too short to read: Done stays shut. */
@@ -125,23 +127,24 @@
   const better = $derived(out ? stepBetter(card, 'ink', points) : 0);
   // the dial's ends, by guess
   const ends = $derived(form === 'slower' ? ['SAME SPEED', `${P.slowerMax}% SLOWER`] : ['NOBODY', 'EVERYONE']);
-  const truthDial = $derived(out && typeof out.guess.truth === 'number' ? (form === 'slower' ? (out.guess.truth * 100) / P.slowerMax : out.guess.truth) : null);
-  const ownDial = $derived(out && form === 'slower' && out.tally.slower !== null ? Math.min(100, Math.max(0, (out.tally.slower * 100) / P.slowerMax)) : null);
-  const saidDial = $derived(said && said.form !== 'draw' ? (said.form === 'slower' ? (said.value * 100) / P.slowerMax : said.value) : null);
+  // the dial's marks and the reveal's words come from the rules (review 36)
+  const dialForm = $derived(form === 'slower' ? 'slower' : 'all');
+  const truthDial = $derived(out && typeof out.guess.truth === 'number' ? dialOf(dialForm, out.guess.truth) : null);
+  const ownDial = $derived(out && form === 'slower' && out.tally.slower !== null ? dialOf('slower', out.tally.slower) : null);
+  const saidDial = $derived(said && said.form !== 'draw' ? dialOf(said.form, said.value) : null);
+  const words = $derived(out && said && said.form !== 'draw' ? inkRevealWords(said.form, typeof out.guess.truth === 'number' ? out.guess.truth : null, said.value, out.tally) : null);
   const title = $derived.by(() => {
     if (!out) return [''];
+    if (words) return words.title;
     const t = out.guess.truth;
-    if (form === 'slower') return t === null ? ['Nobody played.'] : [`Everyone was ${t}%`, 'slower on a clash.'];
-    if (form === 'all') return t === null ? ['Nobody played.'] : [`${t} in 100 got`, 'all twelve right.'];
     return t === null || !Array.isArray(t) ? ['Nobody played.'] : inkDrawFact(t);
   });
   const mine = $derived.by(() => {
     if (!out) return '';
-    const g = said && said.form !== 'draw' ? said.value : null;
-    if (form === 'slower') return out.tally.slower === null ? `You said ${g}%. You got no clash right.` : `You said ${g}%. You were ${out.tally.slower}% slower.`;
-    if (form === 'all') return `You said ${g}. You got ${out.tally.right} of ${day.words.length} right.`;
+    if (words) return words.mine;
     return out.tally.clashMs === null ? 'You got no clash right.' : `Yours: ${(out.tally.clashMs / 1000).toFixed(2)} s a clash.`;
   });
+  const example = $derived(inkExample(day));
   const asks = { slower: 'How much slower was everyone on a clash?', all: 'How many got all twelve right?', draw: 'Draw everyone’s time a clashing word.' } as const;
   const askLines = { slower: ['How much slower', 'was everyone?'], all: ['How many got', 'all twelve right?'], draw: [] } as Record<string, string[]>;
   const askSubs = { slower: 'On a clashing word, than a matching one.', all: 'Of everyone who played today.', draw: '' } as Record<string, string>;
@@ -163,6 +166,8 @@
     fact={title}
     factSub={mine}
     aria="The seats: drag across them to draw everyone's time a clashing word, quick to slow"
+    name="INK"
+    sim
     you={out?.tally.clashMs != null ? inkColumn(out.tally.clashMs) : null}
     scorer={drawScore}
     onfinish={(_, play) => finish({ form: 'draw', stroke: play.stroke })}
@@ -178,9 +183,9 @@
       {#if phase === 'ready' || phase === 'play'}
         <!-- the opening shows an example, RED in blue ink, never the day's first word: no word is
              seen before its clock starts -->
-        <InkBoard word={phase === 'ready' ? 0 : word.word} ink={phase === 'ready' ? 1 : word.ink} dim={phase === 'ready'} at={phase === 'play' ? k : null} of={day.words.length} />
+        <InkBoard word={phase === 'ready' ? example.word : word.word} ink={phase === 'ready' ? example.ink : word.ink} dim={phase === 'ready'} at={phase === 'play' ? k : null} of={day.words.length} />
         <Footlights y={444} {results} at="ink" />
-        <InkLamps y={530} {lit} ontap={phase === 'play' ? tap : undefined} />
+        <InkLamps y={530} {lit} flash={taps.length} ontap={phase === 'play' ? tap : undefined} />
         <Shade y={590} />
         {#if phase === 'ready'}
           <Opening step="ink" line="Tap the ink, not the word." y={614} />
@@ -195,6 +200,8 @@
           <Title lines={askLines[form]} sub={askSubs[form]} />
         {:else}
           <Title lines={title} sub={mine} subTone="you" />
+          <!-- everyone's answer is the simulated crowd's, said by it (review 9) -->
+          <text x="24" y="162" class="t-dots dots-xs cap" style="fill:var(--crowd)" data-sim>SIMULATED CROWD</text>
         {/if}
         <Footlights y={208} {results} at="ink" />
         <Dial
@@ -225,6 +232,8 @@
 
 {#snippet result()}
   <g class="lamp-on">
+    <!-- INK pays 0 to 200: say what the points are made of (review 10) -->
+    <text x="30" y="566" class="t-dots dots-xs cap" style="fill:var(--you-dim)" data-ink-split>HANDS {out?.result.hands ?? 0} · HUNCH {out?.result.hunch ?? 0}</text>
     <Result {points} {better} />
     <NextButton onclick={onnext} />
   </g>

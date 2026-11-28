@@ -2,9 +2,9 @@
 
 ## Restart point (update after every step)
 
-- **Done:** his words recorded; spec and rulings. Part A (the lever on Pair, Pair harder), part B (Stop one go), part C (Count harder), part D (Hide and Seek's title), part E (the seats), on `g20-eight`. Part F is being built in a worktree alongside. Part G's page is being drawn alongside (not committed yet).
-- **Next:** F's checks, then the K05 review, then G (the sound page is drawn, `design/directions/sound-g20.html`, not committed yet).
-- **Rulings:** 177 to 189, at the bottom (188 is INK's Hunch, written with F). G-19's are 170 to 176.
+- **Done:** his words; spec and rulings; parts A to F built and committed on `g20-eight` (A the lever on Pair and Pair harder, B Stop one go, C Count harder, D Hide and Seek's title, E the seats, F INK and eight games). Part G's page is drawn (`design/directions/sound-g20.html`).
+- **Next:** the K05 review of A to F (running), its fixes, then commit G and stop for his pick (ruling 186).
+- **Rulings:** 177 to 191, at the bottom. G-19's are 170 to 176.
 
 Size: project, and why: it removes two games (Sort, the graph read on Repeat) and builds a new one (INK) with three guess forms, moves the one lever, changes three signed parts of `config/games.json` on his word (Stop's goes, Count's and Pair's difficulty), reshapes the acts to eight games, and redesigns the sound. The interview is his words below; my readings are marked as mine.
 
@@ -149,6 +149,36 @@ User can now:
   - Looked at, 390 by 720: INK's opening, a word in play, G1's dial and reveal (card 1), G3's dial and reveal (card 3), G2's drawing and reveal (cards 2 and 44); Home; the interval before act III; Find yourself's opening; the scorecard's eight footlights. **Fixed after looking:** the lamps drew at the top edge (a circle's `cy` written as `y`); the lamps' glass washed the red to pink (the overlay is lighter); the guess's question ran off the right (two lines now, with a sub line); the dial's end words touched the edge; G2's title was not a fact from the day's numbers (it is the busiest column, "32% took / under 0.8 s a clash."); G2's axis said 0.8 twice (columns cut at 0.75 and 0.85 s; now at 0.8, 0.9, 1.0 and 1.1 s); the opening showed the day's first word dimmed (it shows an example, RED in blue); Home said "Nine quick games".
   - **INK's score and Hunch on the play test's cards** (`ink.play.mjs`, eleven of twelve right, tapped at test speed, so the Hands are high): card 43 G1, said 30 % against everyone's 15 %: Hands 94, Hunch 95 · card 44 G2, a valley drawn: Hands 95, Hunch 68 · card 45 G3, said 60 against 61 in 100: Hands 96, Hunch 99.
   - Checks: `ci-checks: all passed` (407 unit tests) · `design-check: pass` · `play-checks: FAIL (9 passed, 3 failed)` on the full run: `find.play.mjs` and `home.play.mjs` counted the read's 50 in the filled day's Hunch, and `pair.play.mjs` went on to Sort after the interval; fixed in their own words, then `play-checks: 3 passed` (find, home, pair). **N is 12** now: Sort's and the read's play tests left, INK's came.
+- 28 Nov. **K05 review of A to F, one round, fresh context, on `afbba02`** (CI first, by the reviewer: `ci-checks: all passed`, `design-check: pass`, `play-checks: 12 passed`). Graded against this file, his words, `CLAUDE.md` and the design rules; told to report everything. **36 findings.** It recomputed the Pair, Count, Stop and INK numbers from code at each commit and found them right but for two: Count's Monday after is 60, not 61, and the field's G2 Hunch is about 90, not 92 (both corrected below in this entry; the tables above keep what was measured then). Nothing in `config/games.json` but Stop's goes, Count's two numbers and Pair's params; `doubleOrBank` and its multipliers untouched; no dependency, no sound file.
+  - **Taken:**
+    - 2: **the Log's claim was false**: card 1 starts with RED in blue, the opening's example, so on 19 of the first 365 cards the opening showed the day's first word. `inkExample` picks BLUE in red on those days; `ink.test.ts` checks no example is the first word over 365 cards; `ink.play.mjs` checks the example against the day's first word.
+    - 4, 5, 12: INK's lamps take one finger and no held key (`isPrimary`, `repeat`), answer a screen reader's click, and light again when the same ink is tapped twice in a row.
+    - 6: Draw's screen-reader label names INK on INK's G2 (`name`).
+    - 7, 36: the G1 and G3 reveal words and the dial's marks come from the rules (`inkRevealWords`, `dialOf`); a slow-down below 0 says "You were 12% quicker." (it said "-12% slower").
+    - 9: SIMULATED CROWD under everyone's answer on all three reveals (it was only at the foot).
+    - 10: INK's 0 to 200 points are said as HANDS n · HUNCH n over the number.
+    - 11: a G2 day with nobody to draw no longer throws on Lock in (pays no Hunch).
+    - 20: the field's INK is split between Hands and Hunch in `fieldDay`, as yours is.
+    - 21: the fingerprint covers the field's INK guesses too: `cc87e998` → `7454b75a`, on purpose.
+    - 22: `card.test.ts`'s 365-day check covers INK's twelve (none repeat in 365 days).
+    - 24: INK's Hands in the by-hand case is worked out in the test, not by `inkHands`.
+    - 26: `ink.play.mjs` leaves word 5 to run out on card 45 and checks it is stored as missed, its full time.
+    - 27 to 33: stale words ("three goes", "lever on Sort", "eight games before Find", "three games" an act, "37 - 0"); the act gap on the scorecard and the act names on the footlights come from `ACTS` and `ACT_NAME`.
+    - 34: `--ink` is lilac (`#b9a2ff`, was near white): looked at on the scorecard's footlights, INK stands apart from Find.
+    - 1 (in part): Pair's lever line says what it rides: "On your own tap: the twin, and 50+." (ruling 192); the choice itself is his (below).
+  - **Left, for him (the first three matter):**
+    - 1: **Pair's lever is judged on your own blind tap, not on the pick after keep or switch** (as built before G-18, and as Pair's score is: switching cannot buy the score). So a wrong tap switched to the four's answer, which is the twin on 44 of 60 cards, then doubled, loses P while the reveal lights the twin. Count's lever (when it had one) was judged after the switch. Ruling 192 keeps it and says so on the lever.
+    - 3: **Hide and Seek's reveal still has two "your"s:** "Your bush / drew the most: / 19 in 100." (where you hid) beside "0 IN 100 HID IN YOUR LIGHT" (where you looked), on card 46. Ruling 193.
+    - 16: INK's four lamps are told apart by colour only; red, green and orange are hard for a red-green colour-blind player. The Stroop task is colour by nature; a mark on each lamp would help but is his call.
+    - 8: everyone's answer on G1 and G3 is a teal needle (the crowd's colour), where G2 shows it as the cards going up; DESIGN's white `--truth` ring was not used, since the answer is the crowd's own number.
+    - 13, 14: G3's flap grows a third flap at 100, and the dial's two end words differ in colour: both as Find's dial does.
+    - 15: the word's run-out timer starts a frame before its clock; harmless (the tally holds a tap to the limit).
+    - 17, 18, 19: "no colour named twice" is about the word, not the ink (the ink repeats on a quarter of pairs); Pair stops getting harder from Wednesday (all eight near-twins are there); Pair's "right" is nearly "found it" now (said in A).
+    - 23: a player part way through a card when this build loads loses a stored Sort or read result and meets INK (one day's edge).
+    - 25: the field's INK Hunch is checked for range and by the rules' own scorer, not by hand.
+    - 35: the new crowd needle's line widths are numbers in the SVG, as the rest of the drawing's are (design-check does not scan SVG geometry).
+  - INK on the play test's cards after the fixes: card 43 G1 Hands 94, Hunch 95 · card 44 G2 Hands 95, Hunch 68 · card 45 G3, now with word 5 left to run out (2.8 s and 1.5 s on the clock): Hands 32, Hunch 99.
+  - Checks after the fixes: `ci-checks: all passed` (410 unit tests) · `design-check: pass` · `play-checks: 12 passed`. Looked at, 390 by 720: INK's G1 reveal on card 1 (SIMULATED CROWD under the title, HANDS 0 · HUNCH 48 over the number) and the scorecard's eight footlights (INK lilac). One round, as asked.
 
 ## Rulings
 
@@ -169,3 +199,5 @@ Mine, under K03. Numbering runs on from G-19 (170 to 176).
 189. **Stop alone may repeat; the card may not** (found building B). One go is one speed and ease, a few dozen days a weekday apart. The whole card is still unique over a year. To overrule: "Stop never repeats" (then a second number has to vary, a notch the open track does not show, or the speed finer than 50 ms).
 190. **INK's numbers live in `config/screens.json` `ink`**, not `config/games.json`: this task may change only Stop's goes and Count's and Pair's params there. Its crowd is made up from the Stroop page's estimate and says so. To overrule: "move INK into games.json" (a later task).
 191. **"Faster through the week" on INK is less time a word and more clashes:** a word stays up 3.0 s on a Monday down to 1.8 s on a Sunday, and a word left to run out is a wrong answer (its full time and the 1.5 s); clashes rise from 6 to 9 of the twelve. The next word still comes on as the finger lands (P1). To overrule: say the times.
+192. **Pair's lever rides your own tap, locked in before you met the four** (review 1). Pair's score is that tap's (switching cannot buy it, R-22), and the lever stakes what it pays, so right is that tap: the twin and 50 or more. The lever says so ("On your own tap: the twin, and 50+."). To overrule: "the lever rides the final pick" (then a switch to the twin can be doubled for 2P, so switching buys pay).
+193. **Hide and Seek's title keeps "Your bush" beside the plate's "your light"** (review 3) until he says otherwise: both are yours, one where you hid and one where you looked. To overrule, pick the words, for example: "You hid at the / bush: the most, / 19 in 100." or a plate "0 IN 100 HID WHERE YOU LOOKED".

@@ -100,7 +100,7 @@ export interface CountPlay {
   offer: number | null;
   final: number;
   kept: boolean;
-  /** The lever, or null on a day Count offers none (G-18: one lever a day, on Sort since ruling 163). */
+  /** The lever, or null on a day Count offers none (G-18: one lever a day, on Pair since G-20 ruling 178). */
   choice: DareChoice | null;
   truth: number;
 }

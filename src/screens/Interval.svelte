@@ -1,7 +1,7 @@
 <script lang="ts">
-  // G-18 FL3: the interval after an act of three games. The curtain is down; the act's sign hangs
-  // on it; the act's three lamps stand in their lights with what each paid; under them the points
-  // so far (never your place: Find yourself asks for that) and the next act's three games. One
+  // G-18 FL3: the interval after act I or act II (three games each; act III has two since G-20). The curtain is down; the act's sign hangs
+  // on it; the act's lamps stand in their lights with what each paid; under them the points
+  // so far (never your place: Find yourself asks for that) and the next act's games. One
   // button goes on. It is not a step: it stores nothing, and leaving here loses nothing.
   import Button from '../components/stage/Button.svelte';
   import Dots from '../components/stage/Dots.svelte';
@@ -38,7 +38,7 @@
     <!-- the whole day, small, at the curtain's hem -->
     <Footlights y={HEM - 30} {results} at={null} />
 
-    <!-- the stage front, and on its edge the act's three games as the scorecard will show them -->
+    <!-- the stage front, and on its edge the act's games as the scorecard will show them -->
     <rect x="0" y={HEM} width="390" height="40" style="fill:var(--balcony)" />
     <rect x="0" y={HEM} width="390" height="10" opacity=".5" filter="url(#fc-blur3)" style="fill:var(--black)" />
     <rect x="0" y={HEM + 40} width="390" height={720 - HEM - 40} style="fill:var(--apron)" />

@@ -105,7 +105,7 @@ const openCache = new Map<number, { places: number[][]; peeked: boolean[] }>();
  * R-21: from card 2, sim.peek.share of players peek. Of them, sim.peek.follow aim at one of the
  * sim.peek.thinnest emptiest spots of what the peek shows (peekField: yesterday, peekers and all;
  * K05 round 5, 1), chosen at random; the rest play their habit. A follower keeps that aim for all
- * three goes. Each card needs the one before, so the cards are built forward from card 1 and
+ * goes (one since G-20). Each card needs the one before, so the cards are built forward from card 1 and
  * cached, as isTrap does: no recursion.
  */
 export function openStopField(card: number, fresh = false): { places: readonly (readonly number[])[]; peeked: readonly boolean[] } {
@@ -170,7 +170,7 @@ export function simPeekLine(card: number) {
   return peekLine(records);
 }
 
-/** R-21: what the peek shows on a card: yesterday's open track, its three goes pooled, as the
+/** R-21: what the peek shows on a card: yesterday's open track, its goes pooled (one since G-20), as the
  *  simulated field has it. null on card 1 (no yesterday, so no peek is offered). */
 export function peekField(card: number): number[] | null {
   if (card < 2) return null;

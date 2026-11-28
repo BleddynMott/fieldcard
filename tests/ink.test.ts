@@ -8,8 +8,11 @@ import {
   crowdAllRight,
   crowdSlower,
   inkAxis,
+  dialOf,
   inkCard,
   inkColumn,
+  inkExample,
+  inkRevealWords,
   inkDrawFact,
   inkDrawings,
   inkField,
@@ -206,7 +209,21 @@ describe("INK's result is the rules' (ruling 185)", () => {
     const taps = right(c, 800);
     const t1 = crowdSlower(1)!;
     const o = inkOutcome(1, taps, { form: 'slower', value: t1 + 6 })!;
-    expect(o.hands).toBe(inkHands(inkTally(c, taps), inkField(1).tallies));
+    // Hands by hand (review 24): 800 ms a right answer against each simulated player's time per
+    // right answer, a slower one or none right beaten, a tie half
+    let beat = 0;
+    for (const f of inkField(1).taps) {
+      let total = 0;
+      let ok = 0;
+      f.forEach((t, i) => {
+        const right = t.ink === c.words[i].ink;
+        total += (t.ink === null ? c.wordMs : Math.min(t.ms, c.wordMs)) + (right ? 0 : 1500);
+        ok += right ? 1 : 0;
+      });
+      const per = ok === 0 ? Infinity : total / ok;
+      beat += per > 800 ? 1 : per === 800 ? 0.5 : 0;
+    }
+    expect(o.hands).toBe(Math.round((beat / 400) * 100));
     expect(o.result).toEqual({ hands: o.hands, hunch: 90, play: { taps, guess: { form: 'slower', value: t1 + 6 } } });
   });
 
@@ -228,3 +245,27 @@ describe("INK's result is the rules' (ruling 185)", () => {
   });
 });
 
+
+describe('what the screen shows, from the rules (review 2, 7, 36)', () => {
+  it("the opening's example is never the day's first word", () => {
+    // card 1 starts with RED in blue, the usual example: it shows BLUE in red instead
+    expect(INK_NAMES[inkCard(1).words[0].word] + '/' + INK_NAMES[inkCard(1).words[0].ink]).toBe('RED/BLUE');
+    expect(inkExample(inkCard(1))).toEqual({ word: 1, ink: 0, clash: true });
+    for (let n = 1; n <= 365; n++) {
+      const c = inkCard(n);
+      const e = inkExample(c);
+      expect([e.word, e.ink]).not.toEqual([c.words[0].word, c.words[0].ink]);
+    }
+  });
+  it('the reveal words by hand, a slow-down below 0 said as quicker', () => {
+    const t = (slower: number | null, right = 11) => ({ right, wrong: 12 - right, totalMs: 0, perRightMs: 1, slower, clashMs: null });
+    expect(inkRevealWords('slower', 15, 30, t(22))).toEqual({ title: ['Everyone was 15%', 'slower on a clash.'], mine: 'You said 30%. You were 22% slower.' });
+    expect(inkRevealWords('slower', 15, 30, t(-12)).mine).toBe('You said 30%. You were 12% quicker.');
+    expect(inkRevealWords('slower', 15, 30, t(null)).mine).toBe('You said 30%. You got no clash right.');
+    expect(inkRevealWords('all', 61, 60, t(null, 11))).toEqual({ title: ['61 in 100 got', 'all twelve right.'], mine: 'You said 60. You got 11 of 12 right.' });
+    expect(inkRevealWords('all', null, 60, t(null)).title).toEqual(['Nobody played.']);
+  });
+  it("the dial: G1's 0 to 60 % over 100 points, held to the dial", () => {
+    expect([dialOf('slower', 15), dialOf('slower', 60), dialOf('slower', -12), dialOf('all', 61)]).toEqual([25, 100, 0, 61]);
+  });
+});

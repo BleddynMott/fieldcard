@@ -265,7 +265,7 @@ describe("the reveal's title says the same kind of thing as the plates (G-20 rul
     return { counts, cards: cardCounts(counts), biggest: big ? { ...big, kind: kinds[big.spot] } : null, people: counts.reduce((a, b) => a + b, 0), kinds };
   };
   it('by hand: your piece drew the biggest crowd, with its number', () => {
-    expect(hideSeekTitle(r([16, 31, 16, 37 - 0]), 3)).toEqual(['Your bin', 'drew the most:', '37 in 100.']);
+    expect(hideSeekTitle(r([16, 31, 16, 37]), 3)).toEqual(['Your bin', 'drew the most:', '37 in 100.']);
   });
   it('by hand: another piece drew the most, with its number', () => {
     expect(hideSeekTitle(r([16, 31, 16, 37]), 0)).toEqual(['The bin', 'drew the most:', '37 in 100.']);

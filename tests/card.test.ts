@@ -9,6 +9,7 @@ import { generatePair, identicalPairs, pairResult } from '../src/lib/events/pair
 import { generateRepeat } from '../src/lib/events/repeat';
 import { blobRadius, generateSort, pairsOut, sortResult } from '../src/lib/events/sort';
 import { generateStop, stopResult } from '../src/lib/events/stop';
+import { inkCard } from '../src/lib/rules/for-ink';
 import { boxOf, doorOf, overlap, wholeShares } from '../src/lib/reads';
 import type { EventResults } from '../src/lib/results';
 import { mulberry32 } from '../src/lib/rng';
@@ -20,7 +21,7 @@ import { AttemptStore, MemoryKV } from '../src/lib/store';
 
 const cards = Array.from({ length: 60 }, (_, i) => i + 1);
 const canonical = (v: unknown) => JSON.stringify(v);
-const gens = { count: generateCount, repeat: generateRepeat, pair: generatePair, sort: generateSort } as const;
+const gens = { count: generateCount, repeat: generateRepeat, pair: generatePair, sort: generateSort, ink: inkCard } as const;
 
 describe('same card for a date, every event', () => {
   it('each generator gives the same card twice', () => {
@@ -39,7 +40,7 @@ describe('same card for a date, every event', () => {
 
 describe('no repeat within 365 days, every event and the whole card', () => {
   it('no two cards share an event or the whole card', () => {
-    const seen: Record<string, Map<string, number>> = { count: new Map(), repeat: new Map(), pair: new Map(), sort: new Map(), card: new Map() };
+    const seen: Record<string, Map<string, number>> = { count: new Map(), repeat: new Map(), pair: new Map(), sort: new Map(), ink: new Map(), card: new Map() };
     for (let n = 1; n <= 365; n++) {
       const parts: Record<string, unknown> = {};
       // what the player sees, not float noise (review 10): Stop's notches to the nearest 1% of the
@@ -49,6 +50,8 @@ describe('no repeat within 365 days, every event and the whole card', () => {
         repeat: generateRepeat(n).sequence,
         pair: generatePair(n).shapes,
         sort: (() => { const c = generateSort(n); return [c.start, c.blobs.map((b) => [b.lobes, Math.round(b.wobble * 100)])]; })(),
+        // INK's twelve, word and ink (G-20 F; review 22): ruling 189 leans on the whole card
+        ink: inkCard(n).words.map((w) => [w.word, w.ink]),
       } as Record<string, unknown>;
       for (const id of Object.keys(gens)) {
         const content = seen1[id];
