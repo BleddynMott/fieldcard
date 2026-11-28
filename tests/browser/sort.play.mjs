@@ -9,7 +9,7 @@
 // rightFor, dared, stepResult), to prove the screen did not compute the score. The rules are loaded
 // through Vite (already a dev dependency), so Node runs the same TypeScript the app does.
 import { expect, launch } from './cdp.mjs';
-import { focusIsWhite, leverAsks, paidSays, readyInPlace, revealAfterStep, rulesServer, watchTimers } from './same.mjs';
+import { focusIsWhite, leverAsks, openingSays, paidSays, readyInPlace, revealAfterStep, rulesServer, watchTimers } from './same.mjs';
 
 const BASE = process.env.BASE;
 const XS = [52, 123, 195, 267, 338];
@@ -53,7 +53,8 @@ try {
     // Ready first (ruling 122): no pool is drawn before it, and the clock runs from it
     await b.waitFor('document.querySelector("[data-sort=ready]")', 8000, 'Sort to open on Ready');
     expect((await b.eval('document.querySelectorAll("[data-pool], [data-shape]").length')) === 0, 'no pool before Ready');
-    await readyInPlace(b, 'Sort', 'Drag the pools into order.');
+    await readyInPlace(b, 'Sort', 'Drag the pools into order, smallest to largest.');
+    await openingSays(b, 'Sort', 'SORT', 7); // G-18 FL1
     await b.sleep(1500); // time spent looking at Ready is not time spent sorting
     await b.press('ready');
     const readyAt = Date.now();

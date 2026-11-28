@@ -8,6 +8,8 @@
   import Ask from '../components/lever/Ask.svelte';
   import Paid from '../components/lever/Paid.svelte';
   import Cards from '../components/sort/Cards.svelte';
+  import Footlights from '../components/understood/Footlights.svelte';
+  import Opening from '../components/understood/Opening.svelte';
   import Drape from '../components/sort/Drape.svelte';
   import Front from '../components/sort/Front.svelte';
   import Pool from '../components/sort/Pool.svelte';
@@ -26,7 +28,7 @@
   import { cardsUp, outOfPlace, perfectShare, sortDares, sortField, truePlaces } from '../lib/rules/for-sort';
   import { tokenMs } from '../lib/tokens';
 
-  let { card, onstart, onresult, onnext }: { card: number; results: Partial<Record<StepId, StepResult>>; onstart: () => void; onresult: (r: StepResult) => void; onnext: () => void } = $props();
+  let { card, results, onstart, onresult, onnext }: { card: number; results: Partial<Record<StepId, StepResult>>; onstart: () => void; onresult: (r: StepResult) => void; onnext: () => void } = $props();
 
   // the drawing's geometry, from the picked screen
   const GEL = 'var(--sort)';
@@ -174,6 +176,7 @@
       <Dots x={XS[0]} y={Y0 + 86} text="SMALL" size="s" paint="var(--pool-label)" />
       <Dots x={XS[4]} y={Y0 + 86} text="LARGE" size="s" paint="var(--pool-label)" />
       <Front hem={HEM} />
+      <Footlights y={HEM} {results} at="sort" />
       <Tag label="SORT" gel={GEL} />
       <Title lines={perfect === 0 ? ['Nobody got', 'it perfect.'] : [`${perfect} in 100`, 'got it perfect.']} sub={said} subTone="you" />
       <Heads rows={ROWS} rim="var(--pool-label)" seed={SEED} />
@@ -224,10 +227,16 @@
       <Dots x={XS[0]} y={Y0 + 86} text="SMALL" size="s" paint="var(--pool-label)" />
       <Dots x={XS[4]} y={Y0 + 86} text="LARGE" size="s" paint="var(--pool-label)" />
       <Front hem={HEM} />
-      <Tag label="SORT" gel={GEL} />
-      <Title lines={['Smallest', 'to largest.']} sub="Drag the pools into order." />
+      <Footlights y={HEM} {results} at="sort" />
       <Heads rows={ROWS} rim="var(--pool-label)" seed={SEED} />
       <Shade y={590} />
+      <!-- G-18 FL1: it opens on its sign with its rule by the thumb; after that, the tag -->
+      {#if phase === 'ready'}
+        <Opening step="sort" line="Drag the pools into order, smallest to largest." y={614} />
+      {:else}
+        <Tag label="SORT" gel={GEL} />
+        <text x="195" y="614" class="t-body line cream mid" data-line>Smallest to largest.</text>
+      {/if}
       {#if phase === 'ready'}
         <Button y={630} label="Ready" onclick={ready} id="ready" />
       {:else}
