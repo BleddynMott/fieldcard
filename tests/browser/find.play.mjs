@@ -5,7 +5,7 @@ import { expect, launch } from './cdp.mjs';
 import { focusIsWhite, revealInPlace, rulesServer } from './same.mjs';
 
 const vite = await rulesServer('find');
-const { fieldDay, handsTruth, stepResult, STEPS } = await vite.ssrLoadModule('/src/lib/rules/for-day.ts');
+const { fieldDay, placeSoFar, stepResult, STEPS } = await vite.ssrLoadModule('/src/lib/rules/for-day.ts');
 const { findYourself, thoughtAboveMiddle } = await vite.ssrLoadModule('/src/lib/rules/read.ts');
 const { fieldsFor } = await vite.ssrLoadModule('/src/lib/rules/fields.ts');
 const { values } = await vite.ssrLoadModule('/src/lib/rules/field.ts');
@@ -36,8 +36,8 @@ async function key(b, name, shift = false) {
 async function follows(b, v, how) {
   expect((await find(b, 'guess')) === String(v), `the needle at ${v} after ${how}, got ${await find(b, 'guess')}`);
   expect((await flap(b)) === String(v), `the flap number to show ${v} after ${how}, got "${await flap(b)}"`);
-  expect((await button(b)) === `Ahead of ${v} in 100|false`, `the button to read "Ahead of ${v} in 100" after ${how}, got ${await button(b)}`);
-  expect((await slider(b)) === `slider|${v}|Ahead of ${v} in 100`, `the slider's value to be ${v}, got ${await slider(b)}`);
+  expect((await button(b)) === `Better than ${v} in 100|false`, `the button to read "Better than ${v} in 100" after ${how}, got ${await button(b)}`);
+  expect((await slider(b)) === `slider|${v}|Better than ${v} in 100`, `the slider's value to be ${v}, got ${await slider(b)}`);
 }
 async function dragTo(b, from, to) {
   const path = [];
@@ -55,6 +55,8 @@ async function playCard(card, guess, { keys = false, motion = false } = {}) {
     const moving = await b.eval(`!matchMedia('(prefers-reduced-motion: reduce)').matches`);
     expect(moving === motion, `motion to be ${motion ? 'on' : 'off'} for card ${card}`);
 
+    // F2: it asks where you will finish today
+    expect((await b.text()).includes('Where will you') && (await b.text()).includes('finish today?'), 'Find yourself to ask "Where will you finish today?"');
     // before the needle is touched: upright at 50, and nothing to lock
     expect((await find(b, 'guess')) === '50', 'the needle to start at 50');
     expect((await button(b)) === 'Push the needle|true', 'the button to wait for the needle, got ' + (await button(b)));
@@ -100,7 +102,7 @@ async function playCard(card, guess, { keys = false, motion = false } = {}) {
       const first = await find(b, 'phase');
       expect(first === '1' || first === '2', 'the reveal to start with the ghost, got phase ' + first);
       expect(!(await b.text()).includes('SIMULATED CROWD'), 'no score before the needle has fallen');
-      if (first === '1' && guess !== handsTruth(card, filled)) expect((await find(b, 'needle')) !== String(handsTruth(card, filled)), 'the needle not yet at the truth when the ghost appears');
+      if (first === '1' && guess !== placeSoFar(card, filled)) expect((await find(b, 'needle')) !== String(placeSoFar(card, filled)), 'the needle not yet at the truth when the ghost appears');
     }
     await b.waitFor(`document.querySelector('[data-find]').dataset.phase === '4'`, 8000, 'the whole reveal');
     await b.waitFor(`document.querySelector('[data-btn=next]')`, 4000, 'Next');
@@ -108,7 +110,7 @@ async function playCard(card, guess, { keys = false, motion = false } = {}) {
 
     // the stored result, against the rules
     const stored = JSON.parse(await find(b, 'stored'));
-    const truth = handsTruth(card, filled);
+    const truth = placeSoFar(card, filled);
     expect((await find(b, 'needle')) === String(truth), `the needle to rest at the truth ${truth}, got ${await find(b, 'needle')}`);
     const score = findYourself(guess, truth);
     const want = stepResult('find', score.hunch, { play: { guess, truth, gap: score.gap } });
@@ -132,6 +134,11 @@ async function playCard(card, guess, { keys = false, motion = false } = {}) {
     await b.waitFor('document.querySelector("[data-screen]").dataset.screen === "scorecard"', 4000, 'the scorecard after Next');
     const day = await b.text();
     expect(new RegExp(`HANDS 250 · HUNCH ${150 + score.hunch}\\b`).test(day), `the day to add Find's ${score.hunch} to Hunch, got: ` + day.slice(0, 200));
+    // F2 (ruling 165): the scorecard answers the question: its number is Find's truth, and it says what you said
+    const q = (sel) => b.eval(`document.querySelector(${JSON.stringify(sel)})?.textContent ?? null`);
+    expect((await q('[data-better]')) === `Better than ${truth} in 100 today.`, `the scorecard to say Find's truth, ${truth}, got ${await q('[data-better]')}`);
+    const said = score.gap === 0 ? `YOU SAID ${guess} · SPOT ON` : `YOU SAID ${guess} · ${Math.abs(score.gap)} ${findCaption(score.gap)}`;
+    expect((await q('[data-find-said]')) === said, `the scorecard to say "${said}", got ${await q('[data-find-said]')}`);
     expect(b.errors.length === 0, 'no page errors, got: ' + b.errors.join('; '));
     return `card ${card} said ${guess} came ${truth} (${score.hunch})`;
   } finally {
@@ -143,7 +150,7 @@ try {
   const a = await playCard(43, 70);
   const c = await playCard(7, 31, { keys: true, motion: true });
   // said exactly where you came: 0 and SPOT ON
-  const d = await playCard(43, handsTruth(43, filled));
+  const d = await playCard(43, placeSoFar(43, filled));
   console.log(`find: ${a}; ${c}, by key, tap and drag with the needle falling; ${d}; stored results equal the rules'`);
 } finally {
   await vite.close();

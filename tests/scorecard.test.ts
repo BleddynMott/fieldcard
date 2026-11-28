@@ -1,7 +1,7 @@
 // G-16: what the scorecard says. Worked examples by hand, and properties over 60 cards.
 import { describe, expect, it } from 'vitest';
 import { abandonedStep, dayRecord, stepResult, STEPS, type DayRecord, type StepId, type StepResult } from '../src/lib/rules/for-day';
-import { footlights, personalityLine, shareText, SHORT, signed } from '../src/lib/rules/for-scorecard';
+import { footlights, personalityLine, saidLine, shareText, SHORT, signed } from '../src/lib/rules/for-scorecard';
 
 const cards = Array.from({ length: 60 }, (_, i) => i + 1);
 type Results = Partial<Record<StepId, StepResult>>;
@@ -74,6 +74,17 @@ describe('the share text', () => {
         for (const n of text.match(/\d+/g) ?? []) expect(known.has(Number(n))).toBe(true);
       }
     }
+  });
+});
+
+describe('what you said on Find yourself, under the number (G-18 F2)', () => {
+  it('says the guess and how far off, by hand', () => {
+    expect(saidLine(stepResult('find', -42, { play: { guess: 70, truth: 28, gap: 42 } }))).toBe('YOU SAID 70 · 42 TOO PROUD');
+    expect(saidLine(stepResult('find', -5, { play: { guess: 20, truth: 25, gap: -5 } }))).toBe('YOU SAID 20 · 5 TOO MODEST');
+    expect(saidLine(stepResult('find', 0, { play: { guess: 28, truth: 28, gap: 0 } }))).toBe('YOU SAID 28 · SPOT ON');
+    expect(saidLine(abandonedStep('find'))).toBeNull();
+    expect(saidLine(undefined)).toBeNull();
+    expect(saidLine(stepResult('find', -13))).toBeNull(); // no play kept: nothing to say
   });
 });
 

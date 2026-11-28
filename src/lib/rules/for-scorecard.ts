@@ -4,6 +4,7 @@
 // results for what the record does not hold (a left step, a dare that did not come off). Pure.
 // Rulings 110 to 118 in tasks/G-16-scorecard.md.
 import { doubles, STEPS, type DayRecord, type StepId, type StepResult } from './for-day';
+import { findCaption } from './for-find';
 import type { Personality } from './layers';
 
 /** A game's name on its footlight: six letters at most, so nine fit across a phone (ruling 110). */
@@ -18,6 +19,15 @@ export const SHORT: Record<StepId, string> = {
   read: 'GRAPH',
   find: 'FIND',
 };
+
+/** Under the scorecard's number, what you said on Find yourself and how far off (G-18 F2): Find
+ *  asked for that number, so the scorecard answers it. null where Find was left or not played. */
+export function saidLine(r: StepResult | undefined): string | null {
+  const p = r?.play as { guess?: unknown; gap?: unknown } | undefined;
+  if (!r || r.abandoned || typeof p?.guess !== 'number' || typeof p.gap !== 'number') return null;
+  const cap = findCaption(p.gap);
+  return cap === 'SPOT ON' ? `YOU SAID ${p.guess} · SPOT ON` : `YOU SAID ${p.guess} · ${Math.abs(p.gap)} ${cap}`;
+}
 
 /** A number with a real minus sign, as the look writes a loss ("−10"). */
 export const signed = (n: number): string => (n < 0 ? `−${Math.abs(n)}` : String(n));

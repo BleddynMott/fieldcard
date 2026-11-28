@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { values } from '../src/lib/rules/field';
 import { fieldsFor } from '../src/lib/rules/fields';
-import { handsTruth, stepResult, STEPS, type StepId, type StepResult } from '../src/lib/rules/for-day';
+import { placeSoFar, stepResult, STEPS, type StepId, type StepResult } from '../src/lib/rules/for-day';
 import { dialValue, findCaption, needleKey, RIM_FIT, rimCards, signed, wholeShare } from '../src/lib/rules/for-find';
 import { findYourself } from '../src/lib/rules/read';
 import { dialPoint } from '../src/lib/stage';
@@ -86,8 +86,8 @@ describe('the caption and the signed number', () => {
     for (const card of cards) {
       const results: Partial<Record<StepId, StepResult>> = {};
       for (const s of STEPS) if (s !== 'find') results[s] = stepResult(s, (card * 7 + s.length * 13) % 101);
-      const truth = handsTruth(card, results);
-      expect(handsTruth(card, results)).toBe(truth);
+      const truth = placeSoFar(card, results);
+      expect(placeSoFar(card, results)).toBe(truth);
       expect(truth).toBeGreaterThanOrEqual(0);
       expect(truth).toBeLessThanOrEqual(100);
       const guess = (card * 37) % 101;

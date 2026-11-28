@@ -1,9 +1,9 @@
 <script lang="ts">
   // Find yourself (picked screens m0 and m1): the meter. You push the needle to where you think
-  // you finished today, LAST to BEST, and lock it. Then, on the same dial: the needle falls back
+  // you will finish today, LAST to BEST, and lock it: the number the scorecard then shows (G-18 F2). Then, on the same dial: the needle falls back
   // (or climbs) to where you really came and leaves a dashed ghost where you said; everyone's
   // guesses come up as cards standing on the rim, with the HALF line through them.
-  // The truth is for-day.ts handsTruth and the score is read.ts findYourself; this screen only
+  // The truth is for-day.ts placeSoFar (ruling 165) and the score is read.ts findYourself; this screen only
   // draws them (G-06 spec 4). Rulings 100 to 106 in tasks/G-15-find.md.
   import { onDestroy } from 'svelte';
   import { backOut, cubicOut } from 'svelte/easing';
@@ -18,7 +18,7 @@
   import Stage from '../components/stage/Stage.svelte';
   import Tag from '../components/stage/Tag.svelte';
   import Title from '../components/stage/Title.svelte';
-  import { fieldDay, handsTruth, stepResult, type StepId, type StepResult } from '../lib/rules/for-day';
+  import { fieldDay, placeSoFar, stepResult, type StepId, type StepResult } from '../lib/rules/for-day';
   import { findCaption, rimCards, signed, wholeShare } from '../lib/rules/for-find';
   import { findYourself, thoughtAboveMiddle } from '../lib/rules/read';
   import { dialPoint } from '../lib/stage';
@@ -60,7 +60,7 @@
 
   function lock() {
     if (play || !moved) return;
-    const truth = handsTruth(card, results);
+    const truth = placeSoFar(card, results);
     const score = findYourself(guess, truth);
     const mine: Play = { guess, truth, gap: score.gap };
     const result = stepResult('find', score.hunch, { play: mine });
@@ -111,7 +111,7 @@
   const stored = $derived(results.find ? JSON.stringify(results.find) : undefined);
 </script>
 
-<Stage label={play ? 'Find yourself: where you came' : 'Find yourself: how well did you do?'}>
+<Stage label={play ? 'Find yourself: where you finish today' : 'Find yourself: where will you finish today?'}>
   <g bind:this={root} data-find={play ? 'reveal' : 'play'} data-phase={phase} data-guess={guess} data-needle={Math.round(play ? needle.current : guess)} data-stored={stored}>
     <rect width="390" height="720" style="fill:var(--stage-dark)" />
     <ellipse cx="195" cy="80" rx="300" ry="170" opacity=".14" filter="url(#fc-blur14)" style="fill:var(--find)" />
@@ -136,8 +136,8 @@
       said={play ? play.guess : null}
       rest={play ? play.truth : null}
       onpush={play ? undefined : push}
-      label="Where you finished today, from last to best"
-      valuetext={`Ahead of ${guess} in 100`}
+      label="Where you will finish today, from last to best"
+      valuetext={`Better than ${guess} in 100`}
     />
     <text x={CX - r} y={cy + 36} class="t-dots dots-s ends mid" style="fill:var(--mute)">LAST</text>
     <text x={CX + r} y={cy + 36} class="t-dots dots-s ends mid" style="fill:var(--cream)">BEST</text>
@@ -156,10 +156,10 @@
     <Shade top={140} />
     <Shade y={596} />
     <Tag label="FIND YOURSELF" gel="var(--find)" />
-    <Title lines={phase >= 3 ? fact : ['How well', 'did you do?']} />
+    <Title lines={phase >= 3 ? fact : ['Where will you', 'finish today?']} sub={phase >= 3 || play ? '' : 'The number on your scorecard.'} />
 
     {#if !play}
-      <Button y={634} label={moved ? `Ahead of ${guess} in 100` : 'Push the needle'} disabled={!moved} onclick={lock} id="lock" />
+      <Button y={634} label={moved ? `Better than ${guess} in 100` : 'Push the needle'} disabled={!moved} onclick={lock} id="lock" />
     {:else if phase >= 4}
       <g class="lamp-on">
         <Score value={signed(hunch)} caption={findCaption(play.gap)} />

@@ -2,6 +2,7 @@
 // (G-05 spec 6). Usage:
 //   node tests/browser/shot.mjs <mock svg id> <app url> <out.png> [steps.mjs]
 // steps.mjs, if given, default-exports async (browser) => {} to play the app to the state wanted.
+// MOCK_PAGE=<path> takes the phone from another mock-up page.
 // The mock-up page loads its typefaces from Google Fonts; with no network its type falls back.
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -13,7 +14,8 @@ if (!mockId || !appUrl || !out) {
   console.error('usage: node tests/browser/shot.mjs <mock svg id> <app url> <out.png> [steps.mjs]');
   process.exit(2);
 }
-const mockPage = pathToFileURL(resolve('design/directions/look-g04-picked.html')).href + '?bare=1';
+// MOCK_PAGE: another mock-up page (G-18: design/directions/understood-g18.html)
+const mockPage = pathToFileURL(resolve(process.env.MOCK_PAGE ?? 'design/directions/look-g04-picked.html')).href + '?bare=1';
 
 const a = await launch({ width: 1700, height: 900 });
 await a.goto(mockPage);

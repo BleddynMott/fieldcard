@@ -4,7 +4,7 @@ import { nextMove, resultsOf, STEPS } from '../src/lib/run';
 import { doubleOrBank } from '../src/lib/rules/dare';
 import { fieldsFor } from '../src/lib/rules/fields';
 import { countScore, hideSeekPoints, jumpRun, jumpScore, lightAt, lightOf, repeatScore, sortScore, takeoffAt } from '../src/lib/rules/for-events';
-import { abandonedStep, betterThan, BUCKET, dared, dayPersonality, dayRecord, dayScore, doubles, fieldDay, handsTruth, leverAsk, leverCaption, paidFor, PLAIN_CAPTION, readForm, rightFor, selectScore, stepResult } from '../src/lib/rules/for-day';
+import { abandonedStep, BEFORE_FIND, BUCKET, dared, dayPersonality, dayRecord, dayScore, doubles, fieldDay, leverAsk, leverCaption, paidFor, placeSoFar, PLAIN_CAPTION, readForm, rightFor, selectScore, stepBetter, stepResult } from '../src/lib/rules/for-day';
 import { pairField, pairPickCard, pairPickScore } from '../src/lib/rules/for-pair';
 import { openStopPoints, openStopScore, openStopScoresWithin, peekField, peekLine, simPeekLine, simStopPoints, stopFields } from '../src/lib/rules/for-stop';
 import { AttemptStore, MemoryKV } from '../src/lib/store';
@@ -288,31 +288,44 @@ describe('the day adds up (R-20)', () => {
         for (const v of F.paid[s]) expect(s === 'find' ? v <= 0 && v >= -100 : v >= 0 && v <= 100).toBe(true);
       }
       F.points.forEach((p, i) => expect(p).toBe(F.hands[i] + F.hunch[i]));
-      const b = betterThan(300, c);
+      // each one's total before Find is their eight games' paid, added up (ruling 165)
+      F.before.forEach((t, i) => expect(t).toBe(BEFORE_FIND.reduce((s, st) => s + F.paid[st][i], 0)));
+      const half = { stop: stepResult('stop', 50), count: stepResult('count', 40) };
+      const b = placeSoFar(c, half);
       expect(b >= 0 && b <= 100).toBe(true);
-      expect(betterThan(300, c)).toBe(b);
+      expect(placeSoFar(c, half)).toBe(b);
+      for (const s of ['jump', 'hideseek'] as const) {
+        const n = stepBetter(c, s, 60);
+        expect(n >= 0 && n <= 100 && Number.isInteger(n)).toBe(true);
+      }
       expect(F.findGuesses).toHaveLength(n);
       for (const g of F.findGuesses) expect(g >= 0 && g <= 100).toBe(true);
     }
   }, 60_000);
 
-  it('better than: the top beats everyone, the bottom no one', () => {
-    expect(betterThan(10_000, 5)).toBe(100);
-    expect(betterThan(-10_000, 5)).toBe(0);
-  });
-
-  it('Find yourself\'s truth is your Hands so far against the field\'s on the same steps', () => {
-    const all = { count: stepResult('count', 100), repeat: stepResult('repeat', 100), jump: stepResult('jump', 100), pair: stepResult('pair', 100), sort: stepResult('sort', 100) };
-    expect(handsTruth(9, all)).toBeGreaterThanOrEqual(99);
-    expect(handsTruth(9, { count: stepResult('count', 0) })).toBeLessThanOrEqual(5);
-    expect(handsTruth(9, {})).toBe(50);
+  it('where you finish (F2, ruling 165): your eight games before Find against the field\'s, ties half; Find itself does not count', () => {
+    const F = fieldDay(9);
+    // by hand: count the field below and level with a day of 300 over the eight games
+    const day300 = { stop: stepResult('stop', 100), count: stepResult('count', 100), repeat: stepResult('repeat', 100) };
+    const below = F.before.filter((t) => t < 300).length;
+    const level = F.before.filter((t) => t === 300).length;
+    expect(placeSoFar(9, day300)).toBe(Math.round(((below + level / 2) / F.before.length) * 100));
+    // Find's own score is left out, so the scorecard's number is Find's truth for the same day
+    expect(placeSoFar(9, { ...day300, find: stepResult('find', -60) })).toBe(placeSoFar(9, day300));
+    expect(placeSoFar(9, Object.fromEntries(BEFORE_FIND.map((s) => [s, stepResult(s, 200)])))).toBe(100);
+    expect(placeSoFar(9, {})).toBeLessThanOrEqual(5);
+    // a step's own place: the field's scores on that step below yours, ties half
+    const j = F.paid.jump;
+    expect(stepBetter(9, 'jump', 50)).toBe(Math.round(((j.filter((v) => v < 50).length + j.filter((v) => v === 50).length / 2) / j.length) * 100));
+    expect(stepBetter(9, 'jump', 1000)).toBe(100);
+    expect(() => stepBetter(9, 'jump', NaN)).toThrow();
   });
 
   it('the day\'s record is the score, its place and its word, and is the same twice', () => {
     const results = { stop: stepResult('stop', 62), count: stepResult('count', 140, { dares: { taken: 1, offered: 1, cameOff: 1 } }) };
     const rec = dayRecord(12, results);
     expect(rec.score.points).toBe(202);
-    expect(rec.better).toBe(betterThan(202, 12));
+    expect(rec.better).toBe(placeSoFar(12, results));
     expect(rec.personality).toBeNull();
     expect(dayRecord(12, results)).toEqual(rec);
   });

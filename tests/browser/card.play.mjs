@@ -3,8 +3,9 @@
 // ?at=: every step is reached through the one before it. At each reveal the result the screen
 // handed to the card is read from the page and kept; on the scorecard the big number, Hands,
 // Hunch, the nine footlights, "better than N" and the personality line are checked against
-// dayScore, betterThan and dayPersonality worked out here in Node from the nine results kept
+// dayScore, placeSoFar and dayPersonality worked out here in Node from the nine results kept
 // (the rules are TypeScript, loaded through Vite; no browser involved).
+// Find yourself's truth and the scorecard's "better than" are one number (G-18 F2, ruling 165).
 //   Card 43 (the graph read is Draw): peek; Count kept; Repeat gone on once, then banked; Pair
 //   kept; Sort in order and doubled.
 //   Card 44 (the graph read is Select): blind; Count switched; Repeat banked at once; Sort banked;
@@ -304,10 +305,10 @@ try {
     await b.press('lock');
     await b.waitFor(`document.querySelector('[data-find]').dataset.find === 'reveal' && document.querySelector('[data-find]').dataset.stored`, 5000, "Find yourself's reveal");
     const result = JSON.parse(await at('stored'));
-    // the one step that reads the steps before it: its truth is the share of the field the Hands
-    // played on this card so far beat, worked out here from the results kept on the way
-    const truth = D.handsTruth(card, kept);
-    expect(result.play.guess === c.guess && result.play.truth === truth, `Find yourself's truth to come from the Hands played on this card (${truth}), got ${JSON.stringify(result.play)}`);
+    // the one step that reads the steps before it: its truth is the share of the field whose eight
+    // games before Find this card's beat, worked out here from the results kept on the way
+    const truth = D.placeSoFar(card, kept);
+    expect(result.play.guess === c.guess && result.play.truth === truth, `Find yourself's truth to be your place on the eight games before it (${truth}), got ${JSON.stringify(result.play)}`);
     await b.waitFor(`document.querySelector('[data-find]').dataset.phase === '4'`, 10000, 'the whole reveal');
     return { result, did: `said ${c.guess}, came ${truth}` };
   }
@@ -347,12 +348,14 @@ try {
     // ---- the scorecard against the nine results kept
     await b.waitFor('document.querySelector("[data-points]")', 5000, 'the scorecard to be drawn');
     const score = D.dayScore(kept);
-    const better = D.betterThan(score.points, card);
+    const better = D.placeSoFar(card, kept);
+    expect(better === kept.find.play.truth, `card ${card}: the scorecard's number (${better}) to be Find yourself's truth (${kept.find.play.truth})`);
     const who = D.dayPersonality(card, score.dares);
     const q = (sel) => b.eval(`document.querySelector(${JSON.stringify(sel)})?.textContent ?? null`);
     expect((await q('[data-points]')) === sign(score.points), `card ${card}: the big number to be ${score.points}, got ${await q('[data-points]')}`);
     expect((await q('[data-hands]')) === `HANDS ${sign(score.hands)} · HUNCH ${sign(score.hunch)}`, `card ${card}: Hands ${score.hands} and Hunch ${score.hunch}, got ${await q('[data-hands]')}`);
     expect((await q('[data-better]')) === `Better than ${better} in 100 today.`, `card ${card}: the sentence to say ${better}, got ${await q('[data-better]')}`);
+    expect((await q('[data-find-said]')) === S.saidLine(kept.find), `card ${card}: the line under it to be "${S.saidLine(kept.find)}", got ${await q('[data-find-said]')}`);
     const lamps = S.footlights(D.dayRecord(card, kept), kept);
     const shown = await b.eval('[...document.querySelectorAll("[data-foot]")].map((g) => [g.dataset.foot, g.querySelector("[data-foot-number]").textContent, g.dataset.state])');
     expect(shown.length === 9, `card ${card}: nine footlights, got ${shown.length}`);
@@ -400,7 +403,7 @@ try {
     for (const l of r.lines) console.log('  ' + l);
     console.log('  footlights: ' + r.states.join(' '));
   }
-  console.log(`card: two whole cards from Home to the scorecard by tap and drag, nine steps in order, no notice, no page error; the scorecard equals dayScore, betterThan and dayPersonality of the nine results kept (${say(a)} | ${say(c)})`);
+  console.log(`card: two whole cards from Home to the scorecard by tap and drag, nine steps in order, no notice, no page error; the scorecard equals dayScore, placeSoFar (Find's own truth) and dayPersonality of the nine results kept (${say(a)} | ${say(c)})`);
 } finally {
   await b?.close();
   await vite.close();

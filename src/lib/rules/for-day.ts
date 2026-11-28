@@ -7,7 +7,7 @@ import { crowdFor } from '../crowd';
 import { roundLengths } from '../events/repeat';
 import { dgauss } from '../dmath';
 import { stream } from '../rng';
-import { shareBeaten, shareBelow, sharesWithin } from '../stats';
+import { shareBelow, sharesWithin } from '../stats';
 import { rankKey } from '../results';
 import { overlap } from '../reads';
 import { doubleOrBank, type DareChoice } from './dare';
@@ -210,6 +210,8 @@ export interface FieldDay {
   hands: number[]; // each simulated player's Hands for the day, in the field's order
   hunch: number[];
   points: number[];
+  /** each one's total over the eight games before Find yourself (ruling 165) */
+  before: number[];
   paid: Record<StepId, number[]>;
   tallies: Tally[]; // their dares, for the personality line
   findGuesses: number[]; // what each said on Find yourself today: what its reveal draws
@@ -266,7 +268,10 @@ export function fieldDay(card: number): FieldDay {
   // Find yourself, like with like: a simulated player's truth is the share of the field their
   // Hands beats today; their guess is that truth plus the pride (or modesty) the old crowd
   // model gave them, its guess minus its own truth.
-  const truthNow = sharesWithin(handsOf.map((h) => [-h]));
+  // F2 (ruling 165): a simulated player's truth is the share of the field their eight games
+  // before Find beat, as yours is
+  const beforeOf = Array.from({ length: n }, (_, i) => handsOf[i] + stop[i] + hideseek[i] + read[i]);
+  const truthNow = sharesWithin(beforeOf.map((h) => [-h]));
   const guesses = values(F.find.guesses);
   const truths = values(F.find.truths);
   const findGuesses = truthNow.map((t, i) => Math.min(100, Math.max(0, Math.round(t) + guesses[i] - truths[i])));
@@ -291,24 +296,28 @@ export function fieldDay(card: number): FieldDay {
     }
     return { acts, chances: offered, right };
   });
-  const out: FieldDay = { hands, hunch, points: hands.map((h, i) => h + hunch[i]), paid, tallies, findGuesses };
+  const out: FieldDay = { hands, hunch, points: hands.map((h, i) => h + hunch[i]), before: beforeOf, paid, tallies, findGuesses };
   cache.set(card, out);
   return out;
 }
 
-/** "Better than N in 100 today": the share of the field your day's points beat, ties half. */
-export function betterThan(points: number, card: number): number {
-  return Math.round(shareBelow(points, fieldDay(card).points));
+/** Your place on one step (G-18 H2): the share of the simulated field's scores on this step that
+ *  what it paid you beats, ties half, 0 to 100. paid is the step's points, Hands or Hunch. */
+export function stepBetter(card: number, step: StepId, paid: number): number {
+  if (!Number.isFinite(paid)) throw new Error('stepBetter: not a number');
+  return Math.round(shareBelow(paid, fieldDay(card).paid[step]));
 }
 
-/** Find yourself's truth: the share of the field your Hands so far beats (Q4), 0 to 100. Hands so
- *  far is the sum over the Hands steps you have played; the field's is over the same steps. */
-export function handsTruth(card: number, results: Partial<Record<StepId, StepResult>>): number {
-  const played = STEPS.filter((s) => BUCKET[s] === 'hands' && results[s]);
-  const mine = played.reduce((t, s) => t + results[s]!.hands, 0);
-  const F = fieldDay(card);
-  const theirs = F.hands.map((_, i) => played.reduce((t, s) => t + F.paid[s][i], 0));
-  return Math.round(shareBeaten([-mine], theirs.map((x) => [-x])));
+/** The steps before Find yourself: the day Find asks about and the scorecard ranks (ruling 165). */
+export const BEFORE_FIND = STEPS.filter((s) => s !== 'find');
+
+/** Where you finish today (G-18 F2, ruling 165; was Q4's Hands share): the share of the simulated
+ *  field whose total over the eight games before Find yours beats, ties half, 0 to 100. Find
+ *  yourself's truth and the scorecard's "better than" are both this number, so they agree. A step
+ *  you have not played counts 0 for you; the field has played them all. */
+export function placeSoFar(card: number, results: Partial<Record<StepId, StepResult>>): number {
+  const mine = BEFORE_FIND.reduce((t, s) => t + (results[s] ? whole(results[s]!.hands, 'placeSoFar') + whole(results[s]!.hunch, 'placeSoFar') : 0), 0);
+  return Math.round(shareBelow(mine, fieldDay(card).before));
 }
 
 /** The personality word and its line (Z4, R-12), from your dares today against the field's. The
@@ -330,5 +339,7 @@ export interface DayRecord {
 
 export function dayRecord(card: number, results: Partial<Record<StepId, StepResult>>): DayRecord {
   const score = dayScore(results);
-  return { card, score, better: betterThan(score.points, card), personality: dayPersonality(card, score.dares), simulated: true };
+  // F2 (ruling 165): the scorecard's number is Find yourself's truth, your place on the eight
+  // games before Find, so the two never disagree; the points still count Find
+  return { card, score, better: placeSoFar(card, results), personality: dayPersonality(card, score.dares), simulated: true };
 }
