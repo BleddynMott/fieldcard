@@ -3,6 +3,8 @@
   // slow at the back and fast at the edge. One tap takes off; past the edge is a no-jump. The
   // crowd's cards stand beside the runway where they took off; those who went over lie in the pit.
   // The reveal plants your card where you jumped, on the same picture. One go (G-10 ruling 50).
+  // G-18 J2: while you play the runway is empty, the edge is marked and the rule is by your thumb;
+  // the crowd's cards come with the result, marked, in H2's form; nine footlights on the edge.
   import { onDestroy } from 'svelte';
   import Apron from '../components/stage/Apron.svelte';
   import Boards from '../components/stage/Boards.svelte';
@@ -10,9 +12,11 @@
   import Call from '../components/stage/Call.svelte';
   import Card from '../components/stage/Card.svelte';
   import Curtains from '../components/stage/Curtains.svelte';
+  import Footlights from '../components/understood/Footlights.svelte';
+  import Plate from '../components/understood/Plate.svelte';
+  import Result from '../components/understood/Result.svelte';
   import Heads from '../components/stage/Heads.svelte';
   import NextButton from '../components/stage/NextButton.svelte';
-  import Score from '../components/stage/Score.svelte';
   import Shade from '../components/stage/Shade.svelte';
   import Stage from '../components/stage/Stage.svelte';
   import Tag from '../components/stage/Tag.svelte';
@@ -21,11 +25,11 @@
   import { tokenMs } from '../lib/tokens';
   import { values } from '../lib/rules/field';
   import { fieldsFor } from '../lib/rules/fields';
-  import { stepResult, type StepId, type StepResult } from '../lib/rules/for-day';
+  import { stepBetter, stepResult, type StepId, type StepResult } from '../lib/rules/for-day';
   import { jumpRun, jumpScore, lightAt, lightOf, takeoffAt } from '../lib/rules/for-events';
   import { JUMP_ARM_MS, jumpCrowd, jumpFact, type JumpFact } from '../lib/rules/for-jump';
 
-  let { card, onstart, onresult, onnext }: { card: number; results: Partial<Record<StepId, StepResult>>; onstart: () => void; onresult: (r: StepResult) => void; onnext: () => void } = $props();
+  let { card, results, onstart, onresult, onnext }: { card: number; results: Partial<Record<StepId, StepResult>>; onstart: () => void; onresult: (r: StepResult) => void; onnext: () => void } = $props();
 
   const gel = 'var(--jump)';
   const HZ = 168;
@@ -156,10 +160,21 @@
     clearTimeout(timer);
   });
 
-  const title = $derived(!fact ? 'Jump late.' : { over: 'Over the edge.', late: 'Later than most.', ahead: 'Ahead of most.', early: 'Most went later.' }[fact.band]);
-  const sub = $derived(
-    !fact ? 'Past the edge scores nothing.' : fact.noJump ? 'A no-jump scores nothing.' : `You took off later than ${fact.later} in 100.${fact.over > 0 ? ` ${fact.over} went over.` : ''}`,
-  );
+  const title = $derived(!fact ? '' : { over: 'Over the edge.', late: 'Later than most.', ahead: 'Ahead of most.', early: 'Most went later.' }[fact.band]);
+  // J2: the reveal's place in the crowd is the dial's alone, so no second "N in 100" beside it;
+  // a no-jump still says why it paid nothing
+  const sub = $derived(fact?.noJump ? 'A no-jump scores nothing.' : '');
+  const better = $derived(stored ? stepBetter(card, 'jump', stored.hands) : 0);
+  // J2: a plate on one of the crowd's cards (the fullest rank on the left of the runway), and one
+  // on your planted card
+  const crowdMark = $derived.by(() => {
+    const left = standing.filter((c) => c.x < VP);
+    if (left.length === 0) return null;
+    const c = left.reduce((a, b) => (Math.abs(b.y - 330) < Math.abs(a.y - 330) ? b : a));
+    const y = Math.max(178, c.y - c.h - 70);
+    return { x: Math.max(70, c.x - 4), y, lead: [Math.max(70, c.x - 4), y + 7, c.x, c.y - c.h - 2] as [number, number, number, number] };
+  });
+  const youMark = $derived({ x: VP + 92, y: Math.max(178, planted.y - 40 * planted.s - 12), lead: [VP + 70, Math.max(178, planted.y - 40 * planted.s - 12) + 7, VP + 12 * planted.s, planted.y - 20 * planted.s] as [number, number, number, number] });
 </script>
 
 <Stage label="Long jump">
@@ -173,8 +188,8 @@
       <Bulb x={VP - s.w} y={s.y} r={s.r} kind={phase !== 'ready' && s.light >= light ? 'on' : 'off'} />
       <Bulb x={VP + s.w} y={s.y} r={s.r} kind={phase !== 'ready' && s.light >= light ? 'on' : 'off'} />
     {/each}
-    <!-- nothing of the day shows before the light runs (G-17 ruling 130) -->
-    {#if phase !== 'ready'}
+    <!-- nothing of the day shows before the reveal (G-17 ruling 130; J2: the runway is empty while you play) -->
+    {#if phase === 'reveal'}
       {#each standing as c, i (i)}
         <!-- a dark edge round each card, so one rank reads apart from the rank behind it -->
         <rect x={c.x - c.w / 2 - 1.2} y={c.y - c.h - 1.2} width={c.w + 2.4} height={c.h + 2.4} rx="2.4" style="fill:var(--dark)" data-crowd-card />
@@ -206,7 +221,7 @@
     <Apron y={FRONT} lip={false} />
     <rect x="0" y={FRONT - 3} width="390" height="10" opacity=".9" filter="url(#fc-blur6)" style:fill={gel} />
     <rect x="0" y={FRONT} width="390" height="3" style="fill:var(--edge-hot)" />
-    {#if phase !== 'ready'}
+    {#if phase === 'reveal'}
       {#each fallen as c, i (i)}
         <g transform="rotate({c.turn} {c.x} {c.y})" opacity=".8" data-crowd-card><Card x={c.x} y={c.y} w={11} h={14} /></g>
       {/each}
@@ -222,17 +237,32 @@
     <Heads rows={[[612, 1.7, 13], [652, 2.2, 10], [700, 2.8, 8]]} rim={gel} seed={151} />
 
     <Tag label="LONG JUMP" {gel} />
-    <Title lines={[title]} {sub} />
+    {#if phase === 'reveal'}
+      <Title lines={[title]} {sub} />
+      {#if crowdMark}<g data-mark="crowd"><Plate x={crowdMark.x} y={crowdMark.y} text="EVERYONE ELSE" paint="var(--crowd)" lead={crowdMark.lead} /></g>{/if}
+      {#if fact && !fact.noJump}<g data-mark="you"><Plate x={youMark.x} y={youMark.y} text="YOU" lead={youMark.lead} /></g>{/if}
+    {/if}
+    <Footlights y={FRONT} {results} at="jump" />
+    {#if phase !== 'reveal'}<Plate x={195} y={528} text="THE EDGE" paint="var(--edge-hot)" />{/if}
     <Shade y={560} />
     {#if phase === 'reveal' && stored}
-      <Score value={stored.hands} caption="OF 100" />
+      <Result points={stored.hands} {better} />
       {#if canNext}<NextButton onclick={onnext} />{/if}
     {:else}
-      <!-- the call is inside the tap target, as on Stop, so a keyboard's focus turns it white -->
+      <!-- the call is inside the tap target, as on Stop, so a keyboard's focus turns it white; the
+           rule sits under it, by the thumb (J2) -->
       <g class="hit" role="button" tabindex="0" aria-label={phase === 'ready' ? 'Start the light' : 'Jump'} data-btn="go" onpointerdown={down} onclick={click} onkeydown={key}>
         <rect width="390" height="720" fill="none" pointer-events="all" />
-        <Call text={phase === 'ready' ? 'Tap to start' : 'Tap to jump'} y={654} />
+        <Call text={phase === 'ready' ? 'Tap to start' : 'Tap to jump'} y={640} />
+        <text x="195" y="674" class="t-body sub cream mid" data-line>The later, the better.</text>
+        <text x="195" y="696" class="t-body sub mid warn" data-line>Past the edge pays 0.</text>
       </g>
     {/if}
   </g>
 </Stage>
+
+<style>
+  .warn {
+    fill: var(--lose);
+  }
+</style>

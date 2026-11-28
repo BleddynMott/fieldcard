@@ -1,9 +1,11 @@
 // G-10: Long jump, played from its first state to Next on two cards: a jump taken while the light
 // is on the runway, and a go where the player never taps (a no-jump). The stored result is
 // recomputed in Node from the play record with the rules' own functions, loaded from source, to
-// prove the screen did not compute the score.
+// prove the screen did not compute the score. G-18 J2: the runway is empty while you play, the
+// edge is marked and the rule is by the thumb; the crowd comes with the result, which is in H2's
+// form (points, the dial at your place at Long jump, one line), with nine footlights.
 import { expect, launch } from './cdp.mjs';
-import { focusIsWhite, revealInPlace, rulesServer } from './same.mjs';
+import { focusIsWhite, railOf, resultSays, rulesServer } from './same.mjs';
 
 const vite = await rulesServer('jump');
 const b = await launch();
@@ -23,11 +25,18 @@ async function open(card) {
   // nothing of the day shows before the tap: the crowd's take-off cards come with the light (ruling 130)
   expect((await crowdCards()) === 0, 'no crowd card on Tap to start, got ' + (await crowdCards()));
   expect((await b.eval('document.querySelectorAll("svg.stage .title-l").length')) === 0, 'no title at the large size');
+  // J2: the edge is marked, and the rule is the two lines by the thumb, not a title at the top
+  const lines = await b.eval('[...document.querySelectorAll("[data-line]")].map((t) => t.textContent)');
+  expect(JSON.stringify(lines) === JSON.stringify(['The later, the better.', 'Past the edge pays 0.']), 'the rule by the thumb, got ' + JSON.stringify(lines));
+  expect(words.includes('THE EDGE'), 'the edge to be marked');
+  expect((await b.eval('document.querySelectorAll("svg.stage .t-title:not(.call)").length')) === 0, 'no title at the top while playing');
+  const rail = (await railOf(b)).split(' ');
+  expect(rail[3] === 'at' && rail.slice(4).every((s) => s === 'to') && rail.slice(0, 3).every((s) => s !== 'to'), 'nine footlights, the three before played and Long jump marked, got ' + rail.join(' '));
 }
 
 async function check(card, wantNoJump) {
   const { jumpScore } = await vite.ssrLoadModule('/src/lib/rules/for-events.ts');
-  const { stepResult } = await vite.ssrLoadModule('/src/lib/rules/for-day.ts');
+  const { stepBetter, stepResult } = await vite.ssrLoadModule('/src/lib/rules/for-day.ts');
   const { fieldsFor } = await vite.ssrLoadModule('/src/lib/rules/fields.ts');
   const { values } = await vite.ssrLoadModule('/src/lib/rules/field.ts');
   await b.waitFor('document.querySelector("[data-state]").dataset.state === "reveal"', 6000, 'the reveal');
@@ -41,10 +50,12 @@ async function check(card, wantNoJump) {
   expect(stored.hunch === 0 && stored.hands >= 0 && stored.hands <= 100, 'Long jump to pay Hands, 0 to 100');
   const words = await b.text();
   await b.waitFor('document.querySelector("[data-btn=next]")', 4000, 'Next');
-  const s = await revealInPlace(b, 'Long jump');
-  expect(s.caption === 'OF 100 · SIMULATED CROWD', 'the reveal to say OF 100 and SIMULATED CROWD');
-  expect(Number(s.number) === stored.hands, `the big number to be the stored score, got ${s.number}`);
+  await resultSays(b, 'Long jump', { points: stored.hands, better: stepBetter(card, 'jump', stored.hands) });
   expect((await crowdCards()) > 0, 'the crowd\'s cards to be up on the reveal');
+  // J2: the crowd's cards are marked EVERYONE ELSE, and your planted card YOU (none on a no-jump)
+  const marks = await b.eval('[...document.querySelectorAll("[data-mark]")].map((m) => m.dataset.mark + ":" + m.textContent.trim())');
+  expect(marks.includes('crowd:EVERYONE ELSE') && marks.includes('you:YOU') === !wantNoJump, 'the crowd and you marked, got ' + JSON.stringify(marks));
+  expect(!words.includes('THE EDGE') && !/later than \d+ in 100/.test(words), 'no edge plate and no second "in 100" on the reveal');
   await b.press('next');
   await b.waitFor('document.querySelector("[data-screen]").dataset.screen === "hideseek"', 4000, 'the next step to open');
   return { stored, words };
@@ -60,7 +71,7 @@ try {
   await b.sleep(200);
   expect((await state()) === 'run', 'a double tap on the start not to spend the go');
   expect((await b.text()).includes('Tap to jump'), 'the call to say Tap to jump');
-  expect((await crowdCards()) > 0, 'the crowd\'s take-off cards to be up once the light is running');
+  expect((await crowdCards()) === 0, 'the runway empty while the light runs (J2), got ' + (await crowdCards()));
   await focusIsWhite(b, 'Long jump', '[data-btn=go]', 'text.call:not([filter])', 'fill');
   await b.waitFor('Number(document.querySelector("[data-light]").dataset.light) < 50', 6000, 'the light to pass 50');
   await b.tapStage(195, 400);
@@ -68,7 +79,7 @@ try {
   expect(!(await b.eval('!!document.querySelector("[data-btn=next]")')), 'Next not to be there the moment the jump lands (ruling 52)');
   const a = await check(43, false);
   expect(a.stored.play.takeoff >= 0 && a.stored.play.takeoff < 50, 'the take-off to be where the light was, got ' + a.stored.play.takeoff);
-  expect(/You took off later than \d+ in 100\./.test(a.words), 'the fact line, got: ' + a.words.slice(-300));
+  expect(/Later than most\.|Ahead of most\.|Most went later\./.test(a.words), 'the fact title, got: ' + a.words.slice(-300));
 
   // card 46: start and never tap
   // the start is a long press: letting go is not a jump
