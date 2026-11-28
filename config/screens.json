@@ -25,13 +25,15 @@
     "selectRight": 0.6,
     "adjustSd": 1.1,
     "pairNear": 0.75,
+    "pairNearFool": 0.055,
+    "_pairNearFool": "G-20 ruling 187, made up: each near-twin of the lit shape on the board is this chance that a simulated player taps it blind. The old crowd model misses Pair at crowd.pair.wrongChance whatever the board (75 in 100 found the twin on every weekday), so without this no change to Pair's board could make the crowd find the twin less often. A player fooled by a near-twin taps one of them.",
     "dareMean": 0.35,
     "dareSd": 0.2
   },
   "dares": {
-    "_about": "Which steps offer double or bank, and what 'right' means there (ruling 11, mine): your score on the step is halfAt or more ('half'), except Sort, where right is all five in order ('perfect'; his word, 28 Nov, G-18 ruling 164). G-18 (his word, 27 Nov): one lever a day, on a game with a chosen answer, so the list is one step: Count (ruling 160), then Sort on his word of 28 Nov (ruling 163); it was Count, Pair, Sort and Hide and Seek (V2, the signed list). The rule and 'right' are kept for all four, so a step goes back on the list by adding its name. minChances: the fewest dares offered (the lever, and each bank-or-go-on in Repeat) before the record holds a personality word (the scorecard shows none since G-18); the signed rules.personality.minChances is 3, which a day of one lever and two rounds to go on to reaches only for a player who goes on and clears six lamps (ruling 161). G-19 ruling 172: Repeat now offers three (after rounds of 4, 6 and 8), so a day offers four at most; a player gets two by banking after round 1 and three by going on and clearing 6; 2 is kept.",
+    "_about": "Which steps offer double or bank, and what 'right' means there (ruling 11, mine): your score on the step is halfAt or more ('half'), except Sort, where right is all five in order ('perfect'; his word, 28 Nov, G-18 ruling 164). G-18 (his word, 27 Nov): one lever a day, on a game with a chosen answer, so the list is one step: Count (ruling 160), then Sort on his word of 28 Nov (ruling 163), then Pair on his word of 28 Nov (G-20 ruling 178: 'lever goes onto pair (which is judged by time and correctness)'); it was Count, Pair, Sort and Hide and Seek (V2, the signed list). The rule and 'right' are kept for all four, so a step goes back on the list by adding its name. minChances: the fewest dares offered (the lever, and each bank-or-go-on in Repeat) before the record holds a personality word (the scorecard shows none since G-18); the signed rules.personality.minChances is 3, which a day of one lever and two rounds to go on to reaches only for a player who goes on and clears six lamps (ruling 161). G-19 ruling 172: Repeat now offers three (after rounds of 4, 6 and 8), so a day offers four at most; a player gets two by banking after round 1 and three by going on and clearing 6; 2 is kept.",
     "doubleOn": [
-      "sort"
+      "pair"
     ],
     "minChances": 2,
     "right": {
@@ -42,8 +44,8 @@
     },
     "halfAt": 50,
     "stake": {
-      "_about": "G-19 ruling 171 (his word, 28 Nov: 'more risk more reward ... make it actually worth it with the number of negative points'): on these steps the lever stakes what a perfect answer pays today, not your own score. 'perfect' (Sort): the stake P is what all five in order would score at your own time (Sort ranks on pairs out, then time; ruling 174), so a right bank pays P, a right double 2P, a wrong bank 0 and a wrong double -P, through the signed doubleOrBank and its multipliers, which are not changed. A step not named here stakes its own score, as signed. Only Sort's result passes a stake (sortOutcome); naming another step here also needs its own outcome to pass one, or its pay will not change.",
-      "sort": "perfect"
+      "_about": "G-19 ruling 171 (his word, 28 Nov: 'more risk more reward ... make it actually worth it with the number of negative points'): on these steps the lever stakes what a right answer pays today, not your own score. 'perfect': the stake P is what the right answer would score at your own time. On Pair (G-20 rulings 177, 178; the lever moved there from Sort with Sort's leaving the card) P is what finding the twin pays at your time (pairStake), so a right bank pays P, a right double 2P, a wrong bank 0 and a wrong double -P, through the signed doubleOrBank and its multipliers, which are not changed. A step not named here stakes its own score, as signed. A step's outcome must pass its stake (pairOutcome, sortOutcome) or its pay will not change.",
+      "pair": "perfect"
     }
   }
 }

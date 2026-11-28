@@ -16,8 +16,8 @@ const varied = (): Results => ({
   repeat: stepResult('repeat', 80, { dares: { taken: 1, offered: 1, cameOff: 1 } }),
   jump: abandonedStep('jump'),
   hideseek: stepResult('hideseek', 120, { dares: { taken: 1, offered: 1, cameOff: 1 } }),
-  pair: stepResult('pair', 160, { dares: { taken: 1, offered: 1, cameOff: 1 } }),
-  sort: stepResult('sort', -60, { dares: { taken: 1, offered: 1, cameOff: 0 } }),
+  pair: stepResult('pair', -60, { dares: { taken: 1, offered: 1, cameOff: 0 } }),
+  sort: stepResult('sort', 160, { dares: { taken: 1, offered: 1, cameOff: 1 } }),
   read: stepResult('read', 0),
   find: stepResult('find', -13),
 });
@@ -107,7 +107,9 @@ describe('the small footlights on a game\'s stage edge (G-18 S1)', () => {
       [false, false, '', 'dark'],
     ]);
     // a lost double on the step with the lever is a loss
-    expect(railLamps({ sort: stepResult('sort', -30, { dares: { taken: 1, offered: 1, cameOff: 0 } }) }, 'read')[6].state).toBe('lost');
+    expect(railLamps({ pair: stepResult('pair', -30, { dares: { taken: 1, offered: 1, cameOff: 0 } }) }, 'read')[5].state).toBe('lost');
+    // an old stored lost double on Sort, from before the lever moved to Pair (G-20): dark
+    expect(railLamps({ sort: stepResult('sort', -30, { dares: { taken: 1, offered: 1, cameOff: 0 } }) }, 'read')[6].state).toBe('dark');
   });
 });
 
@@ -146,13 +148,13 @@ describe('the footlights', () => {
   it('worked example: a wrong double is a loss, a left step is left, a zero is dark, Find below zero is not a loss', () => {
     const lamps = footlights(dayRecord(43, varied()), varied());
     const by = Object.fromEntries(lamps.map((l) => [l.step, l]));
-    // the lever is on Sort (G-18 ruling 163), so a lost double is Sort's
-    expect(by.sort).toMatchObject({ paid: -60, text: '−60', state: 'lost' });
+    // the lever is on Pair (G-20 ruling 178), so a lost double is Pair's
+    expect(by.pair).toMatchObject({ paid: -60, text: '−60', state: 'lost' });
     expect(by.count).toMatchObject({ paid: 70, text: '70', state: 'lit' });
     expect(by.jump).toMatchObject({ paid: 0, text: '0', state: 'left' });
     expect(by.read).toMatchObject({ paid: 0, text: '0', state: 'dark' });
     expect(by.find).toMatchObject({ paid: -13, text: '−13', state: 'dark' });
-    expect(by.pair).toMatchObject({ paid: 160, text: '160', state: 'lit' });
+    expect(by.sort).toMatchObject({ paid: 160, text: '160', state: 'lit' });
     expect(by.stop).toMatchObject({ paid: 64, state: 'lit' });
   });
 

@@ -1,7 +1,7 @@
 <svelte:options namespace="svg" />
 
 <script lang="ts">
-  // Pair's machine: a shadow screen lit from behind, with twelve cut-outs on rods (the picked
+  // Pair's machine: a shadow screen lit from behind, with sixteen cut-outs on rods (the picked
   // page's pair10). lit: the shape the game lights, a warm lamp and a cream ring (litRing: how bright). mine:
   // your pick, lit yellow from behind. four and crowd: what the four tapped, as teal rings with
   // one small card a person; the crowd's answer is the bright ring. truth: the twin's white ring.
@@ -43,7 +43,11 @@
   const x2 = 352;
   const y1 = 128;
   const y2 = 478;
-  const pos = (i: number): [number, number] => [72 + (i % 4) * 70 + (Math.floor(i / 4) === 1 ? 35 : 0), 200 + Math.floor(i / 4) * 96];
+  // four rows of four (G-20 ruling 179: sixteen; it was three rows of twelve). Rows 0 and 1 hang
+  // from the top, 2 and 3 stand on the bottom; rows 1 and 3 sit half a place over, so every rod
+  // runs between the shapes of the row it passes, and a rod's three beads end inside the screen
+  const row = (i: number) => Math.floor(i / 4);
+  const pos = (i: number): [number, number] => [72 + (i % 4) * 70 + (row(i) % 2 === 1 ? 35 : 0), 190 + row(i) * 74];
 
   // the cloth's folds are the same every day; how each cut-out hangs is the day's own
   const folds = (() => {
@@ -119,7 +123,7 @@
   {/each}
   {#if said >= 0}
     <circle cx={pos(said)[0]} cy={pos(said)[1]} r="30" fill="none" stroke-width="2.5" stroke-dasharray="5 5" style="stroke:var(--you-dim)" />
-    <text x={pos(said)[0]} y={pos(said)[1] + (said < 4 ? 46 : -36)} class="t-dots dots-xs cap mid" style="fill:var(--you-dim)">SAID</text>
+    <text x={pos(said)[0]} y={pos(said)[1] + (row(said) < 2 ? 44 : -36)} class="t-dots dots-xs cap mid" style="fill:var(--you-dim)">SAID</text>
   {/if}
   {#if truth >= 0}
     <circle cx={pos(truth)[0]} cy={pos(truth)[1]} r="38" fill="none" stroke-width="8" opacity=".6" filter="url(#fc-blur6)" style="stroke:var(--truth)" />
@@ -127,7 +131,7 @@
   {/if}
 
   {#each looks as look, i (i)}
-    <Cutout {look} x={pos(i)[0]} y={pos(i)[1]} to={i < 4 ? y1 : y2} rot={tilts[i]} />
+    <Cutout {look} x={pos(i)[0]} y={pos(i)[1]} to={row(i) < 2 ? y1 : y2} rot={tilts[i]} />
   {/each}
 {/if}
 

@@ -139,8 +139,8 @@ try {
     repeat: stepResult('repeat', 80, { dares: { taken: 1, offered: 1, cameOff: 1 } }),
     jump: abandonedStep('jump'),
     hideseek: stepResult('hideseek', 120, { dares: { taken: 1, offered: 1, cameOff: 1 } }),
-    pair: stepResult('pair', 160, { dares: { taken: 1, offered: 1, cameOff: 1 } }),
-    sort: stepResult('sort', -60, { dares: { taken: 1, offered: 1, cameOff: 0 } }), // the lever is on Sort (G-18 ruling 163)
+    pair: stepResult('pair', -60, { dares: { taken: 1, offered: 1, cameOff: 0 } }), // the lever is on Pair (G-20 ruling 178)
+    sort: stepResult('sort', 160),
     read: stepResult('read', 0),
     find: stepResult('find', -13),
   };
@@ -152,7 +152,7 @@ try {
   await onScorecard();
   await checkPage(today, day, results);
   const states = await b.eval('Object.fromEntries([...document.querySelectorAll("[data-foot]")].map((g) => [g.dataset.foot, g.dataset.state]))');
-  expect(states.sort === 'lost' && states.count === 'lit' && states.jump === 'left' && states.read === 'dark' && states.find === 'dark' && states.pair === 'lit', 'the varied day’s lamps: ' + JSON.stringify(states));
+  expect(states.pair === 'lost' && states.count === 'lit' && states.jump === 'left' && states.read === 'dark' && states.find === 'dark' && states.sort === 'lit', 'the varied day’s lamps: ' + JSON.stringify(states));
   // the record still has a word, and the scorecard shows none (G-18, his "161 no")
   expect(day.personality !== null, 'the varied day\'s record to keep its personality word');
   expect((await q('[data-word]')) === null && (await q('[data-word-line]')) === null && !(await b.text()).includes(day.personality.word), `no personality word on the scorecard, got ${await q('[data-word]')}`);

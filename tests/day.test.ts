@@ -206,9 +206,9 @@ describe('double or bank on 0 to 100 (ruling 11)', () => {
     expect(rightFor('hideseek', { base: 49 })).toBe(false);
     expect(() => rightFor('stop', {})).toThrow();
     expect(() => rightFor('hideseek', {})).toThrow();
-    // one lever a day, on Sort (G-18 ruling 163, which moved it from Count); the rule and 'right'
-    // are kept for the other three
-    expect(STEPS.filter((s) => doubles(s))).toEqual(['sort']);
+    // one lever a day, on Pair (G-20 ruling 178, which moved it from Sort; G-18 ruling 163 had
+    // moved it from Count); the rule and 'right' are kept for the other three
+    expect(STEPS.filter((s) => doubles(s))).toEqual(['pair']);
     expect(STEPS.filter((s) => doubles(s, { doubleOn: ['count', 'hideseek', 'pair', 'sort'], minChances: 2, right: {}, halfAt: 50 }))).toEqual(['count', 'hideseek', 'pair', 'sort']);
   });
 });
@@ -221,8 +221,12 @@ describe('the words under the number after the lever (G-17 ruling 124)', () => {
     expect(leverCaption(43, false, 'double', 'count')).toBe('43 · DOUBLE LOST');
     // Sort (ruling 164): a wrong bank says the order was not all right, not a score under 50
     expect(leverCaption(80, false, 'bank', 'sort')).toBe('80 · NOT ALL IN ORDER');
-    // a lost double on Sort loses the stake, not the base, so its caption says why (G-19 ruling 175)
-    expect(leverCaption(80, false, 'double', 'sort')).toBe('DOUBLE LOST');
+    // a lost double on a staked step (Pair since G-20) loses the stake, not the base, so its
+    // caption says why (G-19 ruling 175); Sort is no longer staked, so its base is told
+    expect(leverCaption(30, false, 'double', 'pair')).toBe('DOUBLE LOST');
+    expect(leverCaption(30, false, 'bank', 'pair')).toBe('30 · UNDER 50');
+    expect(leverCaption(80, true, 'double', 'pair')).toBe('80 DOUBLED');
+    expect(leverCaption(80, false, 'double', 'sort')).toBe('80 · DOUBLE LOST');
     expect(leverCaption(96, true, 'double', 'sort')).toBe('96 DOUBLED');
   });
 
@@ -233,21 +237,25 @@ describe('the words under the number after the lever (G-17 ruling 124)', () => {
   });
 });
 
-describe('the stake: what a perfect order pays today (G-19 ruling 171)', () => {
-  it('dared for Sort by hand: right bank P, right double 2P, wrong bank 0, wrong double -P', () => {
-    // card 47 at 6 s: all in order scores 90, so P is 90 (sortStake; for-sort tests). One pair out
-    // at the same time scores 48: it was -48 doubled, it is now -90
-    const P = stakeFor('sort', 90, 90);
-    expect(P).toBe(90);
-    expect(dared(90, true, 'bank', P)).toBe(90);
-    expect(dared(90, true, 'double', P)).toBe(180);
-    const wrong = stakeFor('sort', 48, 90);
-    expect(wrong).toBe(90);
-    expect(dared(48, false, 'bank', wrong)).toBe(0);
-    expect(dared(48, false, 'double', wrong)).toBe(-90);
-    // everything backwards scores 0: a wrong double still costs P
-    expect(paidFor(0, false, 'double', stakeFor('sort', 0, 90))).toBe(-90);
-    expect(paidFor(0, false, 'bank', stakeFor('sort', 0, 90))).toBe(0);
+describe('the stake: what a right answer pays today (G-19 ruling 171; on Pair, G-20 ruling 178)', () => {
+  it('dared for Pair by hand: right bank P, right double 2P, wrong bank 0, wrong double -P', () => {
+    // a made-up field of four blind taps: 2.0 s, a miss, 4.0 s, 3.0 s. Finding the twin at 3.0 s
+    // beats the miss and the 4.0 s and ties the 3.0 s: 2.5 of 4, so P is 63 (pairStake)
+    const field = [2000, null, 4000, 3000];
+    expect(pairPickScore(true, 3000, field)).toBe(63);
+    const P = stakeFor('pair', 63, 63);
+    expect(P).toBe(63);
+    expect(dared(63, true, 'bank', P)).toBe(63);
+    expect(dared(63, true, 'double', P)).toBe(126);
+    // the wrong shape at 3.0 s scores 0, and stakes the same P: what the twin would have paid
+    const wrong = stakeFor('pair', 0, 63);
+    expect(wrong).toBe(63);
+    expect(dared(0, false, 'bank', wrong)).toBe(0);
+    expect(dared(0, false, 'double', wrong)).toBe(-63);
+    // the twin, but slow: at 4.5 s it beats only the miss, 25, under 50, so it is wrong; P is 25
+    expect(pairPickScore(true, 4500, field)).toBe(25);
+    expect(paidFor(25, false, 'double', stakeFor('pair', 25, 25))).toBe(-25);
+    expect(paidFor(25, false, 'bank', stakeFor('pair', 25, 25))).toBe(0);
     // no lever: the base as it is, the stake ignored
     expect(paidFor(48, false, null, 90)).toBe(48);
     // through the signed rule and its multipliers, which are not changed
@@ -256,7 +264,7 @@ describe('the stake: what a perfect order pays today (G-19 ruling 171)', () => {
   });
 
   it('other kinds are unchanged: a step not named in dares.stake stakes its own base', () => {
-    for (const step of ['count', 'pair', 'hideseek'] as const) {
+    for (const step of ['count', 'sort', 'hideseek'] as const) {
       expect(stakeFor(step, 43, 90)).toBe(43);
       expect(stakeFor(step, 43, undefined)).toBe(43);
       expect(paidFor(43, false, 'double', stakeFor(step, 43, undefined))).toBe(-43);
@@ -265,8 +273,8 @@ describe('the stake: what a perfect order pays today (G-19 ruling 171)', () => {
     // the stake defaults to the base, as signed
     expect(dared(60, false, 'double')).toBe(-60);
     expect(paidFor(60, false, 'double')).toBe(-60);
-    // Sort must be told what a perfect order pays; an unknown kind is refused
-    expect(() => stakeFor('sort', 48, undefined)).toThrow();
+    // Pair must be told what the twin pays at your time; an unknown kind is refused
+    expect(() => stakeFor('pair', 48, undefined)).toThrow();
     expect(() => stakeFor('count', 48, 90, { doubleOn: [], minChances: 2, right: {}, halfAt: 50, stake: { count: 'best' } })).toThrow();
   });
 

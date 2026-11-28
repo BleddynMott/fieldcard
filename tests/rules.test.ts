@@ -307,4 +307,4 @@ describe('the config can be played (review 55)', () => {
 // pinned 26 Nov as c6a79c1e (the same in WebKit, Chromium and Node; cards 1 to 60 and 61 to 400 checked).
 // Re-pinned 27 Nov, in Node only, for G-18 on his word: Repeat's rounds are 3, 6, 9 (c543e09),
 // then Sort's pools are closer (a2489230).
-const PINNED = 'ba47a9f8'; // G-19 ruling 172: Repeat's rounds are 4, 6, 8, 10 (it was 88e95802, G-18 ruling 166)
+const PINNED = 'b1afde55'; // G-20 ruling 179: Pair's board is sixteen shapes, near-twins high (it was ba47a9f8, G-19 ruling 172)

@@ -1,8 +1,8 @@
 <script lang="ts">
   // Pair as one pick (G-12; picked screens 10 and 11, and the lever of screen 6). A shadow screen
-  // of twelve cut-outs: one is lit, and you tap its twin. That tap, locked in, is your blind
+  // of sixteen cut-outs (G-20 ruling 179; twelve before): one is lit, and you tap its twin. That tap, locked in, is your blind
   // answer and its time is the score. Then four of the crowd show what they tapped and you keep
-  // yours or switch; then, on a day Pair offers it, double or bank; then the twin is ringed on
+  // yours or switch; then double or bank (the one lever, on Pair since G-20 ruling 178: it stakes what finding the twin pays at your time); then the twin is ringed on
   // the same screen.
   // Every number here comes from src/lib/rules/: this file only asks and shows.
   import { click } from '../lib/click';
@@ -22,9 +22,8 @@
   import Title from '../components/stage/Title.svelte';
   import TwoButtons from '../components/stage/TwoButtons.svelte';
   import type { DareChoice } from '../lib/rules/dare';
-  import { doubles, paidFor, rightFor, stepResult, type StepId, type StepResult } from '../lib/rules/for-day';
-  import { fourTally, pairDares, pairField, pairFound, pairLook, pairMeet, pairPickCard, pairPickScore, type PairMeet } from '../lib/rules/for-pair';
-  import { meetHunch, pickDistance } from '../lib/rules/read';
+  import { doubles, type StepId, type StepResult } from '../lib/rules/for-day';
+  import { fourTally, pairFound, pairLook, pairMeet, pairOutcome, pairPickCard, pairStake, type PairMeet } from '../lib/rules/for-pair';
   import { CX10 } from '../lib/stage';
   import { heldNext } from '../lib/press';
   import Footlights from '../components/understood/Footlights.svelte';
@@ -49,6 +48,7 @@
   let stored = $state<StepResult | null>(null);
   let right = $state(false); // what the rules said of your blind tap
   let base = $state(0); // its score before the lever, 0 to 100
+  let stake = $state(0); // what the lever stakes: what finding the twin pays at your time (G-20 ruling 178)
   let shown = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -87,7 +87,10 @@
 
   /** One lever a day (G-18): where Pair does not offer it, the reveal follows at once. */
   function toLever() {
-    if (doubles('pair')) phase = 'lever';
+    if (doubles('pair')) {
+      stake = pairStake(card, ms);
+      phase = 'lever';
+    }
     else choose(null);
   }
 
@@ -102,15 +105,10 @@
   function choose(c: DareChoice | null) {
     if (stored || !meet) return;
     choice = c;
-    const twin = blind === board.twin;
-    base = pairPickScore(twin, ms, pairField(card).ms);
-    right = rightFor('pair', { twin, base });
-    const hunch = crowd < 0 ? 0 : meetHunch(blind, crowd, kept ? 'keep' : 'switch', board.twin, pickDistance);
-    stored = stepResult('pair', paidFor(base, right, c), {
-      extraHunch: hunch,
-      ...(c ? { dares: pairDares(c, right) } : {}),
-      play: { blind, ms, four: meet.four, crowd: meet.crowd ?? null, offered, kept, ...(c ? { choice: c } : {}) },
-    });
+    // the rules put the result together (pairOutcome): the score, right, the stake, keep or switch
+    const out = pairOutcome(card, { blind, ms, meet, kept }, c);
+    ({ base, right, stake } = out);
+    stored = out.result;
     onresult(stored);
     if (!c) return void reveal();
     timer = setTimeout(reveal, tokenMs('--dur-step'));
@@ -138,7 +136,9 @@
 
 <Stage {label}>
   {#if phase === 'lever'}
-    <Ask step="pair" tag="PAIR" {gel} onchoose={choose} />
+    <g data-pair="lever" data-stake={stake}>
+      <Ask step="pair" tag="PAIR" {gel} onchoose={choose} {stake} />
+    </g>
   {:else}
     <Cutouts
       {looks}
@@ -191,4 +191,4 @@
     {/if}
   {/if}
 </Stage>
-<output hidden data-state={phase} data-base={stored ? base : ''} data-right={stored ? String(right) : ''} data-key={who} data-pick={pick} data-offered={phase === 'four' ? String(offered) : ''} data-result={stored ? JSON.stringify(stored) : ''}></output>
+<output hidden data-state={phase} data-stake={phase === 'lever' || stored ? stake : ''} data-base={stored ? base : ''} data-right={stored ? String(right) : ''} data-key={who} data-pick={pick} data-offered={phase === 'four' ? String(offered) : ''} data-result={stored ? JSON.stringify(stored) : ''}></output>

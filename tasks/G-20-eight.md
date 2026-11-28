@@ -2,9 +2,9 @@
 
 ## Restart point (update after every step)
 
-- **Done:** his words recorded (below); spec, named checks and rulings 177 to 186 written. Nothing built. Branch to work on: `g20-eight`, made from `g19-final`.
-- **Next:** part A.
-- **Rulings:** from 177, at the bottom. G-19's are 170 to 176.
+- **Done:** his words recorded; spec and rulings. Part A (the lever on Pair, Pair harder), on `g20-eight`. Part G's page is being drawn alongside (not committed yet).
+- **Next:** part B.
+- **Rulings:** 177 to 187, at the bottom. G-19's are 170 to 176.
 
 Size: project, and why: it removes two games (Sort, the graph read on Repeat) and builds a new one (INK) with three guess forms, moves the one lever, changes three signed parts of `config/games.json` on his word (Stop's goes, Count's and Pair's difficulty), reshapes the acts to eight games, and redesigns the sound. The interview is his words below; my readings are marked as mine.
 
@@ -72,6 +72,26 @@ User can now:
 ## Log
 
 - 28 Nov. His words recorded on `g19-final`; nothing built. `g19-final` is served on the home network for him to play.
+- 28 Nov. **Part A, the lever on Pair, and Pair much harder** (rulings 177, 178, 179, 187), on `g20-eight`.
+  - **The lever:** `config/screens.json` `dares.doubleOn` is `["pair"]`; `dares.stake` is `{ "pair": "perfect" }` (Sort's entry gone). New rules in `for-pair.ts`: `pairStake(card, ms)` (P: `pairPickScore(twin, yourMs)`) and `pairOutcome`, so Pair's result is put together in the rules, not the screen (as `sortOutcome` did for Sort). Order: pick, keep or switch against the four, the lever with its four numbers, the reveal. Right stays "half". The signed `doubleOrBank` and multipliers are not changed. `sortOutcome` takes the dares settings, so Sort's staked rule stays tested while Sort is off the lever.
+  - **Much harder, what moved in Pair's `params`:** `shapes` 12 → 16 (the shadow screen hangs four rows of four), `nearShareMonday` 0.2 → 0.43, `nearShareStepPerDay` 0.1 → 0.07, `label` "12 shapes" → "16 shapes". Near-twins of the lit shape (shapes that differ from it in one feature): Monday 6, Tuesday 7, 8 from Wednesday (8 is every one there is with 4 forms, 4 kits and 3 styles). They were about 3 on Monday rising to 8 on Sunday.
+  - **Found on measuring (ruling 187):** the simulated crowd's twin share did not depend on the board at all. A player misses Pair at the old crowd model's `crowd.pair.wrongChance` (0.25) whatever the board, so 74 to 76 in 100 found the twin **on every weekday**; Monday was not near-certain, and no change to Pair's params could move the share. So the field reads the board now: each near-twin on it is a 0.055 chance that a player the old model had right taps that near-twin instead (`sim.pairNearFool` in `config/screens.json`, made up, marked there). The crowd's time is the old model's: it rises with the near-twin share and knows nothing of the board's size.
+  - **The crowd on Pair, cards 1 to 70, ten of each weekday:**
+
+    | | Mon | Tue | Wed | Thu | Fri | Sat | Sun |
+    |---|---|---|---|---|---|---|---|
+    | found the twin, before (in 100) | 75 | 74 | 76 | 76 | 75 | 75 | 76 |
+    | found the twin, after | 53 | 50 | 48 | 48 | 48 | 48 | 49 |
+    | drop | 30 % | 32 % | 37 % | 37 % | 36 % | 36 % | 35 % |
+    | median time of those who found it, before (s) | 6.4 | 7.0 | 7.8 | 8.2 | 8.9 | 9.8 | 10.4 |
+    | after | 7.9 | 8.3 | 8.7 | 9.2 | 9.6 | 10.3 | 10.7 |
+
+  - **What it does to "right" and P:** about half the crowd now misses, and a miss is beaten by any twin, so finding the twin at any time beats about half: right is nearly "found it", and P runs from about 50 (the slowest twin) to 100. A player who finds it in 2 to 3 s has P 96 to 100.
+  - **Old and new pay on the play test's cards** ("was": what the same play paid with no lever on Pair, its score as it is): card 20, the twin, the four agree, banked: P 96, pays 96, was 96 · card 21, a wrong shape, switched, doubled: P 100, pays −100, was 0 · card 22, a wrong shape, kept, banked: P 100, pays 0 (and −1 Hunch), was 0 · card 25, the twin, the four disagree, kept, doubled: P 100, pays 200 (and +2 Hunch), was 100.
+  - Tests: `day.test.ts` (`doubles` is Pair only; Pair's stake by hand on a made-up field: P 63, right bank 63, right double 126, wrong bank 0, wrong double −63, a slow twin 25 doubled −25; Sort, Count, Hide and Seek stake their base); `pair.test.ts` (the params by hand; near-twins by weekday over 60 cards; the field by its rule; the twin share over 60 cards within 25 to 40 % under 75, Monday under 56; `pairStake` worked by hand on card 30; `pairOutcome` over 60 cards, twin and wrong, two times, bank, double and none, keep and switch); `scorecard.test.ts` (a lost double is Pair's); `pair.play.mjs` plays four cards through the lever, reads its four numbers, works P out by hand from the field and checks the pay; `sort.play.mjs` plays Sort with no lever.
+  - **Pinned fingerprint moved on purpose:** `ba47a9f8` → `b1afde55`.
+  - Looked at, 390 by 720, card 25: the sixteen shadows, the lever (100 / IF RIGHT / WRONG 0 and 200 / IF RIGHT / WRONG −100), the reveal of a lost double ("49 in 100 found it.", −100, DOUBLE LOST · SIMULATED CROWD). All draw whole; three beads on the bottom row end inside the screen.
+  - Checks: `ci-checks: all passed` · `design-check: pass` · `play-checks: FAIL (11 passed, 2 failed)` on the full run: `card.play.mjs` (it waited for twelve cut-outs and Sort's lever) and `scorecard.play.mjs` (its lost double was Sort's); both fixed in their own words, then `play-checks: 2 passed` (card, scorecard). The other eleven passed on the full run with the same code.
 
 ## Rulings
 
@@ -87,3 +107,4 @@ Mine, under K03. Numbering runs on from G-19 (170 to 176).
 184. **The acts of eight are 3, 3, 2** (INK and Find yourself are act III). The two intervals stay. To overrule: "acts of 4 and 4" (one interval).
 185. **INK pays Hands for the play and Hunch for the guess**, like Count's keep or switch. To overrule: "INK all Hunch".
 186. **The sound is redesigned from a listening page first.** His words say the design language matters; a page he can hear beats a build he has to undo. No sound files or dependency without his word.
+187. **Pair's simulated crowd reads the board** (found building A). The old crowd model misses Pair at one rate whatever the board, so 75 in 100 found the twin every day and no change to Pair's params could make the crowd find it less often. Each near-twin on today's board is now a 0.055 chance a player taps it (`sim.pairNearFool`, made up, in `config/screens.json`; `config/games.json`'s crowd numbers are untouched). To overrule: give the share, or "keep the old crowd" (then Pair is harder for you and not for the crowd).

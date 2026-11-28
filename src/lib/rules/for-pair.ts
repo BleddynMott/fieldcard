@@ -4,11 +4,13 @@
 import { config } from '../config';
 import { crowdFor } from '../crowd';
 import type { Shape } from '../events/pair';
+import { powInt } from '../dmath';
 import { stream } from '../rng';
 import type { DareChoice } from './dare';
+import { paidFor, rightFor, stakeFor, stepResult, type StepResult } from './for-day';
 import { screens } from './for-screens';
 import { pairPickCard, pairPickScore, type PairPickCard } from './pick';
-import { fourFor, majority } from './read';
+import { fourFor, majority, meetHunch, pickDistance } from './read';
 
 export { pairPickCard, pairPickScore, type PairPickCard };
 
@@ -18,6 +20,9 @@ const differs = (a: Shape, b: Shape) => Number(a.form !== b.form) + Number(a.kit
  * The simulated field's blind taps on today's board, in the field's order: which shape each
  * tapped, and how long a right tap took (null for a wrong one). Built from the old crowd model:
  * a player who made a wrong tap there taps wrong here, mostly on a near-twin of the lit shape.
+ * G-20 ruling 187: the old model misses at the same rate whatever the board, so each near-twin
+ * on today's board is also a chance (sim.pairNearFool, made up) that a player who found the twin
+ * there is fooled here and taps a near-twin instead.
  */
 export function pairField(card: number, p = screens().sim): { picks: number[]; ms: (number | null)[] } {
   const board = pairPickCard(card);
@@ -25,13 +30,17 @@ export function pairField(card: number, p = screens().sim): { picks: number[]; m
   const L = board.shapes[board.lit];
   const others = board.shapes.map((_, i) => i).filter((i) => i !== board.lit && i !== board.twin);
   const near = others.filter((i) => differs(L, board.shapes[i]) === 1);
+  const fooled = 1 - powInt(1 - p.pairNearFool, near.length);
+  const one = (pool: number[]) => pool[Math.min(pool.length - 1, Math.floor(rng() * pool.length))];
   const picks: number[] = [];
   const ms: (number | null)[] = [];
   for (const pl of crowdFor(card).players) {
     const r = pl.results.pair;
     if (r.wrong > 0) {
-      const pool = near.length > 0 && rng() < p.pairNear ? near : others;
-      picks.push(pool[Math.min(pool.length - 1, Math.floor(rng() * pool.length))]);
+      picks.push(one(near.length > 0 && rng() < p.pairNear ? near : others));
+      ms.push(null);
+    } else if (rng() < fooled) {
+      picks.push(one(near));
       ms.push(null);
     } else {
       picks.push(board.twin);
@@ -39,6 +48,13 @@ export function pairField(card: number, p = screens().sim): { picks: number[]; m
     }
   }
   return { picks, ms };
+}
+
+/** How many of today's shapes are a near-twin of the lit one: differ from it in one feature. */
+export function nearTwins(card: number): number {
+  const board = pairPickCard(card);
+  const L = board.shapes[board.lit];
+  return board.shapes.filter((s, i) => i !== board.lit && i !== board.twin && differs(L, s) === 1).length;
 }
 
 // ---- G-12: what a cut-out shows, the four, and the reveal's fact (rulings 70 to 79) ----------
@@ -108,4 +124,54 @@ export const pairFound = (card: number): number | null => foundIn100(pairField(c
 export function pairDares(choice: DareChoice, right: boolean): { taken: number; offered: number; cameOff: number } {
   const taken = choice === 'double' ? 1 : 0;
   return { taken, offered: 1, cameOff: taken === 1 && right ? 1 : 0 };
+}
+
+/** What finding the twin pays on this card at this time: P, the stake of Pair's lever (G-20
+ *  ruling 178, G-19 ruling 171 carried over). Pair scores the twin by the share of the field's
+ *  blind taps beaten by time, so P depends on your time only, and says nothing of your tap. */
+export function pairStake(card: number, ms: number, field: (number | null)[] = pairField(card).ms): number {
+  return pairPickScore(true, ms, field);
+}
+
+export interface PairPlay {
+  blind: number; // the shape you tapped and locked in
+  ms: number; // how long that took
+  meet: PairMeet; // the four you met
+  kept: boolean; // kept your tap (true when nothing was offered)
+}
+
+export interface PairOutcome {
+  /** 0 to 100 before the lever (pairPickScore). */
+  base: number;
+  /** The twin, and 50 or more (rightFor, kind 'half'). */
+  right: boolean;
+  /** What the lever stakes (stakeFor): P on Pair. */
+  stake: number;
+  /** What the step pays into Hands (paidFor). */
+  paid: number;
+  /** Keep or switch's Hunch (R-7): 0 when the four agreed with you or there were none. */
+  hunch: number;
+  result: StepResult;
+}
+
+/** Pair's result from the rules: the one place it is put together (it was in the screen). choice
+ *  null: no lever offered, the base as it is. */
+export function pairOutcome(card: number, mine: PairPlay, choice: DareChoice | null): PairOutcome {
+  const board = pairPickCard(card);
+  const field = pairField(card).ms;
+  const twin = mine.blind === board.twin;
+  const base = pairPickScore(twin, mine.ms, field);
+  const right = rightFor('pair', { twin, base });
+  const stake = stakeFor('pair', base, pairStake(card, mine.ms, field));
+  const paid = paidFor(base, right, choice, stake);
+  const crowd = mine.meet.crowd;
+  const offered = crowd !== undefined && crowd !== mine.blind;
+  const kept = offered ? mine.kept : true;
+  const hunch = crowd === undefined ? 0 : meetHunch(mine.blind, crowd, kept ? 'keep' : 'switch', board.twin, pickDistance);
+  const result = stepResult('pair', paid, {
+    extraHunch: hunch,
+    ...(choice ? { dares: pairDares(choice, right) } : {}),
+    play: { blind: mine.blind, ms: mine.ms, four: mine.meet.four, crowd: crowd ?? null, offered, kept, ...(choice ? { choice } : {}) },
+  });
+  return { base, right, stake, paid, hunch, result };
 }

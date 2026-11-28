@@ -3,7 +3,10 @@
 import { describe, expect, it } from 'vitest';
 import { config, pairParams } from '../src/lib/config';
 import { dared, rightFor, stepResult } from '../src/lib/rules/for-day';
-import { foundIn100, fourTally, pairDares, lookKey, lookName, pairField, pairFound, pairLook, pairMeet, pairPickCard, pairPickScore, PAIR_BEADS_MAX, PAIR_FORMS, PAIR_STYLES } from '../src/lib/rules/for-pair';
+import { foundIn100, fourTally, pairDares, lookKey, lookName, nearTwins, pairField, pairFound, pairLook, pairMeet, pairOutcome, pairPickCard, pairPickScore, pairStake, PAIR_BEADS_MAX, PAIR_FORMS, PAIR_STYLES } from '../src/lib/rules/for-pair';
+import { dayOfCard, weekdayStep } from '../src/lib/card';
+import { crowdFor } from '../src/lib/crowd';
+import { screens } from '../src/lib/rules/for-screens';
 import { majority, meetHunch, pickDistance } from '../src/lib/rules/read';
 
 const cards = Array.from({ length: 60 }, (_, i) => i + 1);
@@ -18,7 +21,7 @@ describe('what a cut-out shows (ruling 72)', () => {
   });
 
   it('there is a drawing for every form, style and kit the board can make, and none beyond', () => {
-    expect(pairParams().shapes).toBe(12); // the screen hangs three rows of four
+    expect(pairParams().shapes).toBe(16); // the screen hangs four rows of four (G-20 ruling 179)
     expect(pairParams().forms).toBe(PAIR_FORMS.length);
     expect(pairParams().styles).toBe(PAIR_STYLES.length);
     expect(config.kits.length).toBe(PAIR_BEADS_MAX + 1);
@@ -38,10 +41,10 @@ describe('what a cut-out shows (ruling 72)', () => {
     for (const c of cards) {
       const b = pairPickCard(c);
       const keys = b.shapes.map((s) => lookKey(pairLook(s)));
-      expect(keys).toHaveLength(12);
+      expect(keys).toHaveLength(16);
       const same = keys.map((k, i) => (k === keys[b.lit] ? i : -1)).filter((i) => i >= 0);
       expect(same).toEqual([b.lit, b.twin].sort((x, y) => x - y));
-      expect(new Set(keys).size).toBe(11);
+      expect(new Set(keys).size).toBe(15);
     }
   });
 });
@@ -132,5 +135,100 @@ describe('a play adds up from the rules (worked by hand)', () => {
   it('you and the crowd agree: nothing to choose, Hunch 0 either way', () => {
     expect(meetHunch(7, 7, 'keep', 7, pickDistance)).toBe(0);
     expect(meetHunch(4, 4, 'keep', 7, pickDistance)).toBe(0);
+  });
+});
+
+describe('much harder (G-20 ruling 179): the board by hand, and the crowd over 60 cards', () => {
+  it('the params by hand: sixteen shapes; near-twins 6 on Monday, 7 on Tuesday, 8 (all there are) from Wednesday', () => {
+    const p = pairParams();
+    expect([p.shapes, p.nearShareMonday, p.nearShareStepPerDay]).toEqual([16, 0.43, 0.07]);
+    // fourteen shapes beside the two the same; a near-twin differs in one feature, and there are
+    // 3 forms + 3 kits + 2 styles = 8 of those to choose from: round(0.43 x 14) = 6, round(0.50 x 14)
+    // = 7, then 8 or more wanted, capped at the 8 there are
+    expect(p.forms - 1 + (config.kits.length - 1) + (p.styles - 1)).toBe(8);
+    const want = [6, 7, 8, 8, 8, 8, 8]; // Monday to Sunday
+    for (const c of cards) {
+      // the random rest of the board can add a near-twin by chance, never take one away
+      expect(nearTwins(c)).toBeGreaterThanOrEqual(want[weekdayStep(dayOfCard(c))]);
+    }
+  });
+
+  it('the field: a player the old model has wrong taps wrong; one it has right is fooled by a near-twin at 1 - (1 - 0.055)^near', () => {
+    expect(screens().sim.pairNearFool).toBe(0.055);
+    for (const c of cards.slice(0, 20)) {
+      const f = pairField(c);
+      const b = pairPickCard(c);
+      const L = b.shapes[b.lit];
+      const one = (i: number) => (['form', 'kit', 'style'] as const).filter((k) => b.shapes[i][k] !== L[k]).length === 1;
+      const old = crowdFor(c).players.map((pl) => pl.results.pair);
+      old.forEach((r, i) => {
+        if (r.wrong > 0) expect(f.ms[i]).toBeNull();
+        if (f.ms[i] !== null) expect([f.picks[i], f.ms[i]]).toEqual([b.twin, r.ms]);
+        else expect(f.picks[i]).not.toBe(b.twin);
+      });
+      // every player the old model had right and who missed here tapped a near-twin
+      old.forEach((r, i) => {
+        if (r.wrong === 0 && f.ms[i] === null) expect(one(f.picks[i])).toBe(true);
+      });
+    }
+  });
+
+  it('over 60 cards: the crowd finds the twin about a third less often than the old 75 in 100, every weekday', () => {
+    const by: number[][] = Array.from({ length: 7 }, () => []);
+    for (const c of cards) {
+      const f = pairField(c);
+      by[weekdayStep(dayOfCard(c))].push(f.ms.filter((x) => x !== null).length / f.ms.length);
+    }
+    const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+    // by hand: 0.75 found it in the old model; 0.75 x 0.945^6 = 0.53 on a Monday, x 0.945^8 = 0.48 on 8
+    expect(0.75 * 0.945 ** 6).toBeCloseTo(0.53, 2);
+    expect(0.75 * 0.945 ** 8).toBeCloseTo(0.48, 2);
+    for (const day of by) {
+      expect(mean(day)).toBeGreaterThan(0.75 * (1 - 0.4));
+      expect(mean(day)).toBeLessThan(0.75 * (1 - 0.25));
+    }
+    expect(mean(by[0])).toBeLessThan(0.56); // Monday is no longer near-certain
+  });
+});
+
+describe("Pair's lever (G-20 rulings 177, 178): it stakes what finding the twin pays at your time", () => {
+  it('pairStake is the twin at your time against the field, worked by hand on card 30', () => {
+    const f = pairField(30).ms;
+    for (const ms of [1500, 4000, 9000, 60000]) {
+      let beat = 0;
+      for (const t of f) beat += t === null || t > ms ? 1 : t === ms ? 0.5 : 0;
+      expect(pairStake(30, ms)).toBe(Math.round((beat / f.length) * 100));
+    }
+    // the slowest twin still beats every miss: about half the crowd today
+    const misses = f.filter((t) => t === null).length;
+    expect(pairStake(30, 600000)).toBe(Math.round((misses / f.length) * 100));
+  });
+
+  it('over 60 cards, for the twin and a wrong shape, bank and double: P, 2P, 0, -P; keep or switch is Hunch', () => {
+    for (const c of cards) {
+      const b = pairPickCard(c);
+      const meet = pairMeet(c, 'key-a');
+      const wrongShape = b.shapes.findIndex((_, i) => i !== b.lit && i !== b.twin);
+      for (const blind of [b.twin, wrongShape]) {
+        for (const ms of [2500, 8000]) {
+          const P = pairStake(c, ms);
+          const twin = blind === b.twin;
+          const right = twin && P >= 50;
+          for (const kept of [true, false]) {
+            const bank = pairOutcome(c, { blind, ms, meet, kept }, 'bank');
+            const dbl = pairOutcome(c, { blind, ms, meet, kept }, 'double');
+            const none = pairOutcome(c, { blind, ms, meet, kept }, null);
+            expect([bank.base, bank.right, bank.stake]).toEqual([twin ? P : 0, right, P]);
+            expect(bank.paid).toBe(right ? P : 0);
+            expect(dbl.paid).toBe(right ? 2 * P : P === 0 ? 0 : -P);
+            expect(none.paid).toBe(twin ? P : 0);
+            const offered = meet.crowd !== undefined && meet.crowd !== blind;
+            const hunch = meet.crowd === undefined ? 0 : meetHunch(blind, meet.crowd, offered && !kept ? 'switch' : 'keep', b.twin, pickDistance);
+            expect(dbl.result).toEqual({ hands: dbl.paid, hunch, dares: pairDares('double', right), play: { blind, ms, four: meet.four, crowd: meet.crowd ?? null, offered, kept: offered ? kept : true, choice: 'double' } });
+            expect(none.result.dares).toBeUndefined();
+          }
+        }
+      }
+    }
   });
 });

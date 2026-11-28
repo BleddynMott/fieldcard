@@ -1,11 +1,15 @@
 // G-13: Sort's own rules (src/lib/rules/for-sort.ts). Worked examples by hand, and over 60 cards
 // the same output twice and in range. Also: the pools' drawn areas are true to the blobs' areas.
 import { describe, expect, it } from 'vitest';
+import { screens } from '../src/lib/rules/for-screens';
 import { blobPath, generateSort, pairsOut, sortResult } from '../src/lib/events/sort';
 import { sortScore } from '../src/lib/rules/for-events';
 import { dared, rightFor, stepResult } from '../src/lib/rules/for-day';
 import { cardsUp, outOfPlace, perfectShare, sortDares, sortField, sortOutcome, sortStake, truePlaces } from '../src/lib/rules/for-sort';
 
+// Sort's lever as it was on G-19 (ruling 171): the lever is on Pair since G-20, and Sort is off
+// the card, but its staked rule stays in the code and is tested on these settings
+const STAKED = { ...screens().dares, stake: { sort: 'perfect' } };
 const cards = Array.from({ length: 60 }, (_, i) => i + 1);
 
 describe('perfectShare: how many in 100 had nothing out of order', () => {
@@ -113,14 +117,14 @@ describe('over 60 cards', () => {
         const base = sortScore(r, field);
         expect(base).toBeGreaterThanOrEqual(0);
         expect(base).toBeLessThanOrEqual(100);
-        const right = rightFor('sort', { perfect: r.pairsOut === 0, base });
+        const right = rightFor('sort', { perfect: r.pairsOut === 0, base }, STAKED);
         expect(right).toBe(r.pairsOut === 0); // all five in order (G-18 ruling 164)
         // the stake is what all in order pays at the same time (G-19 rulings 171 and 174)
         const P = sortScore(sortResult([0, 1, 2, 3, 4], ms), field);
         expect(sortStake(card, ms)).toBe(P);
         if (right) expect(base).toBe(P);
-        const bank = sortOutcome(card, r, 'bank');
-        const dbl = sortOutcome(card, r, 'double');
+        const bank = sortOutcome(card, r, 'bank', STAKED);
+        const dbl = sortOutcome(card, r, 'double', STAKED);
         expect([bank.base, bank.right, bank.stake]).toEqual([base, right, P]);
         expect(bank.paid).toBe(right ? P : 0);
         expect(dbl.paid).toBe(right ? 2 * P : P === 0 ? 0 : -P);
@@ -129,7 +133,7 @@ describe('over 60 cards', () => {
         expect(dbl.result).toEqual(stepResult('sort', dbl.paid, { dares: sortDares('double', right), play: { order: r.order, timeMs: r.timeMs, pairsOut: r.pairsOut, choice: 'double' } }));
         expect(bank.result.dares).toEqual(sortDares('bank', right));
         // no lever: the base as it is
-        const none = sortOutcome(card, r, null);
+        const none = sortOutcome(card, r, null, STAKED);
         expect(none.paid).toBe(base);
         expect(none.result).toEqual(stepResult('sort', base, { play: { order: r.order, timeMs: r.timeMs, pairsOut: r.pairsOut } }));
       }
@@ -170,13 +174,13 @@ describe('the stake by hand (G-19 ruling 171)', () => {
   it('card 47 at 6 s: P is 90; in order pays 90 or 180; one pair out (48) pays 0 or -90', () => {
     expect(sortStake(47, 6000)).toBe(90);
     const inOrder = sortResult([0, 1, 2, 3, 4], 6000);
-    expect(sortOutcome(47, inOrder, 'bank')).toMatchObject({ base: 90, right: true, stake: 90, paid: 90 });
-    expect(sortOutcome(47, inOrder, 'double')).toMatchObject({ base: 90, right: true, stake: 90, paid: 180 });
+    expect(sortOutcome(47, inOrder, 'bank', STAKED)).toMatchObject({ base: 90, right: true, stake: 90, paid: 90 });
+    expect(sortOutcome(47, inOrder, 'double', STAKED)).toMatchObject({ base: 90, right: true, stake: 90, paid: 180 });
     const onePair = sortResult([1, 0, 2, 3, 4], 6000);
-    expect(sortOutcome(47, onePair, 'bank')).toMatchObject({ base: 48, right: false, stake: 90, paid: 0 });
-    expect(sortOutcome(47, onePair, 'double')).toMatchObject({ base: 48, right: false, stake: 90, paid: -90 });
+    expect(sortOutcome(47, onePair, 'bank', STAKED)).toMatchObject({ base: 48, right: false, stake: 90, paid: 0 });
+    expect(sortOutcome(47, onePair, 'double', STAKED)).toMatchObject({ base: 48, right: false, stake: 90, paid: -90 });
     // backwards scores 0, and a wrong double still costs P
-    expect(sortOutcome(47, sortResult([4, 3, 2, 1, 0], 6000), 'double')).toMatchObject({ base: 0, stake: 90, paid: -90 });
+    expect(sortOutcome(47, sortResult([4, 3, 2, 1, 0], 6000), 'double', STAKED)).toMatchObject({ base: 0, stake: 90, paid: -90 });
     // a slower perfect order is worth less: P falls with time, to the floor of all the perfect
     expect(sortStake(47, 10000)).toBe(63);
     expect(sortStake(47, 60000)).toBe(59);

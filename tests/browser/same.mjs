@@ -56,7 +56,7 @@ export async function revealInPlace(b, who) {
  *  words, on whatever state it is called on. */
 export async function noLever(b, who) {
   const got = await b.eval(`({ levers: document.querySelectorAll('[data-btn=bank], [data-btn=double]').length, text: document.querySelector('svg.stage').textContent })`);
-  expect(got.levers === 0 && !got.text.includes('Sure of 50?') && !got.text.includes('All in order?') && !/BANKED|DOUBLED|UNDER 50|NOT ALL IN ORDER|DOUBLE LOST/.test(got.text), `${who}: no lever and none of its words (one lever a day, on Sort)`);
+  expect(got.levers === 0 && !got.text.includes('Sure of 50?') && !got.text.includes('All in order?') && !/BANKED|DOUBLED|UNDER 50|NOT ALL IN ORDER|DOUBLE LOST/.test(got.text), `${who}: no lever and none of its words (one lever a day, on Pair)`);
 }
 
 /** Ruling 125: the lever asks at the same size and place on every step that has one; the words

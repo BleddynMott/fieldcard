@@ -6,6 +6,7 @@ import type { SortResult } from '../events/sort';
 import type { DareChoice } from './dare';
 import { paidFor, rightFor, stakeFor, stepResult, type Dares, type StepResult } from './for-day';
 import { sortScore } from './for-events';
+import { screens } from './for-screens';
 
 /** The field for Sort: every simulated player's result on the same five pools. */
 export const sortField = (card: number): SortResult[] => crowdFor(card).players.map((p) => p.results.sort);
@@ -77,12 +78,14 @@ export interface SortOutcome {
 }
 
 /** Sort's result from the rules: the one place it is put together (it was in the screen). choice
- *  null: no lever offered, the base as it is. */
-export function sortOutcome(card: number, mine: SortResult, choice: DareChoice | null): SortOutcome {
+ *  null: no lever offered, the base as it is. p: the dares settings; since G-20 the lever is on
+ *  Pair and Sort is named in no stake, so it would stake its base; its tests pass Sort's G-19
+ *  stake to keep the rule tested while it is off the card. */
+export function sortOutcome(card: number, mine: SortResult, choice: DareChoice | null, p = screens().dares): SortOutcome {
   const field = sortField(card);
   const base = sortScore(mine, field);
-  const right = rightFor('sort', { perfect: mine.pairsOut === 0, base });
-  const stake = stakeFor('sort', base, sortStake(card, mine.timeMs, field));
+  const right = rightFor('sort', { perfect: mine.pairsOut === 0, base }, p);
+  const stake = stakeFor('sort', base, sortStake(card, mine.timeMs, field), p);
   const paid = paidFor(base, right, choice, stake);
   const result = stepResult('sort', paid, {
     ...(choice ? { dares: sortDares(choice, right) } : {}),

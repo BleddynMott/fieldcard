@@ -1,10 +1,13 @@
 // G-12: Pair played through by tap from Ready to Next, on several cards: the twin tapped on one
-// and a wrong shape on others, keep on one and switch on another where the four disagree. Pair
-// offers no lever (G-18: one lever a day, on Sort since ruling 163), so the reveal follows keep or switch. The twin, the four and the score are worked out here in Node
-// from the rules (loaded through Vite, no browser), and the stored result must equal them: the
-// screen asks and shows, it does not score.
+// and a wrong shape on others, keep on one and switch on another where the four disagree. Since
+// G-20 (rulings 177, 178) Pair carries the one lever, after keep or switch: it stakes P, what
+// finding the twin pays at your time, so bank pays P or 0 and double 2P or -P. The lever's four
+// numbers are read off the page and checked against P worked out here by hand from the field.
+// The twin, the four and the score are worked out here in Node from the rules (loaded through
+// Vite, no browser), and the stored result must equal them: the screen asks and shows, it does
+// not score.
 import { expect, launch } from './cdp.mjs';
-import { doubleTapStays, focusIsWhite, heard, noLever, openingSays, paidSays, readyInPlace, rulesServer } from './same.mjs';
+import { doubleTapStays, focusIsWhite, heard, leverAsks, openingSays, paidSays, readyInPlace, revealAfterStep, rulesServer, watchTimers } from './same.mjs';
 
 const KEY = 'play-test-key';
 const vite = await rulesServer('pair');
@@ -28,10 +31,10 @@ try {
     return null;
   };
   const cases = [
-    { name: 'the twin, the four agree', twin: true, offered: false, meet: null, waitMs: 2600 },
-    { name: 'a wrong shape, switch', twin: false, offered: true, meet: 'switch', waitMs: 0 },
-    { name: 'a wrong shape, keep', twin: false, offered: true, meet: 'keep', waitMs: 0 },
-    { name: 'the twin, the four disagree, keep', twin: true, offered: true, meet: 'keep', waitMs: 600 },
+    { name: 'the twin, the four agree, banked', twin: true, offered: false, meet: null, waitMs: 2600, choice: 'bank' },
+    { name: 'a wrong shape, switch, doubled', twin: false, offered: true, meet: 'switch', waitMs: 0, choice: 'double' },
+    { name: 'a wrong shape, keep, banked', twin: false, offered: true, meet: 'keep', waitMs: 0, choice: 'bank' },
+    { name: 'the twin, the four disagree, keep, doubled', twin: true, offered: true, meet: 'keep', waitMs: 600, choice: 'double' },
   ];
   const used = [];
   for (const c of cases) {
@@ -61,7 +64,7 @@ try {
     await readyInPlace(b, 'Pair', 'One shadow is lit. Tap its twin.');
     await openingSays(b, 'Pair', 'PAIR', 6); // G-18 FL1
     await b.press('ready');
-    await b.waitFor('document.querySelectorAll("[data-btn^=shape-]").length === 12', 4000, 'twelve cut-outs');
+    await b.waitFor('document.querySelectorAll("[data-btn^=shape-]").length === 16', 4000, 'sixteen cut-outs');
     expect((await b.eval('[...document.querySelectorAll("[data-btn^=shape-]")].findIndex((e) => e.hasAttribute("data-lit"))')) === board.lit, 'the lit shape to be the board\'s');
     // what is drawn is what the rules say each shape shows: its look, and that many beads
     const drawn = await b.eval('[...document.querySelectorAll("[data-look]")].map((e) => [e.dataset.look, e.querySelectorAll("[data-bead]").length])');
@@ -96,29 +99,53 @@ try {
       expect((await b.eval('!!document.querySelector("[data-btn=a]")')) === false, 'no keep or switch when the four agree with you');
       await doubleTapStays(b, 284, 645, 'pair', 'Pair, Carry on');
     }
-    // no lever: the reveal is the very next state
+    // the lever follows keep or switch (G-20 ruling 178)
     await b.waitFor('document.querySelector("output").dataset.state !== "four"', 4000, 'the four to be left');
-    expect((await out('state')) === 'reveal', 'the reveal straight after keep or switch, got ' + (await out('state')));
-    await noLever(b, 'Pair');
+    expect((await out('state')) === 'lever', 'the lever straight after keep or switch, got ' + (await out('state')));
+    expect((await b.text()).includes('PAIR'), 'the lever to carry Pair\'s tag');
+    await leverAsks(b, 'Pair', D.leverAsk('pair'));
+    const odds = await b.eval(`['bank', 'double'].map((c) => [document.querySelector('[data-odds-right=' + c + ']')?.textContent, document.querySelector('[data-odds-wrong=' + c + ']')?.textContent])`);
+    expect((await out('result')) === '', 'nothing stored before the lever is thrown');
+    await watchTimers(b);
+    if (c.choice === 'double') {
+      // throw the lever by hand
+      const from = await b.stagePoint(195, 474);
+      const to = await b.stagePoint(287, 566);
+      await b.drag([from, [(from[0] + to[0]) / 2, from[1] + 20], to]);
+    } else await b.press('bank');
+    await b.waitFor('document.querySelector("output").dataset.state === "reveal"', 4000, 'the reveal');
+    await revealAfterStep(b, 'Pair');
 
     // the stored result against the rules, from the play record alone
     const stored = JSON.parse(await out('result'));
     const play = stored.play;
-    expect(play.blind === tap && !('choice' in play) && stored.dares === undefined && play.offered === c.offered && play.kept === (c.meet !== 'switch'), 'the play record to be what was played, with no choice and no dare: ' + JSON.stringify(play));
+    expect(play.blind === tap && play.choice === c.choice && play.offered === c.offered && play.kept === (c.meet !== 'switch'), 'the play record to be what was played: ' + JSON.stringify(play));
     expect(JSON.stringify(play.four) === JSON.stringify(meet.four) && play.crowd === meet.crowd, 'the four and the crowd in the record to be the rules\' for this key');
     expect(Number.isInteger(play.ms) && play.ms >= c.waitMs && play.ms < c.waitMs + 4000, 'the time to run from the shapes showing to Lock in, got ' + play.ms);
     const twin = play.blind === board.twin;
-    const base = P.pairPickScore(twin, play.ms, P.pairField(c.card).ms);
-    const points = base; // with no lever the step pays its score as it is
+    // P by hand: the share of the field's blind taps that finding the twin at this time beats,
+    // a miss beaten, a slower tap beaten, a tie half (G-20 ruling 178)
+    const field = P.pairField(c.card).ms;
+    let beat = 0;
+    for (const t of field) beat += t === null || t > play.ms ? 1 : t === play.ms ? 0.5 : 0;
+    const stake = Math.round((beat / field.length) * 100);
+    const minus = (x) => (x < 0 ? `\u2212${-x}` : `${x}`);
+    expect(JSON.stringify(odds) === JSON.stringify([[`${stake}`, 'WRONG 0'], [`${2 * stake}`, `WRONG ${minus(-stake)}`]]), `the lever to show bank ${stake} or 0, double ${2 * stake} or -${stake}, got ${JSON.stringify(odds)}`);
+    const base = twin ? stake : 0;
+    expect(base === P.pairPickScore(twin, play.ms, field), 'the base to be the rules\' score');
+    const right = twin && base >= 50;
+    // the pay written out by hand, not through the rules' functions
+    const points = { 'bank:true': stake, 'bank:false': 0, 'double:true': 2 * stake, 'double:false': stake === 0 ? 0 : -stake }[`${c.choice}:${right}`];
+    const dares = { 'bank:true': [0, 0], 'bank:false': [0, 0], 'double:true': [1, 1], 'double:false': [1, 0] }[`${c.choice}:${right}`];
     const hunch = R.meetHunch(play.blind, play.crowd, play.kept ? 'keep' : 'switch', board.twin, R.pickDistance);
-    const want = D.stepResult('pair', points, { extraHunch: hunch, play });
+    const want = D.stepResult('pair', points, { extraHunch: hunch, dares: { taken: dares[0], offered: 1, cameOff: dares[1] }, play });
     expect(JSON.stringify(stored) === JSON.stringify(want), `the stored result to be the rules' ${JSON.stringify({ ...want, play: undefined })}, got ${JSON.stringify({ ...stored, play: undefined })}`);
-    expect(c.twin ? stored.hands === base && base > 0 : stored.hands === 0, 'Hands to be the blind tap\'s score');
+    expect(stored.hands === points, 'Hands to be what the lever paid');
+    c.paid = { stake, base, right, points, old: base }; // old: what Pair paid before G-20, with no lever
 
-    // the reveal shows that result, on the same screen
-    // the big number is the stored Hands, captioned OF 100 as every step with no lever is;
-    // keep or switch's Hunch, when it is not 0, is the one line under it (ruling 124)
-    await paidSays(b, 'Pair', { paid: stored.hands, caption: D.PLAIN_CAPTION, choice: null, right: true, hunch });
+    // the reveal shows that result, on the same screen: the big number is the stored Hands,
+    // captioned by the lever; keep or switch's Hunch, when it is not 0, is the one line under it
+    await paidSays(b, 'Pair', { paid: stored.hands, caption: D.leverCaption(base, right, c.choice, 'pair'), choice: c.choice, right, hunch });
     expect(stored.hunch === hunch, 'the stored Hunch to be keep or switch\'s');
     expect((await b.eval('document.querySelector("[data-truth]").dataset.truth')) === String(board.twin), 'the white ring to be on the twin');
     expect((await b.eval('document.querySelector("[data-mine]").dataset.mine')) === String(c.meet === 'switch' ? meet.crowd : tap), 'your yellow light to be on your final pick');
@@ -131,7 +158,7 @@ try {
     await b.sleep(450);
     await b.press('go-on');
     await b.waitFor('document.querySelector("[data-screen]").dataset.screen === "sort"', 4000, 'Go on to reach Sort');
-    lines.push(`card ${c.card}: ${c.name} = ${stored.hands} Hands, ${stored.hunch} Hunch`);
+    lines.push(`card ${c.card}: ${c.name}: P ${c.paid.stake}, paid ${stored.hands} (was ${c.paid.old}), Hunch ${stored.hunch}`);
   }
   expect(b.errors.length === 0, 'no page errors, got: ' + b.errors.join('; '));
   console.log('pair: ' + lines.join('; '));
