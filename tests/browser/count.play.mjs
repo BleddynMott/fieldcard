@@ -7,7 +7,7 @@
 // a score. The truth is the signed game's target, computed here too.
 import { deepStrictEqual } from 'node:assert';
 import { expect, launch } from './cdp.mjs';
-import { focusIsWhite, noLever, paidSays, readyInPlace, rulesServer } from './same.mjs';
+import { focusIsWhite, noLever, openingSays, paidSays, railOf, readyInPlace, rulesServer } from './same.mjs';
 
 const vite = await rulesServer('count');
 const load = (f) => vite.ssrLoadModule(f);
@@ -48,7 +48,8 @@ async function play(b, card, blind, meet, sure) {
 
   await b.goto(`${process.env.BASE}/?card=${card}&at=count`);
   await state(b, 'ready');
-  await readyInPlace(b, 'Count', 'They cross once.');
+  await readyInPlace(b, 'Count', 'Count the lit ones. They cross once.');
+  await openingSays(b, 'Count', 'COUNT', 2); // G-18 FL1
   expect(Number(await data(b, 'max')) === MAX, 'the rail to run to guessMax');
   expect(Number(await data(b, 'figures')) === game.figures.length, 'the screen to run the signed game');
 
@@ -98,6 +99,7 @@ async function play(b, card, blind, meet, sure) {
   const final = agreed || meet === 'keep' ? blind : crowd;
   // no lever: the reveal is the very next thing shown
   await state(b, 'reveal', 4000);
+  expect(((await railOf(b)) ?? '').split(' ')[1] === 'at', 'the footlights on the reveal too, Count marked (G-18 FL1)');
   await noLever(b, 'Count');
   const stored = JSON.parse(await data(b, 'result'));
   // recomputed from the play record, with the rules and nothing of the screen's

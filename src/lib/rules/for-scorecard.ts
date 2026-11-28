@@ -59,6 +59,14 @@ export function railLamps(results: Partial<Record<StepId, StepResult>>, at: Step
   });
 }
 
+/** What a game's sign says under its name (G-18 FL1): which game of the day it is and how many
+ *  are left; the last says so. */
+export function signSub(step: StepId): string {
+  const n = STEPS.indexOf(step) + 1;
+  const left = STEPS.length - n;
+  return `GAME ${n} OF ${STEPS.length} · ${left > 0 ? `${left} TO GO` : 'LAST ONE'}`;
+}
+
 /** A number with a real minus sign, as the look writes a loss ("−10"). */
 export const signed = (n: number): string => (n < 0 ? `−${Math.abs(n)}` : String(n));
 

@@ -25,7 +25,8 @@
   import { stopParams } from '../lib/config';
   import { markerAt, round } from '../lib/events/stop';
   import { dareStopCard } from '../lib/rules/dare';
-  import { stepResult, STEPS, type StepId, type StepResult } from '../lib/rules/for-day';
+  import { stepResult, type StepId, type StepResult } from '../lib/rules/for-day';
+  import { signSub } from '../lib/rules/for-scorecard';
   import { openStopPoints, peekField, simPeekLine, stopFields } from '../lib/rules/for-stop';
   import { BAR, crowdedThird, goScores, stopColumn } from '../lib/rules/for-stop-reveal';
   import { columns, CX, type BulbKind } from '../lib/stage';
@@ -44,8 +45,8 @@
   // between: it rests where you stopped it. reveal: the crowd's cards go up.
   type Phase = 'intro' | 'offer' | 'ready' | 'running' | 'between' | 'reveal';
   let phase = $state('intro' as Phase);
-  /** The game's place in the day, for its sign: Stop is the first of nine. */
-  const ORDINAL = `GAME ${STEPS.indexOf('stop') + 1} OF ${STEPS.length}`;
+  /** The game's place in the day, for its sign: GAME 1 OF 9 · 8 TO GO (G-18 FL1). */
+  const ORDINAL = signSub('stop');
   const LINE = 'Stop the light over empty seats.';
 
   // the light runs once along the bar by itself, at go 1's own speed, then goes dark: nothing is

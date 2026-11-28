@@ -4,8 +4,11 @@
   // meet the crowd's answer (keep or switch), throw the lever on a day Count offers it (double or
   // bank; one lever a day, on Sort since G-18 ruling 163), and see the truth.
   // Every score comes from src/lib/rules/for-count.ts, which calls the rules; this file draws.
+  // G-18 FL1: it opens on its sign with its rule by the thumb; nine footlights on the stage edge.
   import ArcRail from '../components/count/ArcRail.svelte';
   import Figure from '../components/count/Figure.svelte';
+  import Footlights from '../components/understood/Footlights.svelte';
+  import Opening from '../components/understood/Opening.svelte';
   import Ask from '../components/lever/Ask.svelte';
   import Paid from '../components/lever/Paid.svelte';
   import Apron from '../components/stage/Apron.svelte';
@@ -35,7 +38,7 @@
   import { heldNext } from '../lib/press';
   import { tokenMs } from '../lib/tokens';
 
-  let { card, onstart, onresult, onnext }: { card: number; results: Partial<Record<StepId, StepResult>>; onstart: () => void; onresult: (r: StepResult) => void; onnext: () => void } = $props();
+  let { card, results, onstart, onresult, onnext }: { card: number; results: Partial<Record<StepId, StepResult>>; onstart: () => void; onresult: (r: StepResult) => void; onnext: () => void } = $props();
 
   const gel = 'var(--count)';
   const p = countParams();
@@ -154,17 +157,19 @@
         {/each}
       {/if}
       <Curtains w={40} y2={front} />
-      <Tag label="COUNT" {gel} />
-      {#if phase === 'ready'}
-        <Title lines={['Count the', 'lit ones.']} sub="They cross once." />
-      {:else}
-        <Title lines={['How many?']} />
-      {/if}
+      {#if phase !== 'ready'}<Tag label="COUNT" {gel} />{/if}
       <Apron y={front} sill />
+      <Footlights y={front} {results} at="count" />
       <ArcRail value={n} max={day.max} active={phase !== 'ready'} onchange={(v) => (n = v)} />
       <FlapNumber cx={195} y={524} value={n} />
       <Heads rows={[[672, 2, 11], [708, 2.7, 8]]} rim="var(--you)" seed={52} />
       <Shade y={600} />
+      <!-- drawn after the shade, so the line by the thumb is over everything (G-18 FL1) -->
+      {#if phase === 'ready'}
+        <Opening step="count" line="Count the lit ones. They cross once." y={614} />
+      {:else}
+        <text x="195" y="614" class="t-body line cream mid" data-line>How many lit ones?</text>
+      {/if}
       {#if phase === 'ready'}
         <Button y={630} label="Ready" onclick={ready} id="ready" />
       {:else}
@@ -181,6 +186,7 @@
       <TopStage />
       <Rail y={192} numbers={meetNumbers} you={n} crowd={day.crowd} />
       <House counts={meetHill} seed={181} />
+      <Footlights y={250} {results} at="count" />
       <Shade y={540} />
       <TwoButtons y={606} a={`Keep ${n}`} b={`Switch to ${day.crowd}`} ona={() => met('keep')} onb={() => met('switch')} />
     </g>
@@ -200,6 +206,7 @@
       <TopStage />
       <Rail y={192} {numbers} you={outcome.play.final} crowd={day.crowd} truth={outcome.play.truth} />
       <House counts={crowdHill} you={yourColumn >= 0 ? [yourColumn] : []} seed={181} />
+      <Footlights y={250} {results} at="count" />
       {#if truthColumn >= 0}<Beam x={CX[truthColumn]} y1={204} truth />{/if}
       <Shade y={560} />
       <Paid step="count" paid={outcome.result.hands} base={outcome.base} right={outcome.right} choice={outcome.play.choice} hunch={outcome.result.hunch} />

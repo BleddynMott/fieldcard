@@ -14,11 +14,11 @@
   const dome = (cx: number) => `M${cx - 7.5} ${y} A7.5 7.5 0 0 1 ${cx + 7.5} ${y}Z`;
 </script>
 
-<g data-rail={lamps.map((l) => (l.current ? 'at' : l.played ? l.state : 'to')).join(' ')}>
+<g data-foot-rail={lamps.map((l) => (l.current ? 'at' : l.played ? l.state : 'to')).join(' ')}>
   {#each lamps as l, i (l.step)}
     {@const on = l.state === 'lit' || l.current}
     {@const gel = `var(--${LIGHT[l.step]})`}
-    <g data-rail-lamp={l.step} data-state={l.current ? 'at' : l.played ? l.state : 'to'}>
+    <g data-foot-rail-lamp={l.step} data-state={l.current ? 'at' : l.played ? l.state : 'to'}>
       <ellipse cx={x(i)} cy={y + 1.5} rx="10" ry="2.6" style="fill:var(--pit)" />
       {#if on}<circle cx={x(i)} cy={y - 3} r={l.current ? 17 : 10} opacity={l.current ? 0.75 : 0.5} filter="url(#fc-blur6)" style:fill={gel} />{/if}
       {#if on}
@@ -31,7 +31,8 @@
       {#if l.current}<path d="M{x(i) - 11} {y + 0.5} A11 11 0 0 1 {x(i) + 11} {y + 0.5}" fill="none" stroke-width="1.7" style="stroke:var(--white)" />{/if}
       <!-- this game's own number is its reveal's big score: not said twice -->
       {#if l.played && !l.current}
-        <text x={x(i)} y={y + 15} class="t-dots dots-xs mid" data-rail-paid style:fill={l.state === 'lost' ? 'var(--lose)' : l.state === 'lit' ? 'var(--you)' : 'var(--mute)'}>{l.text}</text>
+        <rect x={x(i) - 15} y={y + 5} width="30" height="14" rx="3" opacity=".85" style="fill:var(--pit)" />
+        <text x={x(i)} y={y + 16} class="t-dots dots-xs mid" data-foot-rail-paid style:fill={l.state === 'lost' ? 'var(--lose)' : l.state === 'lit' ? 'var(--you)' : 'var(--mute)'}>{l.text}</text>
       {/if}
     </g>
   {/each}
