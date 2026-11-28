@@ -14,6 +14,8 @@
   import Find from './screens/Find.svelte';
   import HideSeek from './screens/HideSeek.svelte';
   import Home from './screens/Home.svelte';
+  import Interval from './screens/Interval.svelte';
+  import { ACTS } from './lib/rules/for-scorecard';
   import Jump from './screens/Jump.svelte';
   import Pair from './screens/Pair.svelte';
   import Read from './screens/Read.svelte';
@@ -40,7 +42,7 @@
   const date = boardDate(card === null ? today : dayOfCard(card));
   const opensOn = boardDate(parseDay(config.launch));
 
-  type Screen = 'home' | StepId | 'scorecard';
+  type Screen = 'home' | StepId | 'scorecard' | 'interval';
 
   if (card !== null && at) {
     for (const s of STEPS) {
@@ -87,8 +89,24 @@
       store.finish(card);
       refresh();
     }
+    // G-18 FL3: going on into act II or act III by hand, the curtain comes down for an interval
+    // first; it stores nothing. A card opened part way (?at=) goes straight to its step.
+    if (byHand && !attempt?.finished && (move.screen === ACTS[1][0] || move.screen === ACTS[2][0])) {
+      after = move.screen;
+      act = move.screen === ACTS[1][0] ? 0 : 1;
+      screen = 'interval';
+      hold();
+      return;
+    }
     screen = move.screen;
     if (byHand) hold();
+  }
+
+  let after: Screen = $state('home');
+  let act: 0 | 1 = $state(0);
+  function goOn() {
+    screen = after;
+    hold();
   }
 
   // a new screen takes no finger for a beat: a double tap on Next must not press what comes next
@@ -159,6 +177,8 @@
   <Read {card} {results} onstart={start('read')} onresult={result('read')} onnext={() => next()} />
 {:else if screen === 'find'}
   <Find {card} {results} onstart={start('find')} onresult={result('find')} onnext={() => next()} />
+{:else if screen === 'interval'}
+  <Interval {act} {results} ongo={goOn} />
 {:else if screen === 'scorecard' && day}
   <ScorecardScreen {card} {day} {results} streakDays={streakLine.current} {preview} onagain={again} />
 {:else}

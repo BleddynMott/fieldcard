@@ -127,7 +127,10 @@ try {
     expect(!end.includes('Hunch '), 'no wording of the screen\'s own for the Hunch');
     expect(end.includes(c.twin ? 'Found in ' : 'Your tap missed.'), 'the line under the fact to say what your tap did');
     await b.press('next');
-    await b.waitFor('document.querySelector("[data-screen]").dataset.screen === "sort"', 4000, 'Next to reach Sort');
+    await b.waitFor('document.querySelector("[data-screen]").dataset.screen === "interval"', 4000, 'Next to reach the interval after act II (G-18 FL3)');
+    await b.sleep(450);
+    await b.press('go-on');
+    await b.waitFor('document.querySelector("[data-screen]").dataset.screen === "sort"', 4000, 'Go on to reach Sort');
     lines.push(`card ${c.card}: ${c.name} = ${stored.hands} Hands, ${stored.hunch} Hunch`);
   }
   expect(b.errors.length === 0, 'no page errors, got: ' + b.errors.join('; '));

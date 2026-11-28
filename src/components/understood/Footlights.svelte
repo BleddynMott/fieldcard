@@ -10,7 +10,8 @@
 
   let { y, results, at }: { y: number; results: Partial<Record<StepId, StepResult>>; at: StepId | null } = $props();
   const lamps = $derived(railLamps(results, at));
-  const x = (i: number) => 35 + i * 40;
+  // in three acts of three, with a gap between acts (G-18 FL3)
+  const x = (i: number) => 30 + i * 36 + Math.floor(i / 3) * 24;
   const dome = (cx: number) => `M${cx - 7.5} ${y} A7.5 7.5 0 0 1 ${cx + 7.5} ${y}Z`;
 </script>
 

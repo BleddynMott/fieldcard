@@ -25,7 +25,7 @@ try {
     // nine footlights with Stop's marked (nothing played yet, so the rest are to come)
     await b.waitFor(state('intro'), 4000, 'the intro');
     const sign = await b.eval(`(() => { const s = document.querySelector('[data-sign]'); return s ? s.dataset.sign + '|' + s.dataset.signSub : null; })()`);
-    expect(sign === 'STOP|GAME 1 OF 9 · 8 TO GO', `the sign to say STOP, GAME 1 OF 9 · 8 TO GO, got ${sign}`);
+    expect(sign === 'STOP|ACT I · 1 OF 3', `the sign to say STOP, ACT I · 1 OF 3, got ${sign}`);
     expect((await b.eval(`document.querySelector('[data-line]')?.textContent`)) === 'Stop the light over empty seats.', 'one line above the thumb');
     expect((await b.eval(`document.querySelector('[data-foot-rail]')?.dataset.footRail`)) === 'at to to to to to to to to', 'nine footlights, Stop\'s marked');
     expect(!(await b.text()).includes('Peek'), 'no peek asked before the first tap');

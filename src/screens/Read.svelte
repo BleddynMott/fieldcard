@@ -66,7 +66,7 @@
     <NextButton onclick={none} />
   </Stage>
 {:else if !opened}
-  <Stage label="The graph read, game 8 of 9: {LINES[setup.form]}">
+  <Stage label="The graph read, act III, 2 of 3: {LINES[setup.form]}">
     <TopStage />
     <BulbBar y={204} states={CX10.map(() => 'off')} xs={CX10} />
     <House counts={CX10.map(() => 0)} xs={CX10} seed={211} />

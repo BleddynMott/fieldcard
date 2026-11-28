@@ -149,11 +149,11 @@ export async function resultSays(b, who, { points, better }) {
  *  ones by state, 'to' for those to come. */
 export const railOf = (b) => b.eval(`document.querySelector('[data-foot-rail]')?.dataset.footRail ?? null`);
 
-/** G-18 FL1: a game opens on its sign (its footlight's name, GAME n OF 9 · n TO GO) and the nine
- *  footlights, with this game marked and none after it played. n is 1 to 9. */
+/** G-18 FL1 and FL3: a game opens on its sign (its footlight's name, ACT II · 2 OF 3) and the
+ *  nine footlights, with this game marked and none after it played. n is 1 to 9. */
 export async function openingSays(b, who, name, n) {
   const sign = await b.eval(`(() => { const s = document.querySelector('[data-sign]'); return s ? s.dataset.sign + '|' + s.dataset.signSub : null; })()`);
-  const want = `${name}|GAME ${n} OF 9 · ${n < 9 ? `${9 - n} TO GO` : 'LAST ONE'}`;
+  const want = `${name}|ACT ${['I', 'II', 'III'][Math.floor((n - 1) / 3)]} · ${((n - 1) % 3) + 1} OF 3`;
   expect(sign === want, `${who}: the sign to say ${want}, got ${sign}`);
   const rail = ((await railOf(b)) ?? '').split(' ');
   expect(rail.length === 9 && rail[n - 1] === 'at' && rail.slice(n).every((s) => s === 'to'), `${who}: nine footlights with game ${n} marked and none after it played, got ${rail.join(' ')}`);

@@ -1,7 +1,7 @@
 // G-16: what the scorecard says. Worked examples by hand, and properties over 60 cards.
 import { describe, expect, it } from 'vitest';
 import { abandonedStep, dayRecord, stepResult, STEPS, type DayRecord, type StepId, type StepResult } from '../src/lib/rules/for-day';
-import { footlights, personalityLine, railLamps, saidLine, signSub, shareText, SHORT, signed } from '../src/lib/rules/for-scorecard';
+import { ACTS, actOf, footlights, interval, personalityLine, railLamps, saidLine, signSub, shareText, SHORT, signed } from '../src/lib/rules/for-scorecard';
 
 const cards = Array.from({ length: 60 }, (_, i) => i + 1);
 type Results = Partial<Record<StepId, StepResult>>;
@@ -112,11 +112,24 @@ describe('the small footlights on a game\'s stage edge (G-18 S1)', () => {
 });
 
 describe('what a game\'s sign says (G-18 FL1)', () => {
-  it('which game of nine and how many are left, by hand', () => {
-    expect(signSub('stop')).toBe('GAME 1 OF 9 · 8 TO GO');
-    expect(signSub('hideseek')).toBe('GAME 5 OF 9 · 4 TO GO');
-    expect(signSub('read')).toBe('GAME 8 OF 9 · 1 TO GO');
-    expect(signSub('find')).toBe('GAME 9 OF 9 · LAST ONE');
+  it('which act and which of its three, by hand (FL3)', () => {
+    expect(signSub('stop')).toBe('ACT I · 1 OF 3');
+    expect(signSub('hideseek')).toBe('ACT II · 2 OF 3');
+    expect(signSub('read')).toBe('ACT III · 2 OF 3');
+    expect(signSub('find')).toBe('ACT III · 3 OF 3');
+  });
+});
+
+describe('three acts and the interval between them (G-18 FL3)', () => {
+  it('by hand: three acts of three in the card\'s order; the interval adds up what is played', () => {
+    expect(ACTS).toEqual([['stop', 'count', 'repeat'], ['jump', 'hideseek', 'pair'], ['sort', 'read', 'find']]);
+    expect([actOf('stop'), actOf('repeat'), actOf('jump'), actOf('pair'), actOf('sort'), actOf('find')]).toEqual([0, 0, 1, 1, 2, 2]);
+    const so: Results = { stop: stepResult('stop', 46), count: stepResult('count', 94, { extraHunch: 2 }), repeat: abandonedStep('repeat') };
+    const i = interval(so, 0);
+    expect(i.lamps.map((l) => [l.step, l.text, l.state])).toEqual([['stop', '46', 'lit'], ['count', '96', 'lit'], ['repeat', '0', 'left']]);
+    expect(i.points).toBe(46 + 96 + 0);
+    expect(i.next).toEqual(['JUMP', 'HIDE', 'PAIR']);
+    expect(interval({ ...so, jump: stepResult('jump', 12), hideseek: stepResult('hideseek', 56), pair: stepResult('pair', 60) }, 1)).toMatchObject({ points: 46 + 96 + 12 + 56 + 60, next: ['SORT', 'GRAPH', 'FIND'] });
   });
 });
 

@@ -39,7 +39,7 @@ async function ended(card, want) {
   expect(s.number === String(r.hands) && s.caption === 'OF 100 · SIMULATED CROWD', `the score at the left to be the stored ${r.hands}, OF 100, got ${JSON.stringify(s)}`);
   expect((await b.eval(at('points'))) === String(r.hands), 'the number shown to be the number stored');
   // Next is deaf for a moment after the end opens (a double tap on Bank lands on it)
-  await b.waitFor(`(document.querySelector('[data-btn="next"]')?.dispatchEvent(new MouseEvent('click', { bubbles: true })), document.querySelector("[data-screen]").dataset.screen === "jump")`, 4000, 'Next to reach Long jump');
+  await b.waitFor(`(document.querySelector('[data-btn="next"]')?.dispatchEvent(new MouseEvent('click', { bubbles: true })), document.querySelector("[data-screen]").dataset.screen === "interval")`, 4000, 'Next to reach the interval after act I (G-18 FL3)');
   // the card took the result: a step with none is marked as left, and says so in a notice
   expect(!(await b.eval('!!document.querySelector(".notice")')), `card ${card}: no "you left this step" notice after Next`);
   return r;

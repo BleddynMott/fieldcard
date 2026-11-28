@@ -349,7 +349,19 @@ try {
       keeps += played.kept ? 1 : 0;
       switches += played.switched ? 1 : 0;
       lines.push(`${STEP_NAME[step]}: ${played.did} = ${sign(r.hands + r.hunch)}`);
-      await next(step, D.STEPS[i + 1] ?? 'scorecard');
+      // G-18 FL3: after the third and the sixth game the curtain comes down for an interval
+      const act = step === 'repeat' ? 0 : step === 'pair' ? 1 : null;
+      if (act === null) await next(step, D.STEPS[i + 1] ?? 'scorecard');
+      else {
+        await next(step, 'interval');
+        const shown = await b.eval('(() => { const g = document.querySelector("[data-interval]"); return { act: Number(g.dataset.interval), points: Number(g.dataset.points), lamps: [...g.querySelectorAll("[data-act-lamp]")].map((l) => [l.dataset.actLamp, Number(l.dataset.paid)]) }; })()');
+        const want = S.interval(kept, act);
+        expect(shown.act === act && shown.points === D.dayScore(kept).points && JSON.stringify(shown.lamps) === JSON.stringify(want.lamps.map((l) => [l.step, l.paid])), `the interval after act ${act + 1} to show its three games and the points so far, got ${JSON.stringify(shown)}`);
+        expect(!(await b.text()).includes('in 100'), 'the interval not to say your place');
+        await b.sleep(450);
+        await b.press('go-on');
+        await onScreen(D.STEPS[i + 1]);
+      }
     }
 
     // ---- the scorecard against the nine results kept

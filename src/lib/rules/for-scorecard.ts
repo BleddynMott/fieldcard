@@ -60,12 +60,25 @@ export function railLamps(results: Partial<Record<StepId, StepResult>>, at: Step
   });
 }
 
-/** What a game's sign says under its name (G-18 FL1): which game of the day it is and how many
- *  are left; the last says so. */
+/** G-18 FL3: the nine games in three acts of three, in the card's order. */
+export const ACTS: StepId[][] = [STEPS.slice(0, 3), STEPS.slice(3, 6), STEPS.slice(6, 9)];
+export const ACT_NAME = ['I', 'II', 'III'];
+/** Which act a game is in, 0 to 2. */
+export const actOf = (step: StepId): number => Math.floor(STEPS.indexOf(step) / 3);
+
+/** The interval after an act (FL3): that act's three lamps with what they paid, the points so far
+ *  (the day's points from what is played; never your place, which Find yourself asks for), and
+ *  the next act's games by name. act: 0 or 1 (after the third act comes the scorecard). */
+export function interval(results: Partial<Record<StepId, StepResult>>, act: 0 | 1): { lamps: RailLamp[]; points: number; next: string[] } {
+  const all = railLamps(results, null);
+  return { lamps: all.filter((l) => ACTS[act].includes(l.step)), points: dayScore(results).points, next: ACTS[act + 1].map((s) => SHORT[s]) };
+}
+
+/** What a game's sign says under its name: which act and which of its three (G-18 FL3; FL1 said
+ *  GAME n OF 9 · n TO GO). */
 export function signSub(step: StepId): string {
-  const n = STEPS.indexOf(step) + 1;
-  const left = STEPS.length - n;
-  return `GAME ${n} OF ${STEPS.length} · ${left > 0 ? `${left} TO GO` : 'LAST ONE'}`;
+  const a = actOf(step);
+  return `ACT ${ACT_NAME[a]} · ${ACTS[a].indexOf(step) + 1} OF ${ACTS[a].length}`;
 }
 
 /** A number with a real minus sign, as the look writes a loss ("−10"). */
