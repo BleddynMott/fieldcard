@@ -26,7 +26,12 @@
     for (let i = 0; i < rows; i++) out.push(Array.from({ length: xs.length + 2 }, () => who(rng)));
     return out;
   });
-  const seatX = (c: number) => (c < 0 ? xs[0] - 27 : c >= xs.length ? xs[xs.length - 1] + 27 : xs[c]);
+  // a seat past each end of the row, at the row's own pitch (G-20 ruling 183): at a fixed 27 the
+  // five-column house (the read's, INK's G2) stood its end seats 27 from the first and last
+  // columns, which are 64 apart, so they paired up and looked to overlap. The stage cuts what
+  // falls past its frame.
+  const pitch = $derived(xs.length > 1 ? xs[1] - xs[0] : 27);
+  const seatX = (c: number) => (c < 0 ? xs[0] - pitch : c >= xs.length ? xs[xs.length - 1] + pitch : xs[c]);
   // a column you stand on keeps its last row for your card, so yours always shows
   const n = (c: number) => (you.includes(c) ? Math.min(counts[c] ?? 0, rows - 1) : (counts[c] ?? 0));
   const up = (i: number, c: number) => c >= 0 && c < xs.length && (i < n(c) || (you.includes(c) && i === n(c)));
