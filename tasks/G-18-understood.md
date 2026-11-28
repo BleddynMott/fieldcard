@@ -2,7 +2,7 @@
 
 ## Restart point (update after every step)
 
-- **Done:** part A (four faults, the review's fixes in); **part A2, the lever moved to Sort on his word (ruling 163)**, checks below; part B's page; the note on clicks; **his picks, 28 Nov: S1, H2, J2, F2, D2** and my other recommendations accepted (see "His picks" below). All three checks passed on `b6b9189`.
+- **Done:** part A (four faults, the review's fixes in); **part A2, the lever moved to Sort on his word (ruling 163)** and its review; all three checks passed on `7ae61c1`; part B's page; the note on clicks; **his picks, 28 Nov: S1, H2, J2, F2, D2** and my other recommendations accepted (see "His picks" below). All three checks passed on `b6b9189`.
 - **Next (a new chat):** part C, build the picks on three screens only (Stop with the peek, Hide and Seek's reveal, Long jump) plus F2 and D2, for his phone; drop the personality word (161 no); fill the read's empty column at 2 lamps (162 ok). And a new design pass, drawn before it is built: **the flow through the whole card**, which he says is still not good enough to know where you are.
 - **Rulings:** from 160, at the bottom.
 
