@@ -231,7 +231,7 @@
         <text x="195" y="372" class="t-body say cream mid">Round {offer.nextRound} makes it {offer.next}.</text>
         <text x="195" y="398" class="t-body line crowd mid">{offer.inTen === 0 ? 'Fewer than 1' : offer.inTen} in 10 cleared it.</text>
         <House counts={offer.counts} xs={CX10} rows={4} y0={466} dy={40} seed={172} />
-        <Footlights y={420} {results} at="repeat" />
+        <Footlights y={414} {results} at="repeat" />
         <Shade y={560} />
         <text x="195" y="618" class="t-body note mid">Miss a round and the {offer.hold} is gone.</text>
         <TwoButtons y={636} a={`Bank ${offer.hold}`} b="Go on" ona={bank} onb={goOn} />
@@ -244,7 +244,7 @@
           {end.inTen === 0 ? 'Fewer than 1' : end.inTen} in 10 {end.outcome === 'failed' ? `cleared round ${end.round}.` : 'got this far.'}
         </text>
         <House counts={end.counts} you={end.you} xs={CX10} rows={4} y0={466} dy={40} seed={172} rise />
-        <Footlights y={420} {results} at="repeat" />
+        <Footlights y={414} {results} at="repeat" />
         <Shade y={560} />
         <!-- what the step paid at the left, Next at the right, as on every reveal (ruling 123) -->
         <Score value={stored.hands} caption="OF 100" />
