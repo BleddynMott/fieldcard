@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fieldcard · the sound, round 4: real recordings (G-21)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Doto:wght@900&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* Mock-up page: values are written literally here (design/directions/ is exempt). */
+*{box-sizing:border-box}
+body{margin:0;background:#14070f;color:#ffe9cf;font:400 16px/1.45 Outfit,system-ui,sans-serif;padding:24px 22px 90px}
+h1{font:400 30px/1.05 Bungee,sans-serif;margin:0 0 10px;color:#ffd23f}
+h2{font:400 20px/1.15 Bungee,sans-serif;margin:44px 0 4px;padding-top:14px;border-top:2px solid #4a2436;color:#ffb884}
+h3{font:800 17px/1.2 Outfit,sans-serif;margin:2px 0 4px}
+h3 i{font:900 15px Doto,monospace;font-style:normal;background:#ffd23f;color:#14070f;border-radius:6px;padding:1px 8px;margin-right:8px}
+.ref h3 i{background:#5fd4c4}
+p{max-width:900px;margin:6px 0}
+.lead{font-size:17px}
+.box{background:#22101a;border:2px solid #4a2436;border-radius:12px;padding:12px 16px;max-width:900px;margin-top:14px}
+.rec{background:#2a1a08;border:2px solid #ffd23f;border-radius:12px;padding:14px 18px;max-width:900px;margin-top:30px}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;max-width:1240px;margin-top:10px}
+.opt{background:#22101a;border:1px solid #4a2436;border-radius:12px;padding:10px 14px 12px}
+.opt.ref{border-style:dashed;border-color:#3f7f77}
+.opt p{font-size:14px;line-height:1.35;color:#e6c9b4;margin:4px 0}
+.opt .src{font-size:12px;color:#b08f7c}
+.opt .src a{color:#b08f7c}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+button{font:400 13px Bungee,sans-serif;background:#ffd23f;color:#14070f;border:0;border-radius:10px;padding:10px 14px;cursor:pointer;box-shadow:0 4px 0 #8a6a00;touch-action:manipulation}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #8a6a00}
+button.soft{background:#3a1a26;color:#ffe9cf;box-shadow:0 4px 0 #000}
+button.on{background:#5fd4c4;box-shadow:0 4px 0 #1f6e64}
+.slider{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#22101a;border:2px solid #4a2436;border-radius:12px;padding:12px 16px;max-width:1040px;margin-top:12px}
+.slider input{width:300px;max-width:100%;accent-color:#ffd23f}
+.slider .n{font:900 34px Doto,monospace;color:#ffd23f;min-width:64px;text-align:right}
+.slider .w{font:800 14px Outfit;text-transform:uppercase;letter-spacing:.06em}
+table{border-collapse:collapse;margin:8px 0;font-size:14px}
+td,th{border:1px solid #4a2436;padding:4px 10px;text-align:left;vertical-align:top}
+th{background:#22101a}
+select{font:600 14px Outfit;padding:4px 6px;border-radius:6px;border:1px solid #4a2436;background:#22101a;color:#ffe9cf}
+.scene{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+code{font-size:14px;background:#22101a;padding:0 4px;border-radius:4px;color:#ffd23f}
+#status{font:800 13px Outfit;color:#b08f7c;text-transform:uppercase;letter-spacing:.06em}
+</style>
+</head>
+<body>
+<h1>The sound, round 4: real recordings</h1>
+<p class="lead">Every sound here is a recording from <b>Freesound</b>, CC0 (free for a paid game, no credit owed). Each is cut short and set to the same loudness as the rest of its section. Nothing is made by the page.</p>
+<p>Pick one id per section. <b>Teal, dashed</b> = the round 2 sound you liked, to compare. Silent switch off on the iPhone. <span id="status">loading…</span></p>
+
+<h2>1 · The button (P10 to P12)</h2>
+<div class="opts" id="sec-P"></div>
+
+<h2>2 · The lamp (L10 to L12)</h2>
+<p><b>Three</b> = three guesses lighting.</p>
+<div class="opts" id="sec-L"></div>
+
+<h2>3 · Right and wrong (W7 to W9)</h2>
+<p>A bell for right, a buzzer for wrong (W3's idea), all real.</p>
+<div class="opts" id="sec-W"></div>
+
+<h2>4 · The flap number (F10 to F12)</h2>
+<div class="opts" id="sec-F"></div>
+
+<h2>5 · The lever (V10 to V12)</h2>
+<p><b>Bank</b> a pull; <b>Double</b> the pull and a bell over the stake (V6's idea).</p>
+<div class="opts" id="sec-V"></div>
+
+<h2>6 · The sign and the curtain (C9 to C11)</h2>
+<p><b>Game</b> = a game's sign comes down; <b>Interval</b> = the curtain.</p>
+<div class="opts" id="sec-C"></div>
+
+<h2>7 · The needle (N10 to N12)</h2>
+<p>Clockwork, landing on a chime (N6's idea).</p>
+<div class="opts" id="sec-N"></div>
+
+<h2>8 · The crowd on a reveal (R10 to R12)</h2>
+<p>Real applause and cheering. Longer and louder the more you beat; try 20, 60, 80, 95.</p>
+<div class="slider"><span class="w">You beat</span><span class="n" id="nOut">80</span><span class="w">in 100</span><input type="range" min="0" max="100" value="80" id="nIn" aria-label="you beat N in 100">
+<button class="soft" data-n="20">20</button><button class="soft" data-n="60">60</button><button class="soft" data-n="80">80</button><button class="soft" data-n="95">95</button></div>
+<div class="opts" id="sec-R"></div>
+
+<h2>9 · The house (A8 to A10): under every screen</h2>
+<p><b>Play</b> loops until Stop. <b>Settle</b> = a game being played (drops away 6 s). <b>Lift</b> = a reveal.</p>
+<div class="opts" id="sec-A"></div>
+
+<h2>10 · Together: one game, mixed</h2>
+<p>Sign, Ready, the house settles, three lamps (right, right, wrong), the lever doubled, the flap number, the crowd at the slider's N, the house lifts.</p>
+<div class="scene" id="scene"></div>
+
+<h2>11 · Levels</h2>
+<p>Each file decoded in this browser: its loudest sample and its loudest 50 ms (RMS, nearer what the ear hears). Round 2's sounds measured 0.03 to 0.06 for a touch, 0.10 for right and wrong, 0.13 to 0.18 for a lever, 0.17 to 0.20 for a crowd at 95; each section here is set to those.</p>
+<div class="btns"><button class="soft" id="measure">Measure</button></div>
+<div id="levels"></div>
+
+<div class="rec"><b>My pick: <span id="pickLine"></span></b>
+<ul id="pickWhy" style="margin:8px 0 6px;padding-left:20px"></ul>
+<p style="font-size:14px">Picked by the recording's own page and how it fits the theatre, not by ear. The ear is yours.</p>
+</div>
+
+<script>
+// =====================================================================================
+// Files: design/sound/r4/*.mp3 (sources in design/sound/SOURCES.md). Played with Web Audio on pointerdown.
+// =====================================================================================
+const BASE = '../sound/r4/';
+const FS = {  // Freesound id: [author, title on its page]
+  380137: ['yottasounds', 'Typewriter - single key - type 2'], 816249: ['YouMightLikeThis', 'Light Switch Isolated Sound Secured On Solid Wood Board'],
+  788039: ['kamgam', 'Switches Flip Switch Round'], 49023: ['reidmangan', 'spotlight-stereo'], 797930: ['SoundsofTheMachine', 'Brass Switches and Levers Steampunk/Dieselpunk'],
+  139970: ['jessepash', 'Switch.Big.Power'], 221515: ['AlaskaRobotics', 'service bell ring'], 52004: ['scarfield', 'door_buzzzzer'],
+  398281: ['FlashTrauma', 'Reception Bell'], 763483: ['tt_runscript', 'KS-20419L1 telephone buzzer'], 434627: ['Dr. Macak', 'ding'],
+  17468: ['cognito perceptu','buzzer of car wash'], 261244: ['ngruber', 'Split Flap Display'], 664698: ['revdrmr', 'Tally Counter'],
+  843093: ['SoundsofTheMachine', 'Steel Levers and Cranks Steampunk/Dieselpunk'], 438626: ['craigsmith', 'Boxing Fight Bell'], 676412: ['A_Kuha', 'Pulling a lever'],
+  551497: ['AlaskaRobotics', 'ratchet socket wrench tool'], 77305: ['bigjoedrummer', 'buzz roll'], 715901: ['Maestro_Himself', 'Vorhang_Open_Close_Fast'],
+  52760: ['Heigh-hoo', 'drumroll_for_ceremony_long'], 715900: ['Maestro_Himself', 'Vorhang_Close_Open_Slow'], 428611: ['hallkev', 'Timpani Roll kevinsticks'],
+  412751: ['blukotek', 'ticking of the clock 01'], 403518: ['LamaMakesMusic', 'Egg-Timer_Spring_Wind-up'], 468081: ['Kinoton', 'Egg Timer, Ticking, Ringing'],
+  462362: ['Breviceps', 'Small applause'], 135191: ['makosan', 'Theatre Applause'], 752053: ['qubodup', 'Standing Ovation'],
+  221567: ['AlaskaRobotics', 'cheering and clapping crowd 2'], 365132: ['SoundsExciting', 'Crowd Cheering'],
+  232260: ['tyujik', 'Orchestra Tuning'], 162765: ['dorhel', 'SYMPHONY ORCHESTRA TUNING BEFORE CONCERT'], 211097: ['unfa', 'Waiting for the start and applause'],
+};
+const FILES = ['p10-typewriter-key', 'p11-wall-switch', 'p12-toggle-switch', 'l10-searchlight-on', 'l11-brass-switch', 'l12-breaker-switch',
+  'w7-service-bell', 'w7-door-buzzer', 'w8-reception-bell', 'w8-telephone-buzzer', 'w9-small-bell', 'w9-car-wash-buzzer',
+  'f10-split-flap-one', 'f10-split-flap-run', 'f12-tally-count', 'v10-steel-lever', 'v10-boxing-bell', 'v11-window-lever', 'v12-ratchet',
+  'c9-snare-roll', 'c9-curtain-fast', 'c10-drum-roll', 'c10-curtain-slow', 'c11-timpani-roll',
+  'n10-clock-tick', 'n10-clock-run', 'n11-timer-click', 'n11-timer-wind', 'n12-timer-tick', 'n12-timer-run', 'n11-timer-ring',
+  'r10-applause-small', 'r10-applause-theatre', 'r10-ovation', 'r11-gym-cheer', 'r11-crowd-cheer',
+  'a8-bolshoi-tuning', 'a9-kursaal-tuning', 'a10-hall-waiting',
+  'r2-w3-right', 'r2-w3-wrong', 'r2-f4-once', 'r2-f4-run', 'r2-v6-bank', 'r2-v6-double', 'r2-c6-game', 'r2-c6-interval', 'r2-n6-tick', 'r2-n6-run', 'r2-a6-bed'];
+
+let A = null, M = null;
+const RAW = {}, BUF = {};
+const fetched = Promise.all(FILES.map(k => fetch(BASE + k + '.mp3').then(r => { if (!r.ok) throw new Error(k + ' ' + r.status); return r.arrayBuffer(); }).then(b => { RAW[k] = b; })));
+let ready = null;
+// drop the encoder's silent padding at each end, so a loop has no gap
+function trim(buf) {
+  const d = buf.getChannelData(0); let a = 0, b = d.length - 1;
+  while (a < b && Math.abs(d[a]) < 1e-4) a++; while (b > a && Math.abs(d[b]) < 1e-4) b--;
+  const out = A.createBuffer(1, b - a + 1, buf.sampleRate); out.copyToChannel(d.subarray(a, b + 1), 0); return out;
+}
+function ac() {
+  if (!A) {
+    A = new (window.AudioContext || window.webkitAudioContext)(); M = A.createGain(); M.gain.value = 1; M.connect(A.destination);
+    ready = fetched.then(() => Promise.all(FILES.map(k => A.decodeAudioData(RAW[k].slice(0)).then(b => { BUF[k] = trim(b); }))))
+      .then(() => { document.getElementById('status').textContent = `${Object.keys(BUF).length} files ready`; });
+  }
+  if (A.state !== 'running') A.resume();
+  return A;
+}
+// play one file at time t; o.gain, o.dur (cut, with a fade over o.fade s), o.out
+function hit(k, t, o = {}) {
+  const b = BUF[k]; if (!b) return t;
+  const s = A.createBufferSource(), g = A.createGain(); s.buffer = b; g.gain.value = o.gain ?? 1;
+  const len = Math.min(o.dur ?? b.duration, b.duration);
+  if (o.dur && o.dur < b.duration) { const f = Math.min(o.fade ?? .8, len * .6); g.gain.setValueAtTime(o.gain ?? 1, t + len - f); g.gain.linearRampToValueAtTime(0, t + len); }
+  s.connect(g); g.connect(o.out ?? M); s.start(t); s.stop(t + len + .02); return t + len;
+}
+const len = k => BUF[k] ? BUF[k].duration : 0;
+const nIn = document.getElementById('nIn'), nOut = document.getElementById('nOut'), N = () => Number(nIn.value);
+nIn.addEventListener('input', () => { nOut.textContent = nIn.value; });
+document.querySelectorAll('[data-n]').forEach(b => b.addEventListener('pointerdown', () => { nIn.value = b.dataset.n; nOut.textContent = b.dataset.n; }));
+
+// a run of one file, the gaps slowing as it settles (for a count of seven)
+function counts(t, k, n, last) { let x = t; for (let i = 0; i < n; i++) { hit(k, x); x += .1 + .2 * Math.pow(i / (n - 1), 2); } return last ? last(x) : x; }
+const three = (k, t) => { [0, .5, 1].forEach(d => hit(k, t + d)); return t + 1.5; };
+
+// =====================================================================================
+// The options. `how` says what the recording is, from its own page.
+// =====================================================================================
+const P = {
+  P10: { name: 'A typewriter key', how: 'One key stroke of a classic old typewriter.', src: [380137], act: { Press: t => hit('p10-typewriter-key', t) } },
+  P11: { name: 'A switch on a wooden board', how: 'A light switch fixed to a solid wooden board, recorded 5 cm away.', src: [816249], act: { Press: t => hit('p11-wall-switch', t) } },
+  P12: { name: 'A toggle switch', how: 'A real switch on a child\'s busy board (switches on a wooden board).', src: [788039], act: { Press: t => hit('p12-toggle-switch', t) } },
+};
+const L = {
+  L10: { name: 'A searchlight switching on', how: 'A large searchlight turning on, outdoors.', src: [49023], act: { Once: t => hit('l10-searchlight-on', t), Three: t => three('l10-searchlight-on', t) } },
+  L11: { name: 'A brass switch', how: 'The first take in a pack of antique brass switches and levers (its page lists a knife switch and 1920s brass light switches).', src: [797930], act: { Once: t => hit('l11-brass-switch', t), Three: t => three('l11-brass-switch', t) } },
+  L12: { name: 'A big breaker switch', how: 'A big breaker switch for one phase of the power into a metal shop.', src: [139970], act: { Once: t => hit('l12-breaker-switch', t), Three: t => three('l12-breaker-switch', t) } },
+};
+const W = {
+  W7: { name: 'Service bell, door buzzer', how: 'Right: a metal service bell, one ring. Wrong: a door buzzer, recorded outdoors.', src: [221515, 52004], act: { Right: t => hit('w7-service-bell', t), Wrong: t => hit('w7-door-buzzer', t) } },
+  W8: { name: 'Reception bell, telephone buzzer', how: 'Right: a reception bell. Wrong: the buzzer inside a Bell System key telephone (KS-20419L1).', src: [398281, 763483], act: { Right: t => hit('w8-reception-bell', t), Wrong: t => hit('w8-telephone-buzzer', t) } },
+  W9: { name: 'Small bell, car wash buzzer', how: 'Right: a small bell on a reception desk. Wrong: a car wash\'s buzzer between cycles.', src: [434627, 17468], act: { Right: t => hit('w9-small-bell', t), Wrong: t => hit('w9-car-wash-buzzer', t) } },
+  'W3·r2': { ref: 1, name: 'Bell and buzzer (round 2)', how: 'As you heard it in round 2.', act: { Right: t => hit('r2-w3-right', t), Wrong: t => hit('r2-w3-wrong', t) } },
+};
+const F = {
+  F10: { name: 'A split-flap board', how: 'A split-flap display like a station\'s departures board. Run = its own flaps turning.', src: [261244], act: { Once: t => hit('f10-split-flap-one', t), Run: t => hit('f10-split-flap-run', t) } },
+  F11: { name: 'The flaps, landing on a bell', how: 'F10\'s run, then W9\'s small reception bell as the number lands.', src: [261244, 434627], act: { Once: t => hit('f10-split-flap-one', t), Run: t => hit('w9-small-bell', hit('f10-split-flap-run', t) + .02, { gain: .8 }) } },
+  F12: { name: 'A 1902 tally register', how: 'A 1902 Benton tally register (a hand counter), one count each step, slowing.', src: [664698], act: { Once: t => hit('f12-tally-count', t), Run: t => counts(t, 'f12-tally-count', 7) } },
+  'F4·r2': { ref: 1, name: 'Marimba count (round 2)', how: 'As you heard it in round 2.', act: { Once: t => hit('r2-f4-once', t), Run: t => hit('r2-f4-run', t) } },
+};
+const V = {
+  V10: { name: 'A steel lever, a boxing bell', how: 'A lever from a pack of typewriter levers, drawer locks and a 1940s gas-pump crank. Double: a boxing ring bell, one clang.', src: [843093, 438626], act: { Bank: t => hit('v10-steel-lever', t), Double: t => hit('v10-boxing-bell', hit('v10-steel-lever', t) - .25) } },
+  V11: { name: 'A window lever, a service bell', how: 'A window lever pulled hard (recorded as a train\'s emergency brake). Double: W7\'s service bell.', src: [676412, 221515], act: { Bank: t => hit('v11-window-lever', t), Double: t => hit('w7-service-bell', hit('v11-window-lever', t) - .25) } },
+  V12: { name: 'Ratchet teeth, then the lever', how: 'Three quick turns of a socket-wrench ratchet, then V10\'s lever. Double: W8\'s reception bell.', src: [551497, 843093, 398281], act: { Bank: t => hit('v10-steel-lever', hit('v12-ratchet', t) - .1), Double: t => hit('w8-reception-bell', hit('v10-steel-lever', hit('v12-ratchet', t) - .1) - .25) } },
+  'V6·r2': { ref: 1, name: 'Signal lever and bell (round 2)', how: 'As you heard it in round 2.', act: { Bank: t => hit('r2-v6-bank', t), Double: t => hit('r2-v6-double', t) } },
+};
+const C = {
+  C9: { name: 'Snare roll, stage curtain', how: 'Game: a snare drum buzz roll ending in a rimshot. Interval: an electric curtain on a theatre stage, opening.', src: [77305, 715901], act: { Game: t => hit('c9-snare-roll', t), Interval: t => hit('c9-curtain-fast', t) } },
+  C10: { name: 'Ceremony drum roll, slow curtain', how: 'Game: a drum roll for a ceremony, cut short. Interval: the same theatre\'s curtain, slowly.', src: [52760, 715900], act: { Game: t => hit('c10-drum-roll', t), Interval: t => hit('c10-curtain-slow', t) } },
+  C11: { name: 'Timpani roll, curtain over it', how: 'Game: a timpani roll from a show. Interval: C9\'s curtain with the timpani roll under it.', src: [428611, 715901], act: { Game: t => hit('c11-timpani-roll', t), Interval: t => { hit('c11-timpani-roll', t + .3, { gain: .6 }); return hit('c9-curtain-fast', t); } } },
+  'C6·r2': { ref: 1, name: 'A drum roll (round 2)', how: 'As you heard it in round 2.', act: { Game: t => hit('r2-c6-game', t), Interval: t => hit('r2-c6-interval', t) } },
+};
+const Nd = {
+  N10: { name: 'A clock, then a bell', how: 'A ticking clock; to its place: its ticks, landing on W9\'s small bell.', src: [412751, 434627], act: { Tick: t => hit('n10-clock-tick', t), 'To its place': t => hit('w9-small-bell', hit('n10-clock-run', t), { gain: .8 }) } },
+  N11: { name: 'An egg timer wound, ringing', how: 'A spring egg timer being wound up; it lands on an egg timer\'s ring.', src: [403518, 468081], act: { Tick: t => hit('n11-timer-click', t), 'To its place': t => hit('n11-timer-ring', hit('n11-timer-wind', t), { dur: 1, fade: .4 }) } },
+  N12: { name: 'An egg timer ticking, ringing', how: 'A kitchen timer ticking, then its own ring.', src: [468081], act: { Tick: t => hit('n12-timer-tick', t), 'To its place': t => hit('n11-timer-ring', hit('n12-timer-run', t), { dur: 1, fade: .4 }) } },
+  'N6·r2': { ref: 1, name: 'Clockwork and a chime (round 2)', how: 'As you heard it in round 2.', act: { Tick: t => hit('r2-n6-tick', t), 'To its place': t => hit('r2-n6-run', t) } },
+};
+// the crowd: longer and louder the more you beat
+const grow = n => ({ dur: 1.5 + 4.5 * n / 100, gain: .4 + .6 * n / 100, fade: .5 + 1.5 * n / 100 });
+const Rc = {
+  R10: { name: 'Applause, a few to an ovation', how: 'Under 40: a small applause (about 30 people). 40 to 79: applause in a theatre after a dance show. 80 up: a standing ovation at the Schaubühne, Berlin.', src: [462362, 135191, 752053],
+    act: { Play: t => { const n = N(); return hit(n < 40 ? 'r10-applause-small' : n < 80 ? 'r10-applause-theatre' : 'r10-ovation', t, grow(n)); } } },
+  R11: { name: 'A cheering crowd', how: 'Under 60: a crowd in a school gym clapping and cheering. 60 up: a medium crowd cheering, clapping and woo-ing.', src: [221567, 365132],
+    act: { Play: t => { const n = N(); return hit(n < 60 ? 'r11-gym-cheer' : 'r11-crowd-cheer', t, grow(n)); } } },
+  R12: { name: 'One theatre applause', how: 'Only the theatre applause, longer and louder as you beat more.', src: [135191], act: { Play: t => hit('r10-applause-theatre', t, grow(N())) } },
+};
+// the house: a loop that plays until Stop
+const AH = {
+  A8: { name: 'The orchestra tuning, Bolshoi', how: 'An orchestra tuning in the Bolshoi Theatre, Moscow (30 s, looped).', src: [232260], file: 'a8-bolshoi-tuning' },
+  A9: { name: 'The orchestra tuning, a concert hall', how: 'The Basque Symphony Orchestra tuning before a concert, Kursaal, San Sebastián (24 s, looped).', src: [162765], file: 'a9-kursaal-tuning' },
+  A10: { name: 'The hall waiting', how: 'A big concert hall before the start: coughs and whispers (24 s, looped). It was quiet, so it is raised a lot.', src: [211097], file: 'a10-hall-waiting' },
+  'A6·r2': { ref: 1, name: 'The pit band waiting (round 2)', how: 'As you heard it in round 2 (24 s of it, looped).', file: 'r2-a6-bed' },
+};
+let bed = null;
+function startBed(id) {
+  stopBed(); const s = A.createBufferSource(), g = A.createGain(); s.buffer = BUF[AH[id].file]; s.loop = true; g.gain.value = 0;
+  g.gain.setTargetAtTime(1, A.currentTime, .3); s.connect(g); g.connect(M); s.start(); bed = { id, s, g }; mark();
+}
+function stopBed() { if (bed) { const { s, g } = bed; g.gain.setTargetAtTime(0, A.currentTime, .15); s.stop(A.currentTime + .8); bed = null; } mark(); }
+function settle() { if (!bed) return; const g = bed.g.gain, t = A.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(.09, t, .15); g.setTargetAtTime(1, t + 6, .6); }
+function lift() { if (!bed) return; const g = bed.g.gain, t = A.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(2.2, t, .2); }
+for (const id of Object.keys(AH)) AH[id].act = { Play: () => startBed(id), Settle: settle, Lift: lift, Stop: stopBed };
+function mark() { document.querySelectorAll('[data-snd$=":Play"]').forEach(b => { const id = b.dataset.snd.split(':')[0]; if (AH[id]) b.classList.toggle('on', !!bed && bed.id === id); }); }
+
+// =====================================================================================
+// The page
+// =====================================================================================
+const SECS = { P, L, W, F, V, C, N: Nd, R: Rc, A: AH };
+const ALL = {}; Object.values(SECS).forEach(s => Object.assign(ALL, s));
+const credit = ids => (ids || []).map(i => `<a href="https://freesound.org/s/${i}/" target="_blank" rel="noopener">#${i}</a> ${FS[i][0]}`).join(' · ') + (ids ? ' · CC0' : 'round 2, made by the page then');
+for (const [sec, list] of Object.entries(SECS)) {
+  document.getElementById('sec-' + sec).innerHTML = Object.entries(list).map(([id, o]) => `<div class="opt${o.ref ? ' ref' : ''}"><h3><i>${id.replace('·r2', '')}</i>${o.name}</h3><p>${o.how}</p><p class="src">${credit(o.src)}</p><div class="btns">${Object.keys(o.act).map((k, i) => `<button class="${i ? 'soft' : ''}" data-snd="${id}:${k}">${k}</button>`).join('')}</div></div>`).join('');
+}
+async function fire(fn) { ac(); await ready; fn(A.currentTime + .03); }
+['touchend', 'click'].forEach(e => document.addEventListener(e, () => { if (A) ac(); }, { passive: true }));
+document.querySelectorAll('[data-snd]').forEach(b => b.addEventListener('pointerdown', async () => {
+  const [id, k] = b.dataset.snd.split(':'); ac(); await ready;
+  if (AH[id]) AH[id].act[k](); else fire(ALL[id].act[k]);
+}));
+
+// ---- 10 · together ----
+const PICK = { P: 'P11', L: 'L10', W: 'W8', F: 'F10', V: 'V10', C: 'C9', N: 'N11', R: 'R10', A: 'A8' };
+const WHY = {
+  P: 'P11: a plain switch on a wooden board, short; the commonest touch should not tire.',
+  L: 'L10: the biggest lamp of the three; a theatre lamp is big.',
+  W: 'W8: both are old equipment (a desk bell, a Bell System buzzer), so right and wrong sound as one set.',
+  F: 'F10: a real split-flap board is the flap number itself.',
+  V: 'V10: a steel lever, and a bell rings over the stake as V6\'s bell did.',
+  C: 'C9: a real snare roll (what you liked in C6) and a real theatre curtain.',
+  N: 'N11: a wound spring running down to a ring, N6\'s clockwork and chime from real things.',
+  R: 'R10: it is the theatre\'s own crowd, and it grows from a few hands to an ovation.',
+  A: 'A8: an orchestra tuning in a theatre is the house before a show. If it is too busy under play, A6 stays.',
+};
+const LABEL = { P: 'button', L: 'lamp', W: 'right/wrong', F: 'flap', V: 'lever', C: 'sign', N: 'needle', R: 'crowd', A: 'house' };
+document.getElementById('scene').innerHTML = Object.keys(PICK).map(s => `<label>${LABEL[s]} <select id="sc-${s}">${Object.keys(SECS[s]).map(id => `<option value="${id}"${id === PICK[s] ? ' selected' : ''}>${id.replace('·r2', ' (r2)')}</option>`).join('')}</select></label>`).join('') + '<button data-scene="1">Play the game</button><button class="soft" data-scene="0">Stop</button>';
+const key = (id, k) => { const a = ALL[id].act; return a[k] || Object.values(a)[0]; };
+async function scene() {
+  ac(); await ready; const g = s => document.getElementById('sc-' + s).value, t = A.currentTime + .05, h = g('A');
+  if (!bed || bed.id !== h) startBed(h);
+  key(g('C'), 'Game')(t);
+  key(g('P'), 'Press')(t + 1.9);
+  setTimeout(settle, 1900);
+  const lamp = key(g('L'), 'Once');
+  [2.7, 3.4, 4.1].forEach((d, i) => { lamp(t + d); key(g('W'), i === 2 ? 'Wrong' : 'Right')(t + d + .12); });
+  key(g('V'), 'Double')(t + 5.6);
+  key(g('F'), 'Run')(t + 7.4);
+  key(g('R'), 'Play')(t + 8.8);
+  setTimeout(lift, 8800);
+}
+document.querySelector('[data-scene="1"]').addEventListener('pointerdown', scene);
+document.querySelector('[data-scene="0"]').addEventListener('pointerdown', () => { ac(); stopBed(); });
+document.getElementById('pickLine').textContent = Object.values(PICK).join(' ');
+document.getElementById('pickWhy').innerHTML = Object.values(WHY).map(w => `<li>${w}</li>`).join('');
+
+// ---- 11 · levels: each decoded file's loudest sample and loudest 50 ms ----
+function levelsOf(buf) {
+  const d = buf.getChannelData(0), w = Math.round(buf.sampleRate * .05); let m = 0, best = 0, acc = 0, all = 0;
+  for (let i = 0; i < d.length; i++) { const v = d[i] * d[i]; acc += v; all += v; if (i >= w) acc -= d[i - w] * d[i - w]; m = Math.max(m, Math.abs(d[i])); if (i >= w - 1) best = Math.max(best, Math.sqrt(Math.max(0, acc) / w)); }
+  return [m, best, Math.sqrt(all / d.length), buf.duration];
+}
+async function measure() {
+  ac(); await ready;
+  const rows = FILES.map(k => [k, BUF[k] ? levelsOf(BUF[k]) : null]);
+  document.getElementById('levels').innerHTML = '<table><tr><th>file</th><th>length s</th><th>loudest sample</th><th>loudest 50 ms</th><th>RMS over all</th></tr>' + rows.map(([k, v]) => v ? `<tr><td>${k}</td><td>${v[3].toFixed(2)}</td><td>${v[0].toFixed(3)}</td><td>${v[1].toFixed(3)}</td><td>${v[2].toFixed(4)}</td></tr>` : `<tr><td>${k}</td><td colspan="4">NOT DECODED</td></tr>`).join('') + '</table>';
+  window.__levels = rows; return rows;
+}
+document.getElementById('measure').addEventListener('click', measure);
+window.__fc = { ALL, FILES, BUF, measure, scene, startBed, stopBed, settle, lift, ready: () => ready, bed: () => bed && { id: bed.id, gain: bed.g.gain.value } };
+fetched.then(() => { if (!A) document.getElementById('status').textContent = `${FILES.length} files loaded · press any button`; }).catch(e => { document.getElementById('status').textContent = 'a file did not load: ' + e.message; });
+</script>
+</body>
+</html>
