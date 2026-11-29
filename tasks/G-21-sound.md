@@ -3,7 +3,7 @@
 ## Restart point (update after every step)
 
 - **Done:** rounds 2 and 3 of the made sounds heard by him. **Round 3 rejected** ("old were better ... very uncanny ... quite harsh"); round 2 (`sound-g21.html`) is the better of the made ones. **Sound files granted** (ruling 200).
-- **Next (a new chat):** Part C below: find recorded sounds in free public libraries for each object, check each licence, and draw a round 4 listening page of real recordings, then stop for his pick. Nothing of the new sound is built in the app.
+- **Next (a new chat, with `G-22-ink-look.md` in the same slice):** Part C below: find recorded sounds in free public libraries for each object, check each licence, and draw a round 4 listening page of real recordings, then stop for his pick. Nothing of the new sound is built in the app.
 - **What he has liked so far, to carry into round 4:** A6 (a soft held chord of the pit band under every screen), C6 (a drum roll as the sign comes down, a bell for the game), V6's bell, W3's idea (a bell for right, a buzzer for wrong), F4's idea (the flap number climbing), N6's idea (clockwork and a chime). The look and feel: an old mechanical theatre, grungy, big clunky vintage lamps, flaps that are really tactile, mechanical lever teeth. No claps unless they are real recordings.
 
 Size: project, and why: it replaces every sound on the card, adds a bed under every screen and a crowd on every reveal, and may add the card's first sound files. It takes G-20's Part G over (ruling 194), so G-20 A to F can be signed and merged without it.

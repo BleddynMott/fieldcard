@@ -300,7 +300,7 @@
         <!-- the two halves the score is the mean of, each on the thing it is about (H2) -->
         {#if plates}
           <g data-hide={outcome.hide}><Plate x={plates.hide.x} y={plates.hide.y} text="{outcome.hide} IN 100 LOOKED ELSEWHERE" lead={plates.hide.lead} /></g>
-          <g data-seek={outcome.seek}><Plate x={plates.seek.x} y={plates.seek.y} text="{outcome.seek} IN 100 HID IN YOUR LIGHT" /></g>
+          <g data-seek={outcome.seek}><Plate x={plates.seek.x} y={plates.seek.y} text="{outcome.seek} IN 100 HID WHERE YOU LOOKED" /></g>
         {/if}
         <Footlights y={FRONT} {results} at="hideseek" />
         <Shade y={560} />

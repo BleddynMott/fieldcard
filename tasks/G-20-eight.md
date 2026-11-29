@@ -3,7 +3,7 @@
 ## Restart point (update after every step)
 
 - **Done:** parts A to F built and committed on `g20-eight`; the K05 review of A to F (36 findings; taken and left in the Log); part G's listening page drawn and committed (`design/directions/sound-g20.html`).
-- **Next:** his word on rulings 192 (Pair's lever rides your own tap) and 193 (Hide and Seek's two "your"s), and finding 16 (INK's lamps by colour only); then his sign and the merge. **Part G moved to `G-21-sound.md`** (G-21 ruling 194), after his words of 29 Nov: "I have tsted teh game and is good" and the sound is not bold enough.
+- **Next:** the merge (his word given 29 Nov; the scope is asked, see the Log). Rulings 192 and 193 and finding 16 settled by him. **Part G moved to `G-21-sound.md`** (G-21 ruling 194), after his words of 29 Nov: "I have tsted teh game and is good" and the sound is not bold enough.
 - **Rulings:** 177 to 191, at the bottom. G-19's are 170 to 176.
 
 Size: project, and why: it removes two games (Sort, the graph read on Repeat) and builds a new one (INK) with three guess forms, moves the one lever, changes three signed parts of `config/games.json` on his word (Stop's goes, Count's and Pair's difficulty), reshapes the acts to eight games, and redesigns the sound. The interview is his words below; my readings are marked as mine.
@@ -65,9 +65,9 @@ Size: project, and why: it removes two games (Sort, the graph read on Repeat) an
 7. G: the page rendered in headless Chrome and each sound played without a page error; the Log says what I saw and heard (by its nodes; the ear is his).
 8. After A to F: `bash scripts/ci-checks.sh` → `ci-checks: all passed`; `bash scripts/design-check.sh` → `design-check: pass`; `bash scripts/play-checks.sh` → `play-checks: N passed` (say N: Sort's and the read's play tests leave, INK's comes). Each changed screen looked at, 390 by 720. One fresh-context review graded against this file and his words, told to report everything, CI first. Taken and left in the Log.
 
-Signed:
+Signed: 29 Nov 2026, on `g20-eight`; his words: "I have tsted teh game and is good" and, to my list (keep 192, the plate, colour only, sign G-20, merge G-20), "i accept all your recommendations".
 Merge:
-User can now:
+User can now: play eight games in acts of 3, 3 and 2, with INK (the Stroop game) in place of Sort and the graph read; throw the day's one lever on Pair; play Stop in one go; meet a harder Count and a much harder Pair; read Hide and Seek's title and plates as one story; see no stray bright seats beside the stage.
 
 ## Log
 
@@ -184,6 +184,10 @@ User can now:
   - **What I saw and heard, by its nodes** (the ear is his): rendered in headless Chrome at 1100 wide (muted) and looked at; every one of the 49 buttons pressed, each R at 20, 60 and 95; **no page error**; the audio context running; every press made audio nodes (A2 46, L1 11, F2 14 once and 62 a run, V2 64, C1 6 and 46, N3 3 and 40, R3 30 at 20 and 509 at 95, T1 652) except the three "Lift" buttons, which move the playing house's gains instead (A2's crowd gain read back 1 → 2.57 half a second after Lift, 0.39 after Settle). Measured offline, today's clicks come out about 20 dB under today's thud, which may be part of why they sound thin; the page says so. Nothing was played on a phone.
   - **My pick: A2 L1 F2 V2 C1 N3 R3.** A2: the crowd is the house, which is what he missed, and A3's whistle would repeat across a card. L1: the lamp is the commonest sound, so short; L2's hum piles up when lamps light together. F2: the slowing run and the hard last flap say the number has settled. V2: weight inside 0.4 s from touch to thunk (V3 takes 0.6 s). C1: the sign drops eight times a day, so light chains (C2's whump might suit the interval curtain alone). N3: the spring marks where the needle rests. R3: 20 and 95 sound different in kind, without R2's made "ooh".
   - Not committed with A to F; committed on its own, after the review. **Stopped here for his pick** (ruling 186).
+- 29 Nov. **His answers** to my list: "i accept all your recommendations". So: **192 kept** (Pair's lever rides your own tap); **193 changed** to the plate "N IN 100 HID WHERE YOU LOOKED" (it said "HID IN YOUR LIGHT"), so the only "your" on the reveal is the title's piece; **finding 16: colour only** (a mark on each lamp would not show a colour-blind player the word's ink, which is the game); **G-20 signed**; **merge G-20**.
+  - The plate: `HideSeek.svelte` and `hideseek.play.mjs`. Looked at, 390 by 720: card 46 ("0 IN 100 HID WHERE YOU LOOKED" beside "Your bush / drew the most: / 19 in 100.") and card 43 ("16 IN 100 HID WHERE YOU LOOKED"); both plates inside the screen.
+  - Checks: `ci-checks: all passed` · `design-check: pass` · `play-checks: 12 passed`.
+  - **The merge is asked before it is done:** `main` is still at G-01 (pull request #1). `g20-eight` carries G-02 to G-20, 174 commits, and of those tasks only G-04 is signed. Merging G-20 puts all of them on `main`.
 
 ## Rulings
 
@@ -205,4 +209,4 @@ Mine, under K03. Numbering runs on from G-19 (170 to 176).
 190. **INK's numbers live in `config/screens.json` `ink`**, not `config/games.json`: this task may change only Stop's goes and Count's and Pair's params there. Its crowd is made up from the Stroop page's estimate and says so. To overrule: "move INK into games.json" (a later task).
 191. **"Faster through the week" on INK is less time a word and more clashes:** a word stays up 3.0 s on a Monday down to 1.8 s on a Sunday, and a word left to run out is a wrong answer (its full time and the 1.5 s); clashes rise from 6 to 9 of the twelve. The next word still comes on as the finger lands (P1). To overrule: say the times.
 192. **Pair's lever rides your own tap, locked in before you met the four** (review 1). Pair's score is that tap's (switching cannot buy it, R-22), and the lever stakes what it pays, so right is that tap: the twin and 50 or more. The lever says so ("On your own tap: the twin, and 50+."). To overrule: "the lever rides the final pick" (then a switch to the twin can be doubled for 2P, so switching buys pay).
-193. **Hide and Seek's title keeps "Your bush" beside the plate's "your light"** (review 3) until he says otherwise: both are yours, one where you hid and one where you looked. To overrule, pick the words, for example: "You hid at the / bush: the most, / 19 in 100." or a plate "0 IN 100 HID WHERE YOU LOOKED".
+193. **(Changed by him, 29 Nov: the plate says "HID WHERE YOU LOOKED".)** Hide and Seek's title keeps "Your bush" beside the plate's "your light"** (review 3) until he says otherwise: both are yours, one where you hid and one where you looked. To overrule, pick the words, for example: "You hid at the / bush: the most, / 19 in 100." or a plate "0 IN 100 HID WHERE YOU LOOKED".

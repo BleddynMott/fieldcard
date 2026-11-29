@@ -93,7 +93,7 @@ async function play(b, card, kind) {
   const text = await b.text();
   expect(words(await b.eval(svgText), 'HIDE AND SEEK') <= 25, 'the reveal to keep to 25 words');
   // H2: each half is a plate on the picture, on the stage above its edge
-  expect(text.includes(`${shown.hide} IN 100 LOOKED ELSEWHERE`) && text.includes(`${shown.seek} IN 100 HID IN YOUR LIGHT`), 'both halves on their plates');
+  expect(text.includes(`${shown.hide} IN 100 LOOKED ELSEWHERE`) && text.includes(`${shown.seek} IN 100 HID WHERE YOU LOOKED`), 'both halves on their plates');
   // G-20 ruling 182: the title says the same kind of thing as the plates, with its number, and
   // whose piece it was; worked out here by hand from where everyone hid
   const hides = values(F.hides);
