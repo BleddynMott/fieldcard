@@ -2,8 +2,9 @@
 
 ## Restart point (update after every step)
 
-- **Done:** round 2 (`sound-g21.html`) heard by him; round 3 drawn (`design/directions/sound-g21-r3.html`) on his words about round 2.
-- **Next:** **stopped for his pick from round 3** (ruling 186 carried over). Nothing of the new sound is built in the app.
+- **Done:** rounds 2 and 3 of the made sounds heard by him. **Round 3 rejected** ("old were better ... very uncanny ... quite harsh"); round 2 (`sound-g21.html`) is the better of the made ones. **Sound files granted** (ruling 200).
+- **Next (a new chat):** Part C below: find recorded sounds in free public libraries for each object, check each licence, and draw a round 4 listening page of real recordings, then stop for his pick. Nothing of the new sound is built in the app.
+- **What he has liked so far, to carry into round 4:** A6 (a soft held chord of the pit band under every screen), C6 (a drum roll as the sign comes down, a bell for the game), V6's bell, W3's idea (a bell for right, a buzzer for wrong), F4's idea (the flap number climbing), N6's idea (clockwork and a chime). The look and feel: an old mechanical theatre, grungy, big clunky vintage lamps, flaps that are really tactile, mechanical lever teeth. No claps unless they are real recordings.
 
 Size: project, and why: it replaces every sound on the card, adds a bed under every screen and a crowd on every reveal, and may add the card's first sound files. It takes G-20's Part G over (ruling 194), so G-20 A to F can be signed and merged without it.
 
@@ -16,6 +17,10 @@ Size: project, and why: it replaces every sound on the card, adds a bed under ev
 > Lamp I want something more like an old railway lam kind of vibe those big clunky vintage lamp. Railway lamp is wrong more like old theatre grungy. W3 is closeset but not quite. Think4 can be more mechanical the flaps are really tactile. Eg v6 is closest but not quite again the bell is good, teeth need to be less electronic more mechanical. C6 is good unless you can get something a bit more matching to the theatre curtains. Again N6 is best o fthe three but still too electronic. Cancel claps as you can't make them well. Think of a good otion. A6 is cool. Overall, I think needs to go closer to the theme and vibe we are aiming for
 
 **My reading:** "Think4" is F4. Kept as he liked them: **A6**, **C6**, **V6's bell**. To move: the lamp to a big clunky old theatre lamp, grungy; W3, F4, V6's teeth and N6 to mechanical; the curtain nearer real theatre curtains; the claps out, with a crowd that is not claps. What made them electronic (mine): round 2's knocks were single oscillators (a triangle wave with a pitch drop), which is a beep with a fast decay. Round 3 makes every impact the way a struck object sounds: a tap into a bank of tuned resonators at the object's own uneven frequencies (iron, steel, brass, card, wood), several impacts per action (contact, bounce, settle), each press a little different, and the new sounds through a little grit (soft saturation, the top above 6.5 kHz rolled off), as old equipment.
+
+## His words on round 3, 29 Nov (as written)
+
+> no let's go into a new chat a s old were better, is trying to create sounds however you are attempting through weird means. Because is very uncanny and really isn't sounds like the proper descriptions you are giving them they are all quite harsh. Ideally we can pull from public free sound libraries or something
 
 ## What Krillion does (read from krillion.io's own script, 29 Nov)
 
@@ -37,12 +42,15 @@ Fetched its page and scripts; the sound is one small class in one chunk (`14_ryj
 - Section 0 plays today's five and round 1's picks, to compare.
 - Each sound fires on a button press; levels in a table; my pick; what he types.
 
+**Part C. Recorded sounds from free libraries, round 4** (ruling 200). For each object (the button, the lamp, right and wrong, the flap number, the lever, the sign and the curtain, the needle, the crowd on a reveal, the house), two or three real recordings, trimmed short and level-matched, on `design/directions/sound-g21-r4.html` with a Play button each, the round 2 picks he liked beside them to compare. Every file's source page, author and licence go in `design/sound/SOURCES.md`; only licences that allow use in a free and a paid game with no permission asked (CC0 first; otherwise a licence that allows commercial use, its attribution written down). Files kept small (compressed, mono where it does not matter, a few hundred kilobytes for the card in all). Then stop for his pick.
+
 **Part B. Build his pick** (after he picks): `src/lib/click.ts` gains the picked sounds by object, every level, pitch and duration a `--snd-*` token; each screen's touch fires its object's sound; the bed starts on the first touch, drops while you play, and follows the mute lamp.
 
 ## Named checks, fixed before work
 
 1. A: the page rendered in headless Chrome at 1100 wide; every button pressed with no page error; each sound makes audio nodes; one offline render of each machine sound measured for its peak, and the table says what came out. The ear is his.
-2. B: `bash scripts/ci-checks.sh` → `ci-checks: all passed`; `bash scripts/design-check.sh` → `design-check: pass`; `bash scripts/play-checks.sh` → `play-checks: N passed`, with a play test that hears each object's sound on its touch. One fresh-context review, CI first.
+2. C: every file in `SOURCES.md` with its page, author and licence, each licence read on its page that day; the page rendered in headless Chrome, every button played without a page error, each file decoded; the card's total sound weight stated. The ear is his.
+3. B: `bash scripts/ci-checks.sh` → `ci-checks: all passed`; `bash scripts/design-check.sh` → `design-check: pass`; `bash scripts/play-checks.sh` → `play-checks: N passed`, with a play test that hears each object's sound on its touch. One fresh-context review, CI first.
 
 Signed:
 Merge:
@@ -71,3 +79,4 @@ Mine, under K03. Numbering runs on from G-20 (177 to 193).
 197. **The house is not noise.** His word: the ambience is the worst of it. Round 2 offers silence, a band-organ bed and the pit band; no room tone or murmur. To overrule: "keep a murmur" (then it needs recordings, ruling 196).
 198. **Round 3 (`sound-g21-r3.html`) keeps A6, C6 and V6's bell as he heard them** and redraws only what he named, plus the button (he did not name it; "overall, closer to the theme" covers it). To overrule: name it.
 199. **The crowd without claps is the house's own noise that can be made: feet stamping on the wooden floor, the seats banging up for a standing ovation, and a sports-day wooden rattle**, with the pit band or without it. Floors, seats and rattles are struck wood, which resonators make well; claps and voices are not. To overrule: "band only" (R7).
+200. **Recorded sound files are granted** (his words of 29 Nov on round 3: "Ideally we can pull from public free sound libraries"). Ruling 196 is replaced. The made sounds (rounds 1 to 3) stop as the way forward; round 2 stays on the page as what to beat. Sources and licences are checked one by one and written down (Part C).
