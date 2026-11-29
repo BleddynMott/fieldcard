@@ -44,7 +44,7 @@ async function play(card, wrongAt, guess, runOut = -1) {
       continue;
     }
     const tap = k === wrongAt ? w.word === w.ink ? (w.ink + 1) % 4 : w.word : w.ink; // the wrong one: the word, not the ink
-    if (k === 0) await heard(b, 'INK', ['lamp'], () => b.press(`ink-${tap}`)); // the lamp clicks on the tap itself
+    if (k === 0 || k === wrongAt) await heard(b, 'INK', [tap === w.ink ? 'right' : 'wrong'], () => b.press(`ink-${tap}`)); // the answer is known at once, on the tap itself (G-21 W3)
     else await b.press(`ink-${tap}`);
   }
   await state('guess', 'the guess after the twelfth word');

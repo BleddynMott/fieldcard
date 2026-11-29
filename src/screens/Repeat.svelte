@@ -154,12 +154,14 @@
       inputMs += performance.now() - turnAt;
       phase = 'pause';
       said = 'Missed';
+      click('wrong'); // a wrong lamp is known at once (G-21 W3)
       settle('failed');
       later(show, tokenMs('--dur-step'));
       return;
     }
     tapped += 1;
     if (tapped < len) return;
+    click('right'); // the whole run right (G-21 W3)
     inputMs += performance.now() - turnAt;
     // the round is counted when the pause ends, so its bulbs stay lit through it
     phase = 'pause';
@@ -235,7 +237,7 @@
       <Tag label="REPEAT" {gel} />
 
       <!-- what you hold: one big number over the crowd -->
-      <FlapNumber cx={195} y={148} {value} w={f.w} h={148} gap={f.gap} window />
+      <FlapNumber cx={195} y={148} {value} w={f.w} h={148} gap={f.gap} window run />
       <ellipse cx="195" cy="330" rx="150" ry="16" opacity=".3" filter="url(#fc-blur6)" style="fill:var(--you)" />
 
       {#if offer}

@@ -403,7 +403,7 @@ try {
 
   // with sound on (G-19 part D): the last card's touches were heard (over a hundred sounds in one page's life)
   const heard = await b.eval('[document.documentElement.dataset.sound ?? null, Number(document.documentElement.dataset.sounds ?? 0)]');
-  expect(heard[1] > 50 && ['press', 'lamp', 'thud', 'tick', 'result'].includes(heard[0]), 'the card to be played with sound on, got ' + JSON.stringify(heard));
+  expect(heard[1] > 50 && ['press', 'lamp', 'tick', 'flaps', 'right', 'wrong', 'lever', 'double', 'sign', 'curtain', 'needle', 'crowd'].includes(heard[0]), 'the card to be played with sound on, got ' + JSON.stringify(heard));
   expect(b.errors.length === 0, 'no page errors, got: ' + b.errors.join('; '));
   const say = (r) => `card ${r.card}: ${r.score.points} points (Hands ${r.score.hands}, Hunch ${r.score.hunch}), better than ${r.better}, dares ${r.score.dares.taken} of ${r.score.dares.offered} with ${r.score.dares.cameOff} come off, ${r.who ? r.who.word : 'no word'}; paid ${D.STEPS.map((s) => `${s} ${sign(r.score.paid[s])}`).join(', ')}`;
   for (const r of [a, c]) {

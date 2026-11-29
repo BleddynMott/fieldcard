@@ -26,6 +26,7 @@
   import { findCaption, rimCards, signed, wholeShare } from '../lib/rules/for-find';
   import { findYourself, thoughtAboveMiddle } from '../lib/rules/read';
   import { dialPoint } from '../lib/stage';
+  import { click } from '../lib/click';
   import { tokenMs } from '../lib/tokens';
 
   let { card, results, onstart, onresult, onnext }: { card: number; results: Partial<Record<StepId, StepResult>>; onstart: () => void; onresult: (r: StepResult) => void; onnext: () => void } = $props();
@@ -68,6 +69,7 @@
     const score = findYourself(guess, truth);
     const mine: Play = { guess, truth, gap: score.gap };
     const result = stepResult('find', score.hunch, { play: mine });
+    click('needle'); // the needle runs to its place: clockwork, landing on a chime (G-21 N6), on Lock itself
     onresult(result);
     hunch = result.hunch;
     play = mine;

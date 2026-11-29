@@ -75,7 +75,7 @@ try {
   expect((await crowdCards()) === 0, 'the runway empty while the light runs (J2), got ' + (await crowdCards()));
   await focusIsWhite(b, 'Long jump', '[data-btn=go]', 'text.call:not([filter])', 'fill');
   await b.waitFor('Number(document.querySelector("[data-light]").dataset.light) < 50', 6000, 'the light to pass 50');
-  await heard(b, 'Long jump', ['lamp', 'result'], () => b.tapStage(195, 400)); // the take-off, on the tap
+  await heard(b, 'Long jump', ['lamp', 'crowd'], () => b.tapStage(195, 400)); // the take-off, on the tap
   await b.waitFor('document.querySelector("[data-state]").dataset.state === "reveal"', 2000, 'the reveal');
   expect(!(await b.eval('!!document.querySelector("[data-btn=next]")')), 'Next not to be there the moment the jump lands (ruling 52)');
   const a = await check(43, false);

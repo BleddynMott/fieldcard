@@ -255,34 +255,54 @@
   --foot-gap: 150ms;         /* between one footlight clicking on and the next */
   --copied-shows: 1600ms;    /* how long the Share button says Copied */
 
-  /* ---- G-19 clicks: every sound's level (0 to 1 of full), length and pitch, and how long the
-     phone buzzes beside it. Made in the browser by src/lib/click.ts; set by the agent, his ear
-     to tune. --snd-level scales every sound. ---- */
-  --snd-level: 0.6;
-  --snd-press-gain: 0.35;    /* a button sinks: a short bright click */
-  --snd-press-dur: 28ms;
-  --snd-press-hz: 2600;
-  --snd-lamp-gain: 0.55;     /* a lamp clicks on: a burst of noise through a filter */
-  --snd-lamp-dur: 45ms;
-  --snd-lamp-hz: 1700;
-  --snd-thud-gain: 0.9;      /* the lever, a curtain, a sign on its chains: a low falling thud */
-  --snd-thud-dur: 160ms;
-  --snd-thud-hz: 120;
-  --snd-tick-gain: 0.22;     /* a flap turns, a needle or a slide steps: a soft tick */
-  --snd-tick-dur: 14ms;
-  --snd-tick-hz: 4200;
-  --snd-result-gain: 0.3;    /* a result: a rising pair of notes */
-  --snd-result-dur: 140ms;
-  --snd-result-hz: 660;
-  --snd-result-hz-2: 990;
-  --snd-result-gap: 110ms;   /* from the first note to the second */
+  /* ---- G-21 the sound, by object (his picks of 29 Nov): recordings in src/assets/sound/, played by
+     src/lib/click.ts. Each file is already set to its section's loudness (design/sound/SOURCES.md),
+     so a gain of 1 is as heard on the listening page. --snd-level scales every sound. ---- */
+  --snd-level: 1;
+  --snd-press-gain: 1;       /* a button sinks: a typewriter key */
+  --snd-lamp-gain: 1;        /* a lamp clicks on, a pick: a searchlight switching on */
+  --snd-lamp-dur: 700ms;     /* the searchlight is cut here, so quick taps do not pile up */
+  --snd-lamp-fade: 300ms;    /* its fade before the cut */
+  --snd-tick-gain: 1;        /* a flap turns, a slide steps: one flap */
+  --snd-flaps-gain: 1;       /* a flap number turns over: the board's run */
+  --snd-flaps-bell-at: 820ms; /* the small bell as the run lands */
+  --snd-flaps-bell-gain: 0.8;
+  --snd-right-gain: 1;       /* right, known at once: a bell */
+  --snd-wrong-gain: 1;       /* wrong, known at once: a buzzer */
+  --snd-lever-gain: 1;       /* the lever to Bank: a steel lever */
+  --snd-double-bell-at: 370ms; /* to Double: the boxing-ring bell after the lever */
+  --snd-double-bell-gain: 1;
+  --snd-sign-gain: 1;        /* a game's sign comes down: a snare roll */
+  --snd-curtain-gain: 1;     /* the curtain comes down */
+  --snd-needle-gain: 1;      /* Find's needle runs to its place: clockwork and a chime */
+  --snd-crowd-mid: 40;       /* beat fewer than this: a few hands; from here, a theatre's applause */
+  --snd-crowd-high: 80;      /* from here: a standing ovation */
+  --snd-crowd-dur-min: 1500ms; /* the crowd's length at 0 beaten ... */
+  --snd-crowd-dur-max: 6000ms; /* ... and at 100 */
+  --snd-crowd-gain-min: 0.4;
+  --snd-crowd-gain-max: 1;
+  --snd-crowd-fade-min: 500ms;
+  --snd-crowd-fade-max: 2000ms;
+  --snd-house-gain: 1;       /* the house: the pit band waiting, under every screen */
+  --snd-house-settle: 0.09;  /* its share while a game is played */
+  --snd-house-lift: 2.2;     /* its share on a result */
+  --snd-house-ramp: 300ms;   /* how fast it moves between them (a time constant) */
+  --snd-house-in: 800ms;     /* how fast it comes in on the first touch (a time constant) */
+  --snd-house-out: 1200ms;   /* stopped this long after the mute lamp turns it off */
   --buzz-press: 8ms;
   --buzz-lamp: 10ms;
-  --buzz-thud: 25ms;
   --buzz-tick: 5ms;
-  --buzz-result: 15ms;
-  --snd-noise-len: 200ms;    /* the noise every burst is cut from: longer than any burst */
-  --snd-band-q: 4;           /* how narrow a burst's band filter is */
-  --snd-thud-fall: 0.5;      /* a thud falls to this share of its pitch */
+  --buzz-flaps: 12ms;
+  --buzz-right: 12ms;
+  --buzz-wrong: 25ms;
+  --buzz-lever: 30ms;
+  --buzz-double: 45ms;
+  --buzz-sign: 15ms;
+  --buzz-curtain: 20ms;
+  --buzz-needle: 10ms;
+  --buzz-crowd: 15ms;
   --snd-touch-window: 1000ms; /* a sound a screen makes as it opens plays only this soon after a touch */
+  --lever-throw: 70ms;       /* the lever, let go past its catch, slams to its stop in this */
+  --lever-recoil: 6deg;      /* and kicks back this far off the stop */
+  --lever-recoil-dur: 220ms; /* and settles in this */
 }

@@ -88,7 +88,7 @@
     if (phase !== 'play') return;
     const now = performance.now();
     const at = stamp > shownAt && stamp <= now ? stamp : now;
-    click('lamp'); // the lamp clicks on the tap itself (G-19 part D)
+    click(i === day.words[k].ink ? 'right' : 'wrong'); // the answer is known at once: bell or buzzer, on the tap itself (G-21 W3)
     lit = i;
     answer(i, at - shownAt);
   }

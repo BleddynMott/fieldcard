@@ -111,8 +111,9 @@ try {
       // throw the lever by hand
       const from = await b.stagePoint(195, 474);
       const to = await b.stagePoint(287, 566);
-      await b.drag([from, [(from[0] + to[0]) / 2, from[1] + 20], to]);
-    } else await b.press('bank');
+      // past its catch the lever clicks, and thrown it sounds the steel lever and the bell (G-21 V10)
+      await heard(b, 'Pair, Double', ['tick', 'double'], () => b.drag([from, [(from[0] + to[0]) / 2, from[1] + 20], to]));
+    } else await heard(b, 'Pair, Bank', ['lever'], () => b.press('bank'));
     await b.waitFor('document.querySelector("output").dataset.state === "reveal"', 4000, 'the reveal');
     await revealAfterStep(b, 'Pair');
 

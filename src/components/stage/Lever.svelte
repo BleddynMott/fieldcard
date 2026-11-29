@@ -39,10 +39,15 @@
   const ky = $derived(py - pr * Math.cos(rad));
   const lean = $derived(angle / 90); // -1 to 1
 
+  // G-21 V10: the lever is a heavy steel one, so it moves like one. Dragged past its catch (35
+  // degrees either way) it clicks, as a detent does under the hand; let go past it, it slams to its
+  // stop at once (--lever-throw), the steel lever sounds on that throw, and it kicks back off the
+  // stop and settles (--lever-recoil). Double rings its bell over the stake.
+  let caught: -1 | 0 | 1 = 0; // which catch the dragged lever is past
   function choose(c: DareChoice) {
     if (chosen) return;
     chosen = c;
-    click('thud'); // the lever lands: on the throw itself (G-19 part D)
+    click(c === 'bank' ? 'lever' : 'double'); // on the throw itself
     angle = c === 'bank' ? -90 : 90;
     onchoose(c);
   }
@@ -64,10 +69,14 @@
     const [x, y] = toStage(e);
     const a = (Math.atan2(x - 195, Math.max(1, py - y)) * 180) / Math.PI;
     angle = Math.max(-90, Math.min(90, a));
+    const now = angle <= -35 ? -1 : angle >= 35 ? 1 : 0;
+    if (now !== 0 && now !== caught) click('tick'); // the catch, felt as it is passed
+    caught = now;
   }
   function up() {
     if (!dragging || chosen) return;
     dragging = false;
+    caught = 0;
     if (angle <= -35) choose('bank');
     else if (angle >= 35) choose('double');
     else angle = 0;
@@ -75,6 +84,7 @@
   function cancel() {
     // a gesture the system took back is not a choice
     dragging = false;
+    caught = 0;
     if (!chosen) angle = 0;
   }
   function key(c: DareChoice) {
@@ -120,13 +130,15 @@
   <path d="M{195 - pr} {py} A{pr} {pr} 0 0 1 {195 + pr} {py}" fill="none" stroke-width="24" stroke-linecap="round" style="stroke:var(--pit)" />
   <Bulb x={195 - pr} y={py} r={6} kind={chosen === 'bank' ? 'you' : 'off'} />
   <Bulb x={195 + pr} y={py} r={6} kind={chosen === 'double' ? 'you' : 'off'} />
-  <g transform="rotate({angle} 195 {py})" class:slide={!dragging}>
-    <path d="M190 {py + 4} L191.5 {py - pr + 8} H198.5 L200 {py + 4}Z" fill="url(#fc-brass)" />
-    <path d="M190 {py + 4} L191.5 {py - pr + 8} H194 L193 {py + 4}Z" opacity=".3" style="fill:var(--white)" />
+  <g class="recoil" class:kick={!!chosen} style="--dir: {chosen === 'bank' ? 1 : -1}; transform-origin: 195px {py}px">
+    <g transform="rotate({angle} 195 {py})" class:slide={!dragging && !chosen} class:throw={!!chosen}>
+      <path d="M190 {py + 4} L191.5 {py - pr + 8} H198.5 L200 {py + 4}Z" fill="url(#fc-brass)" />
+      <path d="M190 {py + 4} L191.5 {py - pr + 8} H194 L193 {py + 4}Z" opacity=".3" style="fill:var(--white)" />
+    </g>
+    <circle cx="195" cy={py + 2} r="15" fill="url(#fc-brass)" />
+    <circle cx="195" cy={py + 2} r="6" style="fill:var(--brass-dark)" />
+    <Knob x={kx} y={ky} r={22} />
   </g>
-  <circle cx="195" cy={py + 2} r="15" fill="url(#fc-brass)" />
-  <circle cx="195" cy={py + 2} r="6" style="fill:var(--brass-dark)" />
-  <Knob x={kx} y={ky} r={22} />
   {#if !chosen && Math.abs(angle) < 5}
     <path d="M{195 - 34} {py - pr + 6} q-18 4 -30 20 m0 0 l2 -11 m-2 11 l11 -1 M{195 + 34} {py - pr + 6} q18 4 30 20 m0 0 l-2 -11 m2 11 l-11 -1" fill="none" stroke-width="2.4" stroke-linecap="round" opacity=".6" style="stroke:var(--cream)" />
   {/if}

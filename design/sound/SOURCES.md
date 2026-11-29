@@ -53,3 +53,26 @@ Made by the scratchpad scripts `clips.py` and `fs_get.py` from this chat; the cu
 
 - The listening page: 966 KB of recordings and 246 KB of round 2 references.
 - The card, if my picks are taken (P11 L10 W8 F10 V10 C9 N11 R10 A8): 436 KB, of which the house loop is 176 KB (at 32 kbps it would be about 117 KB).
+
+## In the card (G-21 Part B, his picks of 29 Nov)
+
+Copied unchanged from `r4/` into `src/assets/sound/`, played by `src/lib/click.ts`. 396 KB in all.
+
+| file in `src/assets/sound/` | from `r4/` | source |
+|---|---|---|
+| `press.mp3` | `p10-typewriter-key.mp3` | Freesound #380137, yottasounds, CC0 |
+| `lamp.mp3` | `l10-searchlight-on.mp3` | Freesound #49023, reidmangan, CC0 |
+| `tick.mp3` | `f10-split-flap-one.mp3` | Freesound #261244, ngruber, CC0 |
+| `flaps.mp3` | `f10-split-flap-run.mp3` | Freesound #261244, ngruber, CC0 |
+| `flaps-bell.mp3` | `w9-small-bell.mp3` | Freesound #434627, Dr. Macak, CC0 |
+| `lever.mp3` | `v10-steel-lever.mp3` | Freesound #843093, SoundsofTheMachine, CC0 |
+| `double-bell.mp3` | `v10-boxing-bell.mp3` | Freesound #438626, craigsmith, CC0 |
+| `sign.mp3` | `c9-snare-roll.mp3` | Freesound #77305, bigjoedrummer, CC0 |
+| `curtain.mp3` | `c9-curtain-fast.mp3` | Freesound #715901, Maestro_Himself, CC0 |
+| `crowd-small.mp3` | `r10-applause-small.mp3` | Freesound #462362, Breviceps, CC0 |
+| `crowd-theatre.mp3` | `r10-applause-theatre.mp3` | Freesound #135191, makosan, CC0 |
+| `crowd-ovation.mp3` | `r10-ovation.mp3` | Freesound #752053, qubodup, CC0 |
+| `right.mp3` | `r2-w3-right.mp3` | round 2's W3, rendered from `sound-g21.html` (our own) |
+| `wrong.mp3` | `r2-w3-wrong.mp3` | round 2's W3 (our own) |
+| `needle.mp3` | `r2-n6-run.mp3` | round 2's N6 (our own) |
+| `house.mp3` | `r2-a6-bed.mp3` | round 2's A6, 24 s looped (our own) |

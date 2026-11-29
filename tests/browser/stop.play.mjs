@@ -75,13 +75,15 @@ try {
       expect(await b.eval(state('running')), 'a double tap on start to leave go 1 running');
     }
     await b.waitFor(`${state('running')} && document.querySelector('[data-state]').dataset.go === '1'`, 8000, 'the go to run');
+    expect((await b.eval('document.documentElement.dataset.house')) === 'play', 'the house to drop away once the play begins (G-21 A6)');
     await b.sleep(300 + Math.floor(Math.random() * 600));
     // the stop clicks on the tap itself (G-19 part D), and with one go it also sounds the result
-    await heard(b, 'Stop', ['lamp', 'result'], () => b.press('tap'));
+    await heard(b, 'Stop', ['lamp', 'crowd'], () => b.press('tap'));
     await b.press('tap'); // a tap while the bulb rests is not a second stop
     expect(await b.eval(state('between')), 'the bulb to rest where it stopped');
     expect((await b.text()).includes('YESTERDAY') === (mode === 'peek'), 'yesterday to stay up for the go only having peeked');
     await b.waitFor(state('reveal'), 8000, 'the reveal');
+    expect((await b.eval('document.documentElement.dataset.house')) === 'reveal', 'the house to swell on the result (G-21 A6)');
 
     const d = await data();
     const places = JSON.parse(d.places);

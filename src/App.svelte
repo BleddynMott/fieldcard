@@ -123,11 +123,21 @@
   }
 
   const start = (s: StepId) => () => save(`${s}:started`, true);
-  // every result sounds its rising pair as it is decided, on the touch that ended the play (G-19 D)
+  // every result brings the crowd in as it is decided, on the touch that ended the play: the more
+  // you beat, the longer and louder (G-21 R10); Find's scores run -100 to 0, 0 the best
   const result = (s: StepId) => (r: StepResult) => {
     save(s, r);
-    click('result');
+    const pts = r.hands + r.hunch;
+    click('crowd', s === 'find' ? 100 + pts : pts);
+    clicks.house('reveal');
   };
+  // the house drops away once a game's play begins, swells on its result, and is back as it was
+  // between games and on a game's opening (G-21 A6)
+  $effect(() => {
+    const s = screen;
+    const isStep = (STEPS as readonly string[]).includes(s);
+    clicks.house(!isStep ? 'rest' : s in steps ? 'reveal' : `${s}:started` in steps ? 'play' : 'rest');
+  });
 
   function again() {
     if (card === null) return;

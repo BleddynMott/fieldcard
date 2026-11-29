@@ -78,7 +78,7 @@ try {
     await pressBack(b, seq, 2, lengths[1], 1);
     // the wrong lamp decides the result: it is stored, and heard, on that press, while the pause
     // still shows the lamps (G-19 part D), not when the end comes up
-    await heard(b, 'Repeat', ['lamp', 'result'], () => b.press(`lamp-${(seq[1] + 1) % 9}`));
+    await heard(b, 'Repeat', ['lamp', 'crowd'], () => b.press(`lamp-${(seq[1] + 1) % 9}`));
     expect((await b.eval(at('state'))) === 'pause' && (await b.eval(`${at('result')} !== undefined`)), 'the result to be stored on the deciding press, during the pause');
     const f = await ended(card, { play: { cleared: 1, clearedLen: lengths[0], outcome: 'failed' }, dares: { taken: 1, offered: 1, cameOff: 0 } });
     expect(f.hands === 0, 'a missed round to pay 0');

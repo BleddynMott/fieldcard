@@ -96,7 +96,7 @@ async function playCard(card, guess, { keys = false, motion = false } = {}) {
     await heard(b, 'Find', ['tick'], () => dragTo(b, at, guess)); // the needle's flap ticks as it turns
     await follows(b, guess, 'a drag');
 
-    await b.press('lock');
+    await heard(b, 'Find, Lock', ['needle', 'crowd'], () => b.press('lock')); // the needle runs to its place; the crowd answers (G-21 N6, R10)
     await b.waitFor(`document.querySelector('[data-find]').dataset.find === 'reveal'`, 4000, 'the reveal');
     if (motion) {
       // the reveal is built in order: the ghost first, with the needle still where you said

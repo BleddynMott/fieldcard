@@ -46,9 +46,12 @@ try {
   const [, before] = await sounds();
   await b.press('play');
   await b.waitFor('document.querySelector("[data-screen]").dataset.screen === "stop"', 4000, 'Stop to be the first step');
-  // Play's press, then Stop's sign on its chains: both on the tap itself
+  // Play's press, then Stop's sign dropping in to its snare roll: both on the tap itself (G-21)
   const [last, after] = await sounds();
-  expect(after === before + 2 && last === 'thud', `Play to sound its press and the sign its thud, got ${after - before} sounds, the last ${last}`);
+  expect(after === before + 2 && last === 'sign', `Play to sound its press and the sign its roll, got ${after - before} sounds, the last ${last}`);
+  // the house came in on that first touch, and is back as it was on the game's opening (G-21 A6)
+  await b.waitFor('document.documentElement.dataset.houseOn === "true"', 6000, 'the house to start on the first touch');
+  expect((await b.eval('document.documentElement.dataset.house')) === 'rest', 'the house at rest on the opening, got ' + (await b.eval('document.documentElement.dataset.house')));
 
   // the scorecard, with every step filled: the day adds up and is stored once
   await b.goto(`${process.env.BASE}/?card=43&at=scorecard`);
