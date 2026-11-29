@@ -10,7 +10,7 @@ const vite = await rulesServer('hideseek');
 const load = (p) => vite.ssrLoadModule(p);
 const { fieldsFor } = await load('/src/lib/rules/fields.ts');
 const { values } = await load('/src/lib/rules/field.ts');
-const { hideScore, seekScore, spotsFound } = await load('/src/lib/rules/hideseek.ts');
+const { hidePoints, hideScore, seekPoints, seekScore, spotsFound } = await load('/src/lib/rules/hideseek.ts');
 const { hideSeekPoints } = await load('/src/lib/rules/for-events.ts');
 const { doubles, stepBetter, stepResult } = await load('/src/lib/rules/for-day.ts');
 expect(!doubles('hideseek'), 'Hide and Seek to offer no lever by the rules');
@@ -119,9 +119,12 @@ async function play(b, card, kind) {
   const mine = F.playground.find((s) => s.id === rec.spot);
   const hide = hideScore(mine, values(F.seeks));
   const seek = seekScore(rec.seek, values(F.hides));
-  const base = hideSeekPoints(hide, seek);
+  // G-23 ruling 233: the points are each half against the best there was; the plates keep the shares
+  const hp = Math.round(hidePoints(mine, values(F.seeks), F.playground));
+  const sp = Math.round(seekPoints(rec.seek, values(F.hides)));
+  const base = hideSeekPoints(hp, sp);
   const points = base; // with no lever the step pays its score as it is, under 50 or not
-  const expected = stepResult('hideseek', points, { play: { spot: rec.spot, seek: rec.seek, hide: Math.round(hide), seekScore: Math.round(seek) } });
+  const expected = stepResult('hideseek', points, { play: { spot: rec.spot, seek: rec.seek, hide: Math.round(hide), seekScore: Math.round(seek), hidePoints: hp, seekPoints: sp } });
   expect(same(shown.result, expected), `the stored result to be the rules' own: stored ${JSON.stringify(shown.result)}, rules ${JSON.stringify(expected)}`);
   expect(shown.points === points, 'the points on the page to be the points stored');
   // G-18 H2: the big number is what the step paid into Hunch, with the small dial at your place
@@ -140,10 +143,11 @@ async function play(b, card, kind) {
 const b = await launch();
 try {
   const best = await play(b, 43, 'best');
-  expect(best.base >= 50 && best.points === best.base, 'the best play to pay its score');
+  // G-23 ruling 233: the best play pays near the top, not near 55 as it did
+  expect(best.base >= 70 && best.points === best.base, 'the best play to pay its score, 70 or more, got ' + best.base);
   // the worst play is under 50: it pays that score, where a bank paid 0 and a double lost it
   const worst = await play(b, 46, 'worst');
-  expect(worst.base > 0 && worst.base < 50 && worst.points === worst.base, 'the worst play to pay its score, got ' + worst.points);
+  expect(worst.base >= 0 && worst.base < 20 && worst.points === worst.base, 'the worst play to pay its score, got ' + worst.points);
   const other = await play(b, 45, 'best');
   expect(other.points === other.base, 'card 45 to pay its score');
   const big = await play(b, 44, 'biggest');

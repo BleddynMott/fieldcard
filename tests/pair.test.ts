@@ -21,30 +21,34 @@ describe('what a cut-out shows (ruling 72)', () => {
   });
 
   it('there is a drawing for every form, style and kit the board can make, and none beyond', () => {
-    expect(pairParams().shapes).toBe(16); // the screen hangs four rows of four (G-20 ruling 179)
+    expect(pairParams().shapes).toBe(20); // the screen hangs four rows of five (G-23 ruling 238)
+    expect(pairParams().columns).toBe(5);
+    expect(PAIR_FORMS).toEqual(['circle', 'square', 'triangle', 'diamond', 'star', 'cross']);
     expect(pairParams().forms).toBe(PAIR_FORMS.length);
     expect(pairParams().styles).toBe(PAIR_STYLES.length);
     expect(config.kits.length).toBe(PAIR_BEADS_MAX + 1);
-    expect(() => pairLook({ form: 4, kit: 0, style: 0 })).toThrow();
+    expect(pairLook({ form: 4, kit: 0, style: 0 }).form).toBe('star');
+    expect(pairLook({ form: 5, kit: 0, style: 0 }).form).toBe('cross');
+    expect(() => pairLook({ form: 6, kit: 0, style: 0 })).toThrow();
     expect(() => pairLook({ form: 0, kit: 4, style: 0 })).toThrow();
     expect(() => pairLook({ form: 0, kit: 0, style: 3 })).toThrow();
     expect(() => pairLook({ form: 0, kit: 1.5, style: 0 })).toThrow();
   });
 
-  it('every shape that differs in any feature looks different (all 48)', () => {
+  it('every shape that differs in any feature looks different (all 72)', () => {
     const keys = new Set<string>();
-    for (let form = 0; form < 4; form++) for (let kit = 0; kit < 4; kit++) for (let style = 0; style < 3; style++) keys.add(lookKey(pairLook({ form, kit, style })));
-    expect(keys.size).toBe(48);
+    for (let form = 0; form < 6; form++) for (let kit = 0; kit < 4; kit++) for (let style = 0; style < 3; style++) keys.add(lookKey(pairLook({ form, kit, style })));
+    expect(keys.size).toBe(72);
   });
 
   it('over 60 cards: only the twin looks like the lit shape, and no other two look alike', () => {
     for (const c of cards) {
       const b = pairPickCard(c);
       const keys = b.shapes.map((s) => lookKey(pairLook(s)));
-      expect(keys).toHaveLength(16);
+      expect(keys).toHaveLength(20);
       const same = keys.map((k, i) => (k === keys[b.lit] ? i : -1)).filter((i) => i >= 0);
       expect(same).toEqual([b.lit, b.twin].sort((x, y) => x - y));
-      expect(new Set(keys).size).toBe(15);
+      expect(new Set(keys).size).toBe(19);
     }
   });
 });
@@ -138,15 +142,15 @@ describe('a play adds up from the rules (worked by hand)', () => {
   });
 });
 
-describe('much harder (G-20 ruling 179): the board by hand, and the crowd over 60 cards', () => {
-  it('the params by hand: sixteen shapes; near-twins 6 on Monday, 7 on Tuesday, 8 (all there are) from Wednesday', () => {
+describe('harder still (G-23 ruling 238, his "more near twins and more shapes"): the board by hand, and the crowd over 60 cards', () => {
+  it('the params by hand: twenty shapes; near-twins 8 on Monday, 9 on Tuesday, 10 (all there are) from Wednesday', () => {
     const p = pairParams();
-    expect([p.shapes, p.nearShareMonday, p.nearShareStepPerDay]).toEqual([16, 0.43, 0.07]);
-    // fourteen shapes beside the two the same; a near-twin differs in one feature, and there are
-    // 3 forms + 3 kits + 2 styles = 8 of those to choose from: round(0.43 x 14) = 6, round(0.50 x 14)
-    // = 7, then 8 or more wanted, capped at the 8 there are
-    expect(p.forms - 1 + (config.kits.length - 1) + (p.styles - 1)).toBe(8);
-    const want = [6, 7, 8, 8, 8, 8, 8]; // Monday to Sunday
+    expect([p.shapes, p.nearShareMonday, p.nearShareStepPerDay]).toEqual([20, 0.44, 0.05]);
+    // eighteen shapes beside the two the same; a near-twin differs in one feature, and with six
+    // forms there are 5 forms + 3 kits + 2 styles = 10 of those to choose from (G-20 had 8):
+    // round(0.44 x 18) = 8, round(0.49 x 18) = 9, then 10 or more wanted, capped at the 10 there are
+    expect(p.forms - 1 + (config.kits.length - 1) + (p.styles - 1)).toBe(10);
+    const want = [8, 9, 10, 10, 10, 10, 10]; // Monday to Sunday (G-20: 6, 7, 8, 8, 8, 8, 8)
     for (const c of cards) {
       // the random rest of the board can add a near-twin by chance, never take one away
       expect(nearTwins(c)).toBeGreaterThanOrEqual(want[weekdayStep(dayOfCard(c))]);
@@ -173,21 +177,22 @@ describe('much harder (G-20 ruling 179): the board by hand, and the crowd over 6
     }
   });
 
-  it('over 60 cards: the crowd finds the twin about a third less often than the old 75 in 100, every weekday', () => {
+  it('over 60 cards: the crowd finds the twin about two fifths less often than the old 75 in 100, every weekday', () => {
     const by: number[][] = Array.from({ length: 7 }, () => []);
     for (const c of cards) {
       const f = pairField(c);
       by[weekdayStep(dayOfCard(c))].push(f.ms.filter((x) => x !== null).length / f.ms.length);
     }
     const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
-    // by hand: 0.75 found it in the old model; 0.75 x 0.945^6 = 0.53 on a Monday, x 0.945^8 = 0.48 on 8
-    expect(0.75 * 0.945 ** 6).toBeCloseTo(0.53, 2);
+    // by hand: 0.75 found it in the old model; 0.75 x 0.945^8 = 0.48 on a Monday, x 0.945^10 = 0.43
+    // on 10 (G-20: 0.53 on a Monday, 0.48 at most)
     expect(0.75 * 0.945 ** 8).toBeCloseTo(0.48, 2);
+    expect(0.75 * 0.945 ** 10).toBeCloseTo(0.43, 2);
     for (const day of by) {
-      expect(mean(day)).toBeGreaterThan(0.75 * (1 - 0.4));
-      expect(mean(day)).toBeLessThan(0.75 * (1 - 0.25));
+      expect(mean(day)).toBeGreaterThan(0.75 * (1 - 0.5));
+      expect(mean(day)).toBeLessThan(0.75 * (1 - 0.33));
     }
-    expect(mean(by[0])).toBeLessThan(0.56); // Monday is no longer near-certain
+    expect(mean(by[0])).toBeLessThan(0.5); // under G-20's Monday, 0.53
   });
 });
 

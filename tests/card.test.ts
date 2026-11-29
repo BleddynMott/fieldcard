@@ -68,12 +68,13 @@ describe('no repeat within 365 days, every event and the whole card', () => {
 });
 
 describe('parameters in range', () => {
-  it('Count: between 3 and 30 of today\'s colour; every figure crosses inside the time shown', () => {
+  it('Count: between 3 and targetMax (36 since G-23) of today\'s colour; every figure crosses inside the time shown', () => {
     const p = countParams();
     for (const n of cards) {
       const c = generateCount(n);
       expect(c.target).toBeGreaterThanOrEqual(3);
-      expect(c.target).toBeLessThanOrEqual(30);
+      expect(c.target).toBeLessThanOrEqual(p.targetMax);
+      expect(p.targetMax).toBe(36);
       expect(c.figures.filter((f) => f.kit === c.todayKit)).toHaveLength(c.target);
       for (const f of c.figures) {
         expect(f.startMs).toBeGreaterThanOrEqual(0);

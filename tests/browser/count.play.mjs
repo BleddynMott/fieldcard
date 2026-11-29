@@ -140,7 +140,8 @@ const b = await launch();
 try {
   const lines = [];
   // cards 43 and 44: a number that differs from the crowd's; card 45: the crowd's own number
-  lines.push(await play(b, 43, 18, 'keep', { agreed: false, over: true, focus: true }));
+  // G-23 ruling 237 moved the numbers: card 43's truth is 23 (crowd 19), card 44's 18 (crowd 17)
+  lines.push(await play(b, 43, 23, 'keep', { agreed: false, over: true, focus: true }));
   lines.push(await play(b, 44, 13, 'switch', { agreed: false, over: true }));
   lines.push(await play(b, 45, 'crowd', 'switch', { agreed: true, over: null }));
   lines.push(await play(b, 45, 'crowd', 'keep', { agreed: true, over: null }));

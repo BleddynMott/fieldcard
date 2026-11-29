@@ -64,7 +64,7 @@ try {
     await readyInPlace(b, 'Pair', 'One shadow is lit. Tap its twin.');
     await openingSays(b, 'Pair', 'PAIR', 6); // G-18 FL1
     await b.press('ready');
-    await b.waitFor('document.querySelectorAll("[data-btn^=shape-]").length === 16', 4000, 'sixteen cut-outs');
+    await b.waitFor('document.querySelectorAll("[data-btn^=shape-]").length === 20', 4000, 'twenty cut-outs');
     expect((await b.eval('[...document.querySelectorAll("[data-btn^=shape-]")].findIndex((e) => e.hasAttribute("data-lit"))')) === board.lit, 'the lit shape to be the board\'s');
     // what is drawn is what the rules say each shape shows: its look, and that many beads
     const drawn = await b.eval('[...document.querySelectorAll("[data-look]")].map((e) => [e.dataset.look, e.querySelectorAll("[data-bead]").length])');

@@ -26,6 +26,52 @@ Size: project, and why: it changes what every game says, two games' difficulty (
 - **D. The meter.** The reveal's bottom-left: this round's points, your running place and what it means, ordered so the eye reads them in that order. Options on one page by screen with ids ([[feedback-compare-by-screen]]), today's beside them; his pick, then built.
 - **E. Hide and Seek's score**, by A's audit and his pick.
 
+## A. The score audit (check 1, 29 Nov)
+
+`node scripts/score-audit.mjs` (cards 1 to 30, the simulated field: 400 players a card, each scored by the same rules as you, `fieldDay`).
+
+**Before G-23** (branch point 3257471):
+
+| game | plays | lowest | 10th | median | 90th | highest | over 70 |
+|---|---|---|---|---|---|---|---|
+| stop | 12000 | 0 | 10 | 50 | 90 | 100 | 29% |
+| count | 12000 | 0 | 10 | 53 | 89 | 97 | 26% |
+| repeat | 12000 | 5 | 9 | 40 | 80 | 100 | 35% |
+| jump | 12000 | 0 | 0 | 50 | 90 | 100 | 30% |
+| hideseek | 12000 | 38 | 45 | 50 | 55 | 68 | 0% |
+| pair | 12000 | 0 | 0 | 0 | 90 | 100 | 30% |
+| ink | 12000 | 62 | 99 | 139 | 179 | 200 | 100% |
+| find | 12000 | -56 | -24 | -9 | -2 | 0 | 0% |
+
+**After C and E** (rulings 233, 237, 238):
+
+| game | plays | lowest | 10th | median | 90th | highest | over 70 |
+|---|---|---|---|---|---|---|---|
+| stop | 12000 | 0 | 10 | 50 | 90 | 100 | 29% |
+| count | 12000 | 0 | 9 | 51 | 92 | 98 | 29% |
+| repeat | 12000 | 5 | 9 | 40 | 80 | 100 | 35% |
+| jump | 12000 | 0 | 0 | 50 | 90 | 100 | 30% |
+| hideseek | 12000 | 0 | 18 | 43 | 69 | 100 | 8% |
+| pair | 12000 | 0 | 0 | 0 | 90 | 100 | 30% |
+| ink | 12000 | 62 | 99 | 139 | 179 | 200 | 100% |
+| find | 12000 | -62 | -24 | -9 | -2 | 0 | 0% |
+
+| day total | plays | lowest | 10th | median | 90th | highest | over 560 |
+|---|---|---|---|---|---|---|---|
+| all eight | 12000 | 139 | 301 | 402 | 511 | 703 | 3% |
+
+hideseek, looking straight at a piece: best play 72 to 100 (median 82); worst play 4 to 9 (median 6). Before: every play 38 to 68.
+
+**What the audit says, game by game:**
+
+- **Stop, Count, Long jump: correct, and the points are your place.** Each pays the share of the crowd you beat, so 50 is the middle every day. The reveal then says the same number twice: "62 POINTS" and "BETTER THAN 62 IN 100". That is honest but reads as two facts when it is one. Count's top is 98, not 100, because ties count half.
+- **Repeat: correct.** Points are by rounds cleared against the crowd; a median of 40, 100 for clearing all.
+- **Hide and Seek: was capped, now fixed** (ruling 233, above).
+- **Pair: correct, harsh.** A wrong tap pays 0, so the simulated median is 0 (more than half the simulated crowd misses since G-20's near-twins). Its lever then pays 200 or −100 on what finding the twin pays. The lever says its odds before you choose, so this one stays.
+- **INK: worth twice any other game.** It pays its play (0 to 100) plus its guess (0 to 100), so 62 to 200, and every play is over 70 (ruling 185). Nothing on screen says INK is worth more. Ruling 239.
+- **Find yourself: negative.** It pays −100 to 0 (0 is the best; ruling 12, G-06). The only game whose best is 0, so its "POINTS" read as a loss even when you did well. Ruling 240.
+- **The day: 8 games, median 402, top 703.** "Each game up to 100" is untrue in three places today (INK 200, Pair's lever 200, Find below 0). That is the root of his "doesn't make clear how scoring works overall": no sentence can say it simply.
+
 ## Named checks, fixed before work
 
 1. A: the audit table over 30 cards, each game's lowest, highest, median and the share of plays over 70, recomputed by a script in `scripts/` and pasted here.
@@ -39,6 +85,11 @@ Size: project, and why: it changes what every game says, two games' difficulty (
 3. Instruction lines: shall I draft all of them in your example's style for you to approve as one table before any is changed? (my pick: yes)
 4. The bottom-left meter: keep the dial, and make the numbers around it say "this game +N" and "so far: better than N in 100", in that order? Or draw options first? (my pick: draw 2 or 3 options)
 
+### His answers, 29 Nov (as written)
+
+> Hide: yes. Harder: more people, faster. Pair:should be more near twins and more shapes.
+> Instructions: yes Bottom left yes, as also doesn't even make clear early on how scoring works overall
+
 Signed:
 Merge:
 User can now:
@@ -49,4 +100,13 @@ User can now:
 
 ## Rulings
 
-Mine, under K03. Numbering runs on from G-21 (up to 230).
+Mine, under K03. Numbering runs on from G-21 (up to 232).
+
+- **233.** Hide and Seek: each half scored against the best there was that day (his "yes" to question 1). Seek: the hiders your look lit over the most one look could have lit (`seekPoints`): the biggest crowd = 100, an empty piece = 0. Hide: 100 behind the piece the fewest looks reached, 0 behind the piece the most reached, in between by looks (`hidePoints`). Hide is scaled from the quietest piece and not from "nobody looked", because looks spill onto a piece from its neighbours (the look's reach, 0.16, is wider than the gap between pieces, 0.14): scaled from nobody, the best hiding place paid about 60 and the best play a median of 71. The plates keep their facts (N in 100 looked elsewhere, N in 100 hid where you looked); the points are the halves. The event is still the mean of the two halves (`hideSeekPoints`, unchanged).
+- **234.** Count harder by more people crossing and faster (his words). Pair harder by more near-twins and more shapes on the board (his words). "Lit ones harder to tell" and "less time" are not done. The simulated field's numbers move with the rules so the crowd stays honest.
+- **235.** Instruction lines: all drafted in his example's style as one table, today's beside the new, for his yes before any is changed (his "yes" to question 3).
+- **236.** The bottom-left meter: his "yes" read as yes to my pick (draw 2 or 3 options first), since he gave no words for the other reading. His added reason sets a fourth thing the options must do: say, from the first game, how the day's score works overall (eight games, each up to 100 points, added up; your place against the crowd). Every option shows how it says that on game one.
+- **237.** Count, built: 24 figures on a Monday and 5 more a day, so 54 on a Sunday (G-20: 18 and 4, so 42); crossing 2.0 s on a Monday, 0.15 s quicker a day, so 1.1 s on a Sunday (G-20: 2.4 to 1.5); `targetMax` 36 (was 30) so a Sunday's lit share is not cut. The simulated crowd's spread of counts grows with figures a second (`crowd.count.refPerSecond` 11.25, G-20's Monday, and `densityPower` 0.5, both made up). Its share within 1 of the truth, cards 1 to 60, Monday to Sunday: 50, 45, 40, 34, 32, 27, 22 in 100 (G-20: 63, 57, 55, 47, 47, 39, 33).
+- **238.** Pair, built: 20 shapes in four rows of five (was 16 in four of four); two new forms, star and cross, so a board can hold 10 near-twins (was 8); near-twins wanted 0.44 of the others on a Monday, 0.05 more a day, so 8 on a Monday, 9 on a Tuesday, 10 from Wednesday (G-20: 6, 7, 8). The cut-outs and every ring round them are drawn at 21/23 of their size to fit five across. The simulated crowd's time for the twin is 6.5 s at the median (was 5.2 s; made up, for a board a quarter bigger); its share finding the twin, Monday to Sunday: 47, 45, 43, 43, 42, 44, 43 in 100 (G-20: 53, 51, 47, 49, 47, 48, 47).
+- **239.** INK pays 0 to 100 like every other game: the mean of its play and its guess, as Hide and Seek's two halves are, instead of their sum (0 to 200, ruling 185). Built with D, after his reply, unless he says no.
+- **240.** Find yourself pays 0 to 100: 100 minus the gap between where you thought you finished and where you did (was −100 to 0, ruling 12). Left after it started, it pays 0, its worst, like every other game. Built with D, after his reply, unless he says no. With 239 and 240 one sentence is true of the whole card: "Eight games, each up to 100 points; the lever can double one."

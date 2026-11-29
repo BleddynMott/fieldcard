@@ -6,7 +6,7 @@ import { values } from './field';
 import { fieldsFor } from './fields';
 import { paidFor, rightFor, stepResult, type StepResult } from './for-day';
 import { hideSeekPoints } from './for-events';
-import { hideScore, seekScore, type Point, type Spot } from './hideseek';
+import { hidePoints, hideScore, seekPoints, seekScore, type Point, type Spot } from './hideseek';
 import { rules } from './params';
 
 /** How many cards stand behind the busiest piece. The picked page's shed has nine, with a
@@ -101,15 +101,19 @@ function mineKind(r: HideSeekReveal, id: number): string {
 export interface HideSeekPlay {
   spot: number; // the id of the piece you hid behind
   seek: Point; // where you put the follow spot, in the playground's 0..1 square
-  hide: number; // in 100 whose look missed you, rounded
-  seekScore: number; // in 100 you found, rounded
+  hide: number; // in 100 whose look missed you, rounded (the plate's fact)
+  seekScore: number; // in 100 you found, rounded (the plate's fact)
+  hidePoints: number; // the Hide half's points against the day (ruling 233), rounded
+  seekPoints: number; // the Seek half's points against the day (ruling 233), rounded
   choice?: DareChoice; // absent when no lever was offered (G-18: one lever a day)
 }
 
 export interface HideSeekOutcome {
-  hide: number; // rounded, as shown
-  seek: number; // rounded, as shown
-  base: number; // the event's points before the dare, 0 to 100
+  hide: number; // in 100 who looked elsewhere, rounded, as the plate says
+  seek: number; // in 100 who hid where you looked, rounded, as the plate says
+  hidePoints: number; // the Hide half, 0 to 100: 100 where nobody looked, 0 where most did (ruling 233)
+  seekPoints: number; // the Seek half, 0 to 100: 100 for the biggest crowd one look could light (ruling 233)
+  base: number; // the event's points before the dare, 0 to 100: the mean of the two halves
   right: boolean; // base 50 or more (G-06 ruling 11, revised)
   points: number; // what the step pays: after the dare, -100 to 200; with no lever, the base
   result: StepResult;
@@ -124,14 +128,18 @@ export function hideSeekOutcome(card: number, spotId: number, seek: Point, choic
   if (!(seek.x >= 0 && seek.x <= 1 && seek.y >= 0 && seek.y <= 1)) throw new Error('hideSeekOutcome: the look must be on the playground');
   const hide = hideScore(spot, values(F.seeks));
   const found = seekScore(seek, values(F.hides));
-  const base = hideSeekPoints(hide, found);
+  const hp = Math.round(hidePoints(spot, values(F.seeks), F.playground));
+  const sp = Math.round(seekPoints(seek, values(F.hides)));
+  const base = hideSeekPoints(hp, sp);
   const right = rightFor('hideseek', { base });
   const points = paidFor(base, right, choice);
   const taken = choice === 'double' ? 1 : 0;
-  const play: HideSeekPlay = { spot: spotId, seek: { x: seek.x, y: seek.y }, hide: Math.round(hide), seekScore: Math.round(found), ...(choice ? { choice } : {}) };
+  const play: HideSeekPlay = { spot: spotId, seek: { x: seek.x, y: seek.y }, hide: Math.round(hide), seekScore: Math.round(found), hidePoints: hp, seekPoints: sp, ...(choice ? { choice } : {}) };
   return {
     hide: play.hide,
     seek: play.seekScore,
+    hidePoints: hp,
+    seekPoints: sp,
     base,
     right,
     points,

@@ -222,7 +222,7 @@ try {
     await b.waitFor('document.querySelector("output[data-key]")?.dataset.state === "ready"', 4000, 'Pair to open on Ready');
     expect((await out('key')) === c.key, 'Pair to use the player key on this device');
     await b.press('ready');
-    await b.waitFor('document.querySelectorAll("[data-btn^=shape-]").length === 16', 4000, 'sixteen cut-outs');
+    await b.waitFor('document.querySelectorAll("[data-btn^=shape-]").length === 20', 4000, 'twenty cut-outs');
     await b.press('shape-' + board.twin);
     await b.press('lock');
     const meet = P.pairMeet(card, c.key);

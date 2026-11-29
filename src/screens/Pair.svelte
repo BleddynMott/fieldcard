@@ -1,6 +1,6 @@
 <script lang="ts">
   // Pair as one pick (G-12; picked screens 10 and 11, and the lever of screen 6). A shadow screen
-  // of sixteen cut-outs (G-20 ruling 179; twelve before): one is lit, and you tap its twin. That tap, locked in, is your blind
+  // of twenty cut-outs (G-23 ruling 238; sixteen in G-20, twelve before): one is lit, and you tap its twin. That tap, locked in, is your blind
   // answer and its time is the score. Then four of the crowd show what they tapped and you keep
   // yours or switch; then double or bank (the one lever, on Pair since G-20 ruling 178: it stakes what finding the twin pays at your time); then the twin is ringed on
   // the same screen.

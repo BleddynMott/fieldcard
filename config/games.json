@@ -36,14 +36,14 @@
       "how": "Count the figures in today's colour. They cross once.",
       "params": {
         "showMs": 4000,
-        "crossMsMonday": 2400,
+        "crossMsMonday": 2000,
         "crossMsStepPerDay": -150,
-        "totalMonday": 18,
-        "totalStepPerDay": 4,
+        "totalMonday": 24,
+        "totalStepPerDay": 5,
         "targetShareFrom": 0.3,
         "targetShareTo": 0.6,
         "targetMin": 3,
-        "targetMax": 30,
+        "targetMax": 36,
         "lanes": 4,
         "guessMax": 60,
         "holdRepeatMs": 110,
@@ -77,19 +77,21 @@
       "colour": "var(--pair)",
       "how": "Two of these are exactly the same. Tap both.",
       "params": {
-        "shapes": 16,
-        "forms": 4,
+        "shapes": 20,
+        "forms": 6,
         "styles": 3,
-        "nearShareMonday": 0.43,
-        "nearShareStepPerDay": 0.07,
+        "nearShareMonday": 0.44,
+        "nearShareStepPerDay": 0.05,
         "wrongPenaltyMs": 3000,
-        "columns": 4,
-        "label": "16 shapes",
+        "columns": 5,
+        "label": "20 shapes",
         "formNames": [
           "circle",
           "square",
           "triangle",
-          "diamond"
+          "diamond",
+          "star",
+          "cross"
         ],
         "styleNames": [
           "solid",
@@ -377,7 +379,10 @@
       "biasMean": -0.06,
       "biasSd": 0.08,
       "sd": 0.16,
-      "skillEffect": 0.3
+      "skillEffect": 0.3,
+      "_density": "G-23 ruling 237, made up: a crowd's count spreads wider the more figures cross a second. sd is scaled by (figures a second over refPerSecond) to the power densityPower; refPerSecond is G-20's Monday (18 figures in the 1.6 s window), so that day's spread is as it was.",
+      "refPerSecond": 11.25,
+      "densityPower": 0.5
     },
     "repeat": {
       "mean": 5.6,
@@ -388,7 +393,7 @@
       "msPerTap": 650
     },
     "pair": {
-      "medianMs": 5200,
+      "medianMs": 6500,
       "nearEffect": 1.2,
       "skillEffect": 0.3,
       "noise": 0.35,

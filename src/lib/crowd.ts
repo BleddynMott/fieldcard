@@ -66,6 +66,10 @@ function simulate(card: number): Crowd {
   // the card's own leanings, so the crowd is not the same every day
   const stopBias = gauss(rng) * C.stop.biasSd;
   const countBias = C.count.biasMean + gauss(rng) * C.count.biasSd;
+  // G-23 ruling 237: more figures a second, a wider spread of counts (no draw from rng, so the
+  // rest of the crowd is untouched)
+  const perSecond = count.figures.length / (Math.max(1, cp.showMs - cp.crossMsMonday - cp.crossMsStepPerDay * count.step) / 1000);
+  const countSd = C.count.sd * Math.pow(perSecond / C.count.refPerSecond, C.count.densityPower);
   const nearShare = Math.min(1, pp.nearShareMonday + pp.nearShareStepPerDay * pair.step);
 
   const skillOf = (s: number) => C.skillShare * s + Math.sqrt(1 - C.skillShare * C.skillShare) * gauss(rng);
@@ -78,7 +82,7 @@ function simulate(card: number): Crowd {
       return clamp(stopBias + sd * gauss(rng), -C.stop.offClamp, C.stop.offClamp);
     });
     const guess = clamp(
-      Math.round(count.target * (1 + countBias + C.count.sd * dexp(-C.count.skillEffect * e.count) * gauss(rng))),
+      Math.round(count.target * (1 + countBias + countSd * dexp(-C.count.skillEffect * e.count) * gauss(rng))),
       0,
       cp.guessMax,
     );

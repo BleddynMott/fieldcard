@@ -59,7 +59,8 @@ export function nearTwins(card: number): number {
 
 // ---- G-12: what a cut-out shows, the four, and the reveal's fact (rulings 70 to 79) ----------
 
-export const PAIR_FORMS = ['circle', 'square', 'triangle', 'diamond'] as const;
+// G-23 ruling 238: star and cross join, so a board can hold ten near-twins (it held eight)
+export const PAIR_FORMS = ['circle', 'square', 'triangle', 'diamond', 'star', 'cross'] as const;
 export const PAIR_STYLES = ['solid', 'outline', 'hole'] as const;
 
 /** What one cut-out shows on the shadow screen. A shadow has no colour, so the kit is the number

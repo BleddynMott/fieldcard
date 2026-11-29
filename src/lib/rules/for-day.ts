@@ -18,7 +18,7 @@ import { inkField, inkFieldHands, inkFieldHunch } from './for-ink';
 import { pairField, pairPickScore } from './for-pair';
 import { screens, type ReadForm } from './for-screens';
 import { simStopPoints } from './for-stop';
-import { hideScore, seekScore } from './hideseek';
+import { hidePoints, seekPoints } from './hideseek';
 import { personality, type Personality, type Tally } from './layers';
 import { rules } from './params';
 import { adjustScore, adjustShift, findYourself, normalise, pileOf } from './read';
@@ -312,7 +312,9 @@ export function fieldDay(card: number): FieldDay {
   const hides = values(F.hideSeek.hides);
   const seeks = values(F.hideSeek.seeks);
   const rest = <T>(xs: T[], i: number) => xs.filter((_, j) => j !== i);
-  const hideseek = hides.map((h, i) => hideSeekPoints(hideScore(h, rest(seeks, i)), seekScore(seeks[i], rest(hides, i))));
+  // ruling 233: each half against the best there was, as yours is (each half rounded, as yours)
+  const pg = F.hideSeek.playground;
+  const hideseek = hides.map((h, i) => hideSeekPoints(Math.round(hidePoints(h, rest(seeks, i), pg)), Math.round(seekPoints(seeks[i], rest(hides, i)))));
   const pf = pairField(card);
   const pair = pf.ms.map((ms, i) => pairPickScore(ms !== null, ms ?? 0, pf.ms.filter((_, j) => j !== i)));
   const sortKeys = crowd.players.map((p) => rankKey('sort', p.results.sort));
