@@ -254,7 +254,7 @@ describe('round 2 of the review', () => {
       expect(t.started.at(-1)).toBe(true);
     }
   });
-  it('a setup that fails is tried again on the next sound', async () => {
+  it('a setup that fails is tried again on the next sound, on the same context (never one a touch)', async () => {
     const a = standIn();
     let fail = true;
     const ctx = { ...a.ctx, createGain: () => { if (fail) { fail = false; throw new Error('not yet'); } return a.ctx.createGain(); } };
@@ -263,15 +263,33 @@ describe('round 2 of the review', () => {
     expect(() => c.play('press')).not.toThrow();
     c.play('press');
     await c.loaded();
-    expect(made).toBe(2);
+    expect(made).toBe(1);
     c.play('press');
     expect(sounds(a.played).map((x) => x.file)).toEqual(['press']);
   });
-  it('the clock tick is cut short, so a fast push does not pile up', async () => {
+  it('the clock tick is cut short, and at most one starts a gap, so a fast push never piles up', async () => {
     const t = await setUp();
     await warm(t);
     t.c.play('clock');
     expect(sounds(t.played)[0].stop).toBeCloseTo(2 + Math.min(lengthOf('clock'), n('--snd-clock-dur')), 9);
+    t.c.play('clock'); // the same instant: skipped
+    expect(sounds(t.played)).toHaveLength(1);
+    expect(t.started.at(-1)).toBe(false);
+    t.ctx.currentTime = 2 + n('--snd-clock-gap');
+    t.c.play('clock');
+    expect(sounds(t.played)).toHaveLength(2);
+  });
+  it('a test link on a device left muted loads the files as it takes sound back, so the first touch is heard', async () => {
+    const a = standIn();
+    const kv = new MemoryKV();
+    kv.setItem(MUTE_KEY, 'off');
+    const c = makeClicks({ audio: () => a.ctx, load, kv, tok });
+    c.prime();
+    expect(await c.loaded()).toBe(false); // muted: nothing loads
+    c.keepIn(new MemoryKV());
+    expect(await c.loaded()).toBe(true);
+    c.play('press');
+    expect(sounds(a.played).map((x) => x.file)).toEqual(['press']);
   });
   it('a game-set flap number comes up within the touch window (F11 rides on afterTouch)', () => {
     expect(n('--dur-step')).toBeLessThan(n('--snd-touch-window'));

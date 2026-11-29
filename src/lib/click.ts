@@ -59,7 +59,8 @@ export interface AudioContextLike {
 }
 
 export interface ClickEnv {
-  /** Makes the audio context, or null where there is none. Called once, on the first sound. */
+  /** Makes the audio context, or null where there is none. Called once a visit: at page load,
+   *  or when sound is first turned on. */
   audio: () => AudioContextLike | null;
   /** A recording's bytes, or a rejection where it cannot be had. */
   load: (file: FileName) => Promise<ArrayBuffer>;
@@ -69,8 +70,8 @@ export interface ClickEnv {
   kv: KeyValue | null;
   /** A token's value as written in design/tokens.css, e.g. "45ms" or "0.55". */
   tok: (name: string) => string;
-  /** Told the name of each sound played, and whether a recording actually started (its file was
-   *  in and the audio there): a play test reads both off the page. */
+  /** Told the name of each sound played, whether a recording actually started (its file was in
+   *  and the audio there), and the audio's state then: a play test reads all three off the page. */
   onplay?: (name: Sound, started: boolean, state: string) => void;
   /** Told how the house sits each time it changes, and whether it is sounding. */
   onhouse?: (mode: House, on: boolean) => void;
@@ -98,12 +99,15 @@ export function crowdFor(n: number, num: (name: string) => number): { file: File
 }
 
 export function makeClicks(env: ClickEnv) {
-  let ctx: AudioContextLike | null | undefined;
+  let ctx: AudioContextLike | null | undefined; // set up and ready
+  let made: AudioContextLike | null | undefined; // made, maybe not yet set up
   let master: (NodeLike & { gain: AudioParamLike }) | null = null;
   const bufs = new Map<FileName, BufferLike>();
   let loading: Promise<unknown> | null = null;
   let muted = false;
   let mode: House = 'rest';
+  let lastClock = -Infinity;
+  let watched = false;
   let touched = false; // the house waits for the first touch, though the files load before it
   let bed: { src: ReturnType<AudioContextLike['createBufferSource']>; gain: NodeLike & { gain: AudioParamLike } } | null = null;
   const readMuted = (from: KeyValue | null): boolean => {
@@ -128,14 +132,16 @@ export function makeClicks(env: ClickEnv) {
 
   function context(): AudioContextLike | null {
     if (ctx === undefined) {
-      let made: AudioContextLike | null = null;
-      try {
-        made = env.audio();
-      } catch {
-        made = null;
+      // one context a visit: made once, kept even if its setup fails, and its setup tried again
+      // on the next sound (never a new context a touch)
+      if (made === undefined) {
+        try {
+          made = env.audio();
+        } catch {
+          made = null;
+        }
       }
       if (made) {
-        // set up in full before it counts as made, so a failure here is tried again next time
         const m = made.createGain();
         m.gain.value = num('--snd-level');
         m.connect(made.destination);
@@ -199,6 +205,9 @@ export function makeClicks(env: ClickEnv) {
         return hit(a, 'double-bell', t + num('--snd-double-bell-at'), num('--snd-double-bell-gain')) || lever;
       }
       case 'clock':
+        // a fast push makes a value change a frame: one tick per gap at most, so they never pile up
+        if (t - lastClock < num('--snd-clock-gap')) return false;
+        lastClock = t;
         return hit(a, 'clock', t, num('--snd-clock-gain'), num('--snd-clock-dur'), num('--snd-clock-fade'));
       case 'crowd': {
         const c = crowdFor(n, num);
@@ -291,6 +300,16 @@ export function makeClicks(env: ClickEnv) {
     /** Writes the audio's state where a play test reads it. */
     stateTo(d: Record<string, string | undefined>): void {
       d.audioState = ctx ? ctx.state : 'none';
+      // and every time it changes from here on
+      const c = ctx as (AudioContextLike & { onstatechange?: unknown }) | null | undefined;
+      if (c && !watched) {
+        watched = true;
+        try {
+          c.onstatechange = () => (d.audioState = c.state);
+        } catch {
+          /* not watchable here */
+        }
+      }
     },
     /** The page is hidden or shown again: the house and every sound sleep with it. */
     hidden(h: boolean): void {
@@ -333,9 +352,9 @@ export function makeClicks(env: ClickEnv) {
     get houseMode(): House {
       return mode;
     },
-    /** Resolves when every recording has loaded or failed (for a test). */
-    loaded(): Promise<unknown> {
-      return loading ?? Promise.resolve();
+    /** Resolves when every recording has loaded or failed (for a test); true when a load ran. */
+    loaded(): Promise<boolean> {
+      return loading ? loading.then(() => true) : Promise.resolve(false);
     },
     /** Where the mute choice is kept from now on (memory on a test link, which stores nothing on
      *  the device); the choice is read again from there. */
@@ -343,6 +362,12 @@ export function makeClicks(env: ClickEnv) {
       kv = store;
       muted = readMuted(store);
       if (muted) houseOff();
+      else
+        try {
+          context(); // a test link on a device muted: load now, so the first touch is heard
+        } catch {
+          /* no sound here */
+        }
     },
     get muted(): boolean {
       return muted;
@@ -428,11 +453,14 @@ export const clicks: Clicks = browserClicks();
 if (typeof window !== 'undefined') {
   clicks.prime();
   // the audio's state on the page shortly after each gesture, so a play test can see it running
-  for (const t of ['pointerup', 'click']) window.addEventListener(t, () => setTimeout(() => clicks.stateTo(document.documentElement.dataset), 60), { passive: true });
+  // (and again once a load starts on un-muting or on a test link)
+  for (const t of ['pointerup', 'click']) window.addEventListener(t, () => (clicks.stateTo(document.documentElement.dataset), mark()), { passive: true });
   // the page says when every recording is in (a play test waits on it before the first touch)
-  void clicks.loaded().then(() => {
-    if (typeof document !== 'undefined') document.documentElement.dataset.soundLoaded = 'true';
-  });
+  const mark = () =>
+    void clicks.loaded().then((ran) => {
+      if (ran && typeof document !== 'undefined') document.documentElement.dataset.soundLoaded = 'true';
+    });
+  mark();
   for (const t of ['pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(t, () => clicks.wake(), { capture: true, passive: true });
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => clicks.hidden(document.visibilityState === 'hidden'));
 }

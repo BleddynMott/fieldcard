@@ -166,7 +166,7 @@ export async function openingSays(b, who, name, n) {
 
 /** G-19 part D: the touch in `act` is heard. Clears the page's sound log, runs act, and expects
  *  every name in `names` among the sounds played (lib/click.ts keeps the last 24 on <html>). */
-export async function heard(b, who, names, act) {
+export async function heard(b, who, names, act, notNames = []) {
   await b.waitFor('document.documentElement.dataset.soundLoaded === "true"', 8000, `${who}: the recordings to be in`);
   await b.eval('(document.documentElement.dataset.soundLog = "", document.documentElement.dataset.soundStartedLog = "", true)');
   await act();
@@ -177,4 +177,5 @@ export async function heard(b, who, names, act) {
     // G-21 review T1: each named sound's recording started, not only its name logged
     expect(started.includes(n), `${who}: ${n}'s recording to start, started "${started.join(' ')}"`);
   }
+  for (const n of notNames) expect(!log.includes(n), `${who}: the touch not to sound ${n}, heard "${log.join(' ')}"`);
 }

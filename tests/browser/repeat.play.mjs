@@ -41,7 +41,6 @@ async function ended(card, want) {
   // Next is deaf for a moment after the end opens (a double tap on Bank lands on it)
   // Next is deaf for a moment after the end opens; then a real tap opens the interval, its curtain
   // and its sign heard on it (G-21 ruling 229)
-  await b.sleep(500);
   await heard(b, 'Repeat, Next to the interval', ['curtain', 'sign'], async () => {
     await b.press('next');
     await b.waitFor('document.querySelector("[data-screen]").dataset.screen === "interval"', 4000, 'Next to reach the interval after act I (G-18 FL3)');
@@ -76,7 +75,7 @@ try {
     await b.press('b');
     await pressBack(b, seq, 2, lengths[1]);
     await b.waitFor(`${at('state')} === 'bank'`, 4000, 'bank or go on after round 2');
-    await heard(b, 'Repeat, banked', ['press', 'crowd'], () => b.press('a')); // the hold stays the number shown: no second run
+    await heard(b, 'Repeat, banked', ['press', 'crowd'], () => b.press('a'), ['flaps']); // the hold stays the number shown: no second run
     const a = await ended(card, { play: { cleared: 2, clearedLen: lengths[1], outcome: 'banked' }, dares: { taken: 1, offered: 2, cameOff: 1 } });
     expect(a.hands === R.repeatScore(lengths[1], 'banked', field), 'banking after round 2 to pay round 2');
 
@@ -90,6 +89,8 @@ try {
     // still shows the lamps (G-19 part D), not when the end comes up
     await heard(b, 'Repeat', ['lamp', 'wrong', 'crowd'], () => b.press(`lamp-${(seq[1] + 1) % 9}`)); // the miss buzzes (G-21 W3)
     expect((await b.eval(at('state'))) === 'pause' && (await b.eval(`${at('result')} !== undefined`)), 'the result to be stored on the deciding press, during the pause');
+    // and the end's 0 comes up plainly, no bell after the buzzer (ruling 230)
+    await heard(b, 'Repeat, the end after a miss', [], () => b.waitFor(`${at('state')} === 'end'`, 4000, 'the end after the miss'), ['flaps']);
     const f = await ended(card, { play: { cleared: 1, clearedLen: lengths[0], outcome: 'failed' }, dares: { taken: 1, offered: 1, cameOff: 0 } });
     expect(f.hands === 0, 'a missed round to pay 0');
   }

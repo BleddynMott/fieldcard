@@ -3,7 +3,8 @@
 <script lang="ts">
   // A number on split flaps, centred on cx, with your light behind it. digits pads with spaces.
   // run: the number is set by the game, not by a finger, so it turns over as a whole run of flaps
-  // and lands on a small bell as it comes up on a touch, and again if it changes (G-21 F11). A
+  // and lands on a small bell as it comes up on a touch, and again if it changes (G-21 F11; a
+  // screen passes run={false} where a bell would mislead, as Repeat's end after a miss). A
   // number under a finger ticks a step at a time: one flap (F10), or step="clock", the needle's
   // clockwork tick (N6).
   import Flap from './Flap.svelte';
