@@ -2,8 +2,8 @@
 
 ## Restart point (update after every step)
 
-- **Done:** his words recorded (29 Nov); Hide and Seek's score cap found and measured (below). Nothing built.
-- **Next (a new chat, branch from `g21c-g22` once he has heard G-21 on his phone, or from main once it is merged):** his answers to the four questions at the end; then Part A (the score audit, numbers only) and Part B (the instruction lines drafted as a table), then the options page for Part D; stop for his pick.
+- **Done (29 Nov, branch `g23-clear` from `g21c-g22`):** his four answers recorded (rulings 233 to 236). **A** the audit, run and pasted below (check 1). **E** Hide and Seek scored against the best there was (ruling 233). **C** Count harder (237) and Pair harder (238). Unit tests 432 passed; play checks hideseek, count, pair, card passed (log). The options page for **B** and **D**, with rulings 239 and 240 for his yes: `design/directions/clear-g23.html`.
+- **Next:** his reply to the page's three lines (D pick; B yes or ids; 239 240 yes or no). Then build D, B, 239 and 240 together; check 3; one fresh-context review, CI first; sign and merge with G-21 and G-22.
 
 Size: project, and why: it changes what every game says, two games' difficulty (seeded rules and the simulated field), at least one game's scoring (Hide and Seek), and the reveal's bottom-left meter on every game. Rules and scoring are never trivial (CLAUDE.md N01).
 
@@ -97,6 +97,7 @@ User can now:
 ## Log
 
 - 29 Nov. His words recorded while G-21's sound was being tuned by ear. Hide and Seek's cap found from the code and the play tests' own reveals. Nothing built.
+- 29 Nov. His answers in. Branch `g23-clear` from `g21c-g22` (G-22 already merged into it). `scripts/score-audit.mjs` written (check 1) and run before and after. E built: `hidePoints`, `seekPoints`, `mostOneTapFinds` in `hideseek.ts`; the outcome and the field use them; the plates keep their raw facts. Hide was first scaled from "nobody looked" and paid a best play of only 53 to 90 (median 71), so it was rescaled from the quietest piece (ruling 233 says why). C built: config, `crowd.ts` (count spread by figures a second), star and cross in `Cutout.svelte`, five across in `Scrim.svelte`. Tests re-pinned by hand: Count's worked examples on cards 43 and 45, Pair's board and crowd, the card fingerprint (`cf4f596b`, was `7454b75a`). `npx vitest run`: 22 files, 432 passed. `bash scripts/play-checks.sh hideseek`: best play 79, worst 0, card 45 84 (was 56 and 42). `bash scripts/play-checks.sh pair count card`: 3 passed. `bash scripts/ci-checks.sh`: all passed; committed 87474a0. Then B's lines collected from every screen and D drawn on today's reveals of Stop (game 1), Hide and Seek (game 5) and Pair (game 6, doubled): `design/directions/clear-g23.html`; `bash scripts/design-check.sh`: pass. Found on the way: `config/games.json`'s `how` lines are out of date and never shown (folded into B); a running "better than N so far" needs a new rule, since `placeSoFar` counts unplayed games as 0 (folded into D).
 
 ## Rulings
 

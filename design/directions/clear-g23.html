@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fieldcard · Clear and fair: the lines and the score, options by screen (G-23)</title>
+<link rel="stylesheet" href="../../node_modules/@fontsource/bungee/400.css">
+<link rel="stylesheet" href="../../node_modules/@fontsource/outfit/600.css">
+<link rel="stylesheet" href="../../node_modules/@fontsource/outfit/800.css">
+<link rel="stylesheet" href="../../node_modules/@fontsource/doto/900.css">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Doto:wght@900&family=Outfit:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../../src/stage.css">
+<style>
+/* Mock-up page: values are written literally here (design/directions/ is exempt). */
+*{box-sizing:border-box}
+body{margin:0;background:#e9e6df;color:#22201c;font:400 16px/1.45 Outfit,system-ui,sans-serif;padding:28px 28px 80px}
+h1{font:800 28px/1.1 Outfit,sans-serif;margin:0 0 8px}
+h2{font:800 22px/1.15 Outfit,sans-serif;margin:46px 0 4px}
+h3{font:800 17px/1.2 Outfit,sans-serif;margin:22px 0 4px}
+p{max-width:900px;margin:6px 0}
+.scroll{overflow-x:auto;padding-bottom:18px}
+.row{display:flex;gap:30px;flex-wrap:nowrap;margin-top:14px;align-items:flex-start}
+.opt{flex:none;width:390px}
+.opt>b{display:block;font:800 18px Outfit,sans-serif;margin:0 0 6px}
+.opt>b i{font-style:normal;background:#22201c;color:#fff;border-radius:6px;padding:1px 8px;margin-right:6px}
+.opt.now>b i{background:#8a857c}
+.ph{width:390px;height:720px;border-radius:30px;overflow:hidden;position:relative;box-shadow:0 10px 30px #0002;background:#000}
+.ph img{display:block;width:390px;height:720px;position:absolute;inset:0}
+.ph svg{display:block;width:390px;height:720px;position:absolute;inset:0}
+.note{font-size:14px;color:#4a443c;margin-top:8px}
+.rec{background:#fff8e6;border:2px solid #22201c;border-radius:12px;padding:14px 18px;max-width:900px;margin-top:40px}
+.rec code{background:#22201c;color:#fff;border-radius:5px;padding:1px 7px;font-size:14px}
+table{border-collapse:collapse;margin:8px 0;font-size:14px;max-width:1200px}
+td,th{border:1px solid #b8b2a6;padding:5px 10px;text-align:left;vertical-align:top}
+th{background:#f3efe6}
+td.id{font-weight:800;white-space:nowrap}
+td.new{background:#fffdf3;font-weight:600}
+td.same{color:#8a857c}
+.tag{display:inline-block;font-size:12px;font-weight:800;border-radius:5px;padding:0 6px;background:#d8f0d0}
+.tag.no{background:#f3d6cc}
+.tag.ask{background:#fff0b8}
+</style>
+</head>
+<body>
+<h1>Clear and fair: every line plain, and a score you can follow</h1>
+<p>His words, 29 Nov: <i>“Ensure all instructions have the clarity like my suggestions … ensure scoring is intuitive and actually correct … bottom left dial and numbers need to be clearer what is happening each round and your score”</i>, and in his answers: <i>“doesn't even make clear early on how scoring works overall”</i>.</p>
+<p><b>Already built</b> on branch <code>g23-clear</code> (his yes to questions 1 and 2): Hide and Seek's scoring, Count harder, Pair harder. <b>Not built, for his pick:</b> the lines (B), the bottom-left (D), and two scoring fixes the audit found (239, 240).</p>
+
+<h2>Built: what changed in play</h2>
+<table>
+<tr><th>game</th><th>before</th><th>now</th></tr>
+<tr><td>Hide and Seek</td><td>Every play paid 38 to 68. The best play paid 56, the worst 42. Seek could never pass about 15.</td><td>Each half scored against the best there was that day. Hiding behind the quietest piece = 100, the busiest = 0. Lighting the biggest crowd one look could light = 100, an empty piece = 0. Best play 72 to 100, worst 4 to 9. In the browser: best 79 and 84, worst 0.</td></tr>
+<tr><td>Count</td><td>18 people on Monday, +4 a day (42 on Sunday). They crossed in 2.4 s, down to 1.5 s.</td><td>24 on Monday, +5 a day (54 on Sunday). They cross in 2.0 s, down to 1.1 s. The simulated crowd lands within 1 of the truth less often: Monday 63 → 50 in 100, Sunday 33 → 22.</td></tr>
+<tr><td>Pair</td><td>16 shadows. 6 to 8 near-twins (one detail off).</td><td>20 shadows, with two new forms (star, cross). 8 near-twins on Monday, 9 on Tuesday, 10 from Wednesday. The crowd finds the twin less often: Monday 53 → 47 in 100.</td></tr>
+</table>
+<div class="scroll"><div class="row">
+  <div class="opt"><b><i>built</i>Pair · twenty shadows</b><div class="ph"><img src="clear-g23/pair-board-new.jpg" alt="Pair's board with twenty cut-outs"></div></div>
+</div></div>
+
+<h2>A · The score audit: what each game pays</h2>
+<p>From the rules over cards 1 to 30. Every one of 400 simulated players is scored the way you are, so this is what a real spread of plays gets.</p>
+<table>
+<tr><th>game</th><th>lowest</th><th>median</th><th>highest</th><th>verdict</th></tr>
+<tr><td>Stop</td><td>0</td><td>50</td><td>100</td><td><span class="tag">right</span> Points = the share of the crowd you beat, so the reveal's "36 points" and "better than 36 in 100" are the same fact said twice.</td></tr>
+<tr><td>Count</td><td>0</td><td>51</td><td>98</td><td><span class="tag">right</span> Same as Stop.</td></tr>
+<tr><td>Repeat</td><td>5</td><td>40</td><td>100</td><td><span class="tag">right</span></td></tr>
+<tr><td>Long jump</td><td>0</td><td>50</td><td>100</td><td><span class="tag">right</span> Same as Stop.</td></tr>
+<tr><td>Hide and Seek</td><td>0</td><td>43</td><td>100</td><td><span class="tag">fixed</span> Was 38 to 68.</td></tr>
+<tr><td>Pair</td><td>0</td><td>0</td><td>100</td><td><span class="tag">right, harsh</span> A wrong tap pays 0, and more than half the crowd misses. The lever then pays 200 or −100, and it shows those numbers before you throw it.</td></tr>
+<tr><td>INK</td><td>62</td><td>139</td><td>200</td><td><span class="tag no">worth double</span> Play + guess, each out of 100, are <i>added</i>. Nothing says INK counts twice. <b>Ruling 239:</b> pay their mean, 0 to 100, as Hide and Seek does.</td></tr>
+<tr><td>Find yourself</td><td>−62</td><td>−9</td><td>0</td><td><span class="tag no">negative</span> The best is 0, so a good guess still reads as a loss. <b>Ruling 240:</b> pay 100 minus the gap, 0 to 100.</td></tr>
+</table>
+<p>With 239 and 240, one sentence is true of the whole card, and it is what D puts on screen from the first game: <b>“Eight games, each up to 100 points, added up. One lever can double one.”</b> Today three games break that sentence.</p>
+
+<h2>B · Every line, said his way</h2>
+<p>His example: <i>“Stop the light where the fewest crowd members did.”</i>, which says the goal, against the crowd, in one sentence. Each new line below does the same. Lines that already say what they mean are kept and greyed. Reply <code>B yes</code>, or name ids to change (“B5 yes but shorter”, “B12 keep today's”).</p>
+<table>
+<tr><th>id</th><th>game · where</th><th>today</th><th>new</th></tr>
+<tr><td class="id">B1</td><td>Home · first visit</td><td>Eight quick games, in three acts.</td><td class="new">Eight quick games. Each pays up to 100. Beat the crowd.</td></tr>
+<tr><td class="id">B2</td><td>Stop · opening and play</td><td>Stop the light over empty seats.</td><td class="new">Stop the light where the fewest crowd members did.</td></tr>
+<tr><td class="id">B3</td><td>Stop · reveal</td><td>39% stopped in the middle.</td><td class="new">39 in 100 stopped in the middle.</td></tr>
+<tr><td class="id">B4</td><td>Count · opening</td><td>Count the lit ones. They cross once.</td><td class="new">Count the lit ones closer than the crowd does.</td></tr>
+<tr><td class="id">B5</td><td>Count · meeting the crowd</td><td>The crowd says 19. / You said 23.</td><td class="new">The crowd says 19. / Keep 23 or switch: the closer one scores.</td></tr>
+<tr><td class="id">B6</td><td>Count · reveal, the small line</td><td>KEEP OR SWITCH · HUNCH +2</td><td class="new">KEPT THE CLOSER ONE · +2</td></tr>
+<tr><td class="id">B7</td><td>Repeat · opening</td><td>Watch the lamps, then press them back.</td><td class="new">Press the lamps back, further than the crowd gets.</td></tr>
+<tr><td class="id">B8</td><td>Long jump · opening (today it has none; two rule lines sit on the play screen)</td><td>The later, the better. / Past the edge pays 0.</td><td class="new">Jump later than the crowd, but not past the edge.</td></tr>
+<tr><td class="id">B9</td><td>Hide and Seek · hide</td><td>Hide: tap where nobody will look.</td><td class="new">Hide where the fewest of the crowd will look.</td></tr>
+<tr><td class="id">B10</td><td>Hide and Seek · seek</td><td>Seek: drag the spot to where most hid.</td><td class="new">Look where most of the crowd hid.</td></tr>
+<tr><td class="id">B11</td><td>Hide and Seek · reveal plates</td><td>97 IN 100 LOOKED ELSEWHERE / 19 IN 100 HID WHERE YOU LOOKED</td><td class="new">3 IN 100 LOOKED HERE · FEWEST 1 / 19 IN 100 HID HERE · MOST 19<br><span style="font-weight:400">Each plate now sets your number beside the best there was, which is what the points measure.</span></td></tr>
+<tr><td class="id">B12</td><td>Pair · opening</td><td>One shadow is lit. Tap its twin.</td><td class="new">Find the lit shadow's twin faster than the crowd.</td></tr>
+<tr><td class="id">B13</td><td>Pair · the lever</td><td>Sure of 50? / On your own tap: the twin, and 50+.</td><td class="new">Twin, and quicker than most? / Double if you're sure.</td></tr>
+<tr><td class="id">B14</td><td>INK · opening</td><td>Tap the ink, not the word.</td><td class="new">Tap the ink, not the word, faster than the crowd.</td></tr>
+<tr><td class="id">B15</td><td>INK · guess 1</td><td>How much slower was everyone? / On a clashing word, than a matching one.</td><td class="new">How much did a clash slow the crowd?</td></tr>
+<tr><td class="id">B16</td><td>INK · reveal, the small line</td><td>HANDS 70 · HUNCH 69</td><td class="new">PLAY 70 · GUESS 69 · POINTS ARE HALF EACH<br><span style="font-weight:400">With ruling 239. Without it: PLAY 70 + GUESS 69.</span></td></tr>
+<tr><td class="id">B17</td><td>Find yourself · question</td><td>Where will you finish today? / THE NUMBER ON YOUR SCORECARD</td><td class="new">How much of the crowd will you beat today? / THE CLOSER, THE MORE IT PAYS</td></tr>
+<tr><td class="id">—</td><td>kept</td><td class="same" colspan="2">Count “How many lit ones?”, “It was 23.” · Repeat's bank lines (“Bank or go on?”, “Miss a round and the 40 is gone.”) · Long jump's reveals (“Later than most.”) · Hide and Seek's headline (“The tree drew the most: 16 in 100.”) · Pair “Tap the lit shadow's twin.”, “47 in 100 found it.” · INK guess 3 “How many got all twelve right?” · Find “TOO PROUD / TOO MODEST / SPOT ON”</td></tr>
+</table>
+<p class="note">Found while collecting these, fixed with B unless he says no: the games' one-line descriptions in <code>config/games.json</code> (“Press Stop when the marker is on the notch. Three goes.”) are out of date and never shown; they will be made to match the new lines or removed.</p>
+
+<h2>D · The bottom left: this game, and your score</h2>
+<p>Three of his games, each drawn four ways: today, then D1 to D3. The top of every screen is today's; only the bottom left (and, in D3, the footlights) changes. Game 1 is drawn so you can see how each option tells a first-timer how the day adds up. The numbers are one example day; the four earlier games show 50 because the test screens fill them in that way.</p>
+<p class="note">All three options drop the per-game “better than N in 100”: on Stop, Count and Long jump it is the points said twice. Your place moves to the <b>day so far</b>, counted against the crowd's total on the same games. Today's “so far” would count games you have not played as 0, so after game 1 you would always be “better than 0”. That needs one new rule, built with D.</p>
+
+<h3>Game 1 · Stop (a first-timer's first score)</h3>
+<div class="scroll"><div class="row" id="row-stop"></div></div>
+<h3>Game 5 · Hide and Seek</h3>
+<div class="scroll"><div class="row" id="row-hide"></div></div>
+<h3>Game 6 · Pair, after the lever (doubled)</h3>
+<div class="scroll"><div class="row" id="row-pair"></div></div>
+
+<div class="rec">
+  <p><b>My pick: D1.</b> Two numbers, each labelled with what it is: <b>this game</b> big, <b>your score so far</b> under it, and your place in words. The eye reads them in that order. On game 1 the line under them says how the day works, once, then gives way to your place. D2 keeps the dial he liked the look of, but a dial and two numbers compete in a corner the Next button already shares. D3 puts the running score where the eye already goes (the footlights), but the total ends up away from the number you just won.</p>
+  <p>What you type, a line each:</p>
+  <ol>
+    <li><code>D1</code> (my pick) · or <code>D2</code> · or <code>D3</code> · or a mix, e.g. <code>D1 with D3's footlights</code></li>
+    <li><code>B yes</code> (my pick) · or ids to change, e.g. <code>B5 shorter, B13 keep today's</code></li>
+    <li><code>239 240 yes</code> (my pick: INK and Find yourself each pay 0 to 100) · or <code>239 no</code> / <code>240 no</code></li>
+  </ol>
+</div>
+
+<script>
+// Each phone is today's screenshot with the bottom left drawn over it. Paints are the card's own
+// tokens (var(--…)); the type is the card's (t-dots, t-body).
+const NOW = {
+  stop: { img: 'clear-g23/stop-now.jpg', game: 1, name: 'STOP', pts: 36, cap: 'OF 100', far: 36, better: 36, railY: 246, played: [], at: 0 },
+  hide: { img: 'clear-g23/hideseek-now.jpg', game: 5, name: 'HIDE AND SEEK', pts: 86, cap: 'OF 100', far: 286, better: 62, railY: 533, played: [50, 50, 50, 50], at: 4 },
+  pair: { img: 'clear-g23/pair-now.jpg', game: 6, name: 'PAIR', pts: 200, cap: 'DOUBLED', far: 450, better: 88, railY: 473, played: [50, 50, 50, 50, 50], at: 5 },
+};
+const LAMPS = [45, 81, 117, 177, 213, 249, 309, 345];
+const t = (x, y, cls, paint, s, extra = '') => `<text x="${x}" y="${y}" class="${cls}" style="fill:var(--${paint})" ${extra}>${s}</text>`;
+const glow = (x, y, cls, paint, s) => `<text x="${x}" y="${y}" class="${cls}" filter="url(#p-blur6)" opacity=".75" style="fill:var(--${paint})">${s}</text>` + t(x, y, cls, paint, s);
+// cover today's bottom left, letting the house show through at the top of it
+const cover = `<rect x="0" y="560" width="204" height="160" fill="url(#p-fade)"/><rect x="0" y="666" width="390" height="54" style="fill:var(--dark)"/>`;
+const plus = (n) => '+' + n;
+
+function d1(s) {
+  let out = cover;
+  out += glow(26, 616, 't-dots dots-2xl', 'you', plus(s.pts));
+  out += t(28, 636, 't-dots dots-xs cap', 'you', 'THIS GAME · ' + s.cap);
+  out += t(28, 666, 't-dots dots-l', 'cream', s.far);
+  out += t(28 + String(s.far).length * 19 + 10, 666, 't-dots dots-xs cap', 'cream', 'SO FAR');
+  if (s.game === 1) {
+    out += t(28, 684, 't-dots dots-xs cap', 'amber', '8 GAMES · UP TO 100 EACH');
+    out += t(28, 700, 't-dots dots-xs cap', 'amber', 'ADDED UP · GAME 1 OF 8');
+  } else {
+    out += t(28, 684, 't-dots dots-xs cap', 'amber', `BETTER THAN ${s.better} IN 100`);
+    out += t(28, 700, 't-dots dots-xs cap', 'mute', `GAME ${s.game} OF 8 · SIMULATED CROWD`);
+  }
+  return out;
+}
+
+function dial(cx, cy, r, at) {
+  const pt = (v, rad = r) => { const a = Math.PI * (1 - v / 100); return [cx + rad * Math.cos(a), cy - rad * Math.sin(a)]; };
+  let g = `<path d="M${cx - r} ${cy} A${r} ${r} 0 0 1 ${cx + r} ${cy}" fill="none" stroke-width="13" stroke-linecap="round" style="stroke:var(--rail-edge)"/>`;
+  g += `<path d="M${cx - r} ${cy} A${r} ${r} 0 0 1 ${cx + r} ${cy}" fill="none" stroke-width="10.5" stroke-linecap="round" style="stroke:var(--rail)"/>`;
+  for (let v = 0; v <= 100; v += 10) { const [x, y] = pt(v); g += `<circle cx="${x}" cy="${y}" r="2.4" style="fill:var(--${v <= at ? 'you' : 'bulb-off'})"/>`; }
+  const [tx, ty] = pt(at, r - 6);
+  g += `<path d="M${cx} ${cy} L${tx} ${ty}" stroke-width="3.2" stroke-linecap="round" style="stroke:var(--you)"/>`;
+  g += `<circle cx="${cx}" cy="${cy}" r="6.5" fill="url(#p-brass)"/>`;
+  return g;
+}
+function d2(s) {
+  let out = cover;
+  out += glow(26, 610, 't-dots dots-2xl', 'you', plus(s.pts));
+  out += t(28, 630, 't-dots dots-xs cap', 'you', 'THIS GAME · ' + s.cap);
+  out += dial(60, 692, 30, s.better);
+  out += t(30, 704, 't-dots dots-xs cap mid', 'mute', 'LAST');
+  out += t(92, 704, 't-dots dots-xs cap mid', 'cream', 'BEST');
+  out += t(124, 682, 't-dots dots-l', 'cream', s.far);
+  out += t(124, 698, 't-dots dots-xs cap', 'cream', 'SO FAR');
+  out += t(28, 716, 't-dots dots-xs cap', 'amber', s.game === 1 ? '8 GAMES, UP TO 100 EACH, ADDED UP' : `THE NEEDLE: BETTER THAN ${s.better} IN 100 SO FAR`);
+  return out;
+}
+
+function d3(s) {
+  let out = cover;
+  out += glow(26, 616, 't-dots dots-2xl', 'you', plus(s.pts));
+  out += t(28, 636, 't-dots dots-xs cap', 'you', 'THIS GAME · ' + s.cap);
+  out += t(28, 690, 't-dots dots-xs cap', 'amber', s.game === 1 ? 'EACH LAMP ABOVE: ONE GAME, UP TO 100' : `BETTER THAN ${s.better} IN 100 SO FAR`);
+  out += t(28, 706, 't-dots dots-xs cap', 'mute', 'SIMULATED CROWD');
+  // the footlights: every lamp's number under it; ones to come say 100 faintly; the total at the end
+  const y = s.railY + 15;
+  out += `<rect x="20" y="${y - 10}" width="350" height="20" rx="3" style="fill:var(--dark)" opacity=".92"/>`;
+  LAMPS.forEach((x, i) => {
+    if (i < s.at) out += t(x, y + 5, 't-dots dots-xs mid', 'cream', s.played[i]);
+    else if (i === s.at) out += t(x, y + 5, 't-dots dots-xs mid', 'you', plus(s.pts));
+    else out += t(x, y + 5, 't-dots dots-xs mid', 'mute', '100', 'opacity=".55"');
+  });
+  out += `<rect x="252" y="${y + 13}" width="118" height="22" rx="4" fill="url(#p-brass)"/>`;
+  out += t(311, y + 29, 't-dots dots-xs cap mid', 'dark', `SO FAR ${s.far}`);
+  return out;
+}
+
+const OPTS = [
+  ['D1', 'This game, then so far', d1, 'The number you just won, big, labelled THIS GAME. Under it your score so far, smaller, labelled SO FAR. Under that, your place so far in words. On game 1 that line says how the day adds up.'],
+  ['D2', 'The dial is your day', d2, 'This game\'s number above. The dial keeps its look, smaller, and now shows your place on the <b>day so far</b>; the score so far stands beside it. On game 1 the line under it says how the day adds up.'],
+  ['D3', 'The score on the footlights', d3, 'The bottom left says only this game. The footlights carry the day: each played lamp shows what it paid, the next ones show a faint 100 (eight lamps, up to 100 each), and a brass plate under them shows the score so far.'],
+];
+for (const [key, s] of Object.entries(NOW)) {
+  const row = document.getElementById('row-' + key);
+  let html = `<div class="opt now"><b><i>now</i>${s.name} · today</b><div class="ph"><img src="${s.img}" alt="${s.name} reveal today"></div></div>`;
+  for (const [id, title, fn, note] of OPTS) {
+    html += `<div class="opt"><b><i>${id}</i>${title}</b><div class="ph"><img src="${s.img}" alt=""><svg viewBox="0 0 390 720">${fn(s)}</svg></div>${key === 'stop' ? `<div class="note">${note}</div>` : ''}</div>`;
+  }
+  row.innerHTML = html;
+}
+</script>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+  <linearGradient id="p-fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-opacity="0" style="stop-color:var(--dark)"/><stop offset=".14" stop-opacity="1" style="stop-color:var(--dark)"/><stop offset="1" stop-opacity="1" style="stop-color:var(--dark)"/></linearGradient>
+  <linearGradient id="p-brass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--brass-light)"/><stop offset=".5" style="stop-color:var(--brass)"/><stop offset="1" style="stop-color:var(--brass-deep)"/></linearGradient>
+  <filter id="p-blur6" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="6"/></filter>
+</defs>
+</svg>
+</body>
+</html>
