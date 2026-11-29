@@ -43,10 +43,48 @@ td.same{color:#8a857c}
 </style>
 </head>
 <body>
-<h1>Clear and fair: every line plain, and a score you can follow</h1>
-<p>His words, 29 Nov: <i>“Ensure all instructions have the clarity like my suggestions … ensure scoring is intuitive and actually correct … bottom left dial and numbers need to be clearer what is happening each round and your score”</i>, and in his answers: <i>“doesn't even make clear early on how scoring works overall”</i>.</p>
-<p><b>Already built</b> on branch <code>g23-clear</code> (his yes to questions 1 and 2): Hide and Seek's scoring, Count harder, Pair harder. <b>Not built, for his pick:</b> the lines (B), the bottom-left (D), and two scoring fixes the audit found (239, 240).</p>
+<h1>Clear and fair, round 2: fewer words, and a score you can add up</h1>
+<p>His reply to round 1: <i>“More text doesn't help, and the balance is wrong … later on you do games and theres like 4 sentences and you don't know what's going on … if each game is how many out of 100 you are can you not work out your overall score from each of your individual ones? … just count the lit ones … A works though”</i>.</p>
+<p>So this round <b>cuts</b>. Three parts, one reply line each: <b>S</b> the score as he put it, <b>B</b> the words on every screen, cut, and <b>D</b> the bottom left, four words at most.</p>
 
+<h2>S · Each game out of 100; the day is the average</h2>
+<table>
+<tr><th></th><th>today</th><th>S, his idea</th></tr>
+<tr><td>a game's number</td><td>Different on each game: a share of the crowd beaten (Stop, Count, Long jump), points by rounds (Repeat), the mean of two halves (Hide and Seek), 0 or by time (Pair), two numbers added (INK, up to 200), a minus (Find, −100 to 0)</td><td class="new">Every game: <b>how many in 100 you beat</b> at it. 86 means you beat 86 of every 100 in the crowd.</td></tr>
+<tr><td>the day's number</td><td>The eight added up (about 140 to 700), and a second number, “better than 72 in 100 today”, worked out another way</td><td class="new"><b>The average of your eight.</b> Eight lamps reading 50 50 50 50 86 90 70 60 make a day of 63. Anyone can work it out from the footlights.</td></tr>
+<tr><td>the lever (Pair)</td><td>Double: twice the stake or minus it</td><td class="new">Kept as it is. A doubled 90 counts 180 in the average, and a lost double counts −90. It is the one bet of the day, and the lever shows those numbers before you throw it.</td></tr>
+<tr><td>keep or switch (Count, Pair)</td><td>A hidden +2 or −1, shown as a fourth line: KEEP OR SWITCH · HUNCH +2</td><td class="new">Gone. The number you see is the number that counts.</td></tr>
+</table>
+<p class="note">Over 30 simulated days the crowd's day runs 14 to 91, with a median of 50. Only 1 day in 100 goes above 77, so a day in the 70s is a very good day, and 100 means you beat everyone at everything. Rulings 239 and 240 (INK and Find each 0 to 100) are no longer needed: under S both are “how many in 100 you beat”, like every other game.</p>
+
+<h2>B · The words on every screen, cut</h2>
+<p>Openings say what to do and nothing more. The crowd is named only where it is the goal (Stop and Hide and Seek). How you did against everyone is the number. Numbers move onto the buttons where a choice needs them. “SIMULATED CROWD” leaves every reveal and stays on Home and the scorecard only. The words column counts every word drawn on that screen apart from buttons, the game's tag and numbers.</p>
+<table id="btable">
+<tr><th>id</th><th>screen</th><th>today</th><th>words</th><th>new</th><th>words</th></tr>
+</table>
+<p class="note">Kept as they are: Stop's peek offer (“See where everyone stopped yesterday?”), Count's “How many lit ones?”, Pair's play line and its four (“3 of 4 chose another one.”), INK's play line, Hide and Seek's title. Lines today that are not drawn (the old one-liners in <code>config/games.json</code>) go.</p>
+
+<h2>D · The bottom left: four words at most</h2>
+<p>Drawn with S's numbers on the same three reveals. The left side carries one number, about as heavy as the Next button on the right. Nothing explains the scoring in words: the eight footlights do, a lamp a game, each with its number.</p>
+<h3>Game 1 · Stop</h3>
+<div class="scroll"><div class="row" id="row-stop"></div></div>
+<h3>Game 5 · Hide and Seek</h3>
+<div class="scroll"><div class="row" id="row-hide"></div></div>
+<h3>Game 6 · Pair, after the lever (doubled)</h3>
+<div class="scroll"><div class="row" id="row-pair"></div></div>
+
+<div class="rec">
+  <p><b>My pick: S, B, D5.</b> D5 shows this game and the day, each a number with one word, and nothing else. D4 is the cleanest, but then your day appears only at the interval. D6 moves the day up onto the footlights, away from the number you just won.</p>
+  <p>What you type, a line each:</p>
+  <ol>
+    <li><code>S yes</code> (my pick) · or <code>S no</code> (each game keeps its own scoring and the day stays added up)</li>
+    <li><code>B yes</code> (my pick) · or ids to change, e.g. <code>B10 keep the warning</code></li>
+    <li><code>D5</code> (my pick) · or <code>D4</code> · or <code>D6</code></li>
+  </ol>
+</div>
+
+<h2>Already agreed</h2>
+<p>Round 1's B and D were set aside on his reply. A, and what is built, stand.</p>
 <h2>Built: what changed in play</h2>
 <table>
 <tr><th>game</th><th>before</th><th>now</th></tr>
@@ -73,129 +111,79 @@ td.same{color:#8a857c}
 </table>
 <p>With 239 and 240, one sentence is true of the whole card, and it is what D puts on screen from the first game: <b>“Eight games, each up to 100 points, added up. One lever can double one.”</b> Today three games break that sentence.</p>
 
-<h2>B · Every line, said his way</h2>
-<p>His example: <i>“Stop the light where the fewest crowd members did.”</i>, which says the goal, against the crowd, in one sentence. Each new line below does the same. Lines that already say what they mean are kept and greyed. Reply <code>B yes</code>, or name ids to change (“B5 yes but shorter”, “B12 keep today's”).</p>
-<table>
-<tr><th>id</th><th>game · where</th><th>today</th><th>new</th></tr>
-<tr><td class="id">B1</td><td>Home · first visit</td><td>Eight quick games, in three acts.</td><td class="new">Eight quick games. Each pays up to 100. Beat the crowd.</td></tr>
-<tr><td class="id">B2</td><td>Stop · opening and play</td><td>Stop the light over empty seats.</td><td class="new">Stop the light where the fewest crowd members did.</td></tr>
-<tr><td class="id">B3</td><td>Stop · reveal</td><td>39% stopped in the middle.</td><td class="new">39 in 100 stopped in the middle.</td></tr>
-<tr><td class="id">B4</td><td>Count · opening</td><td>Count the lit ones. They cross once.</td><td class="new">Count the lit ones closer than the crowd does.</td></tr>
-<tr><td class="id">B5</td><td>Count · meeting the crowd</td><td>The crowd says 19. / You said 23.</td><td class="new">The crowd says 19. / Keep 23 or switch: the closer one scores.</td></tr>
-<tr><td class="id">B6</td><td>Count · reveal, the small line</td><td>KEEP OR SWITCH · HUNCH +2</td><td class="new">KEPT THE CLOSER ONE · +2</td></tr>
-<tr><td class="id">B7</td><td>Repeat · opening</td><td>Watch the lamps, then press them back.</td><td class="new">Press the lamps back, further than the crowd gets.</td></tr>
-<tr><td class="id">B8</td><td>Long jump · opening (today it has none; two rule lines sit on the play screen)</td><td>The later, the better. / Past the edge pays 0.</td><td class="new">Jump later than the crowd, but not past the edge.</td></tr>
-<tr><td class="id">B9</td><td>Hide and Seek · hide</td><td>Hide: tap where nobody will look.</td><td class="new">Hide where the fewest of the crowd will look.</td></tr>
-<tr><td class="id">B10</td><td>Hide and Seek · seek</td><td>Seek: drag the spot to where most hid.</td><td class="new">Look where most of the crowd hid.</td></tr>
-<tr><td class="id">B11</td><td>Hide and Seek · reveal plates</td><td>97 IN 100 LOOKED ELSEWHERE / 19 IN 100 HID WHERE YOU LOOKED</td><td class="new">3 IN 100 LOOKED HERE · FEWEST 1 / 19 IN 100 HID HERE · MOST 19<br><span style="font-weight:400">Each plate now sets your number beside the best there was, which is what the points measure.</span></td></tr>
-<tr><td class="id">B12</td><td>Pair · opening</td><td>One shadow is lit. Tap its twin.</td><td class="new">Find the lit shadow's twin faster than the crowd.</td></tr>
-<tr><td class="id">B13</td><td>Pair · the lever</td><td>Sure of 50? / On your own tap: the twin, and 50+.</td><td class="new">Twin, and quicker than most? / Double if you're sure.</td></tr>
-<tr><td class="id">B14</td><td>INK · opening</td><td>Tap the ink, not the word.</td><td class="new">Tap the ink, not the word, faster than the crowd.</td></tr>
-<tr><td class="id">B15</td><td>INK · guess 1</td><td>How much slower was everyone? / On a clashing word, than a matching one.</td><td class="new">How much did a clash slow the crowd?</td></tr>
-<tr><td class="id">B16</td><td>INK · reveal, the small line</td><td>HANDS 70 · HUNCH 69</td><td class="new">PLAY 70 · GUESS 69 · POINTS ARE HALF EACH<br><span style="font-weight:400">With ruling 239. Without it: PLAY 70 + GUESS 69.</span></td></tr>
-<tr><td class="id">B17</td><td>Find yourself · question</td><td>Where will you finish today? / THE NUMBER ON YOUR SCORECARD</td><td class="new">How much of the crowd will you beat today? / THE CLOSER, THE MORE IT PAYS</td></tr>
-<tr><td class="id">—</td><td>kept</td><td class="same" colspan="2">Count “How many lit ones?”, “It was 23.” · Repeat's bank lines (“Bank or go on?”, “Miss a round and the 40 is gone.”) · Long jump's reveals (“Later than most.”) · Hide and Seek's headline (“The tree drew the most: 16 in 100.”) · Pair “Tap the lit shadow's twin.”, “47 in 100 found it.” · INK guess 3 “How many got all twelve right?” · Find “TOO PROUD / TOO MODEST / SPOT ON”</td></tr>
-</table>
-<p class="note">Found while collecting these, fixed with B unless he says no: the games' one-line descriptions in <code>config/games.json</code> (“Press Stop when the marker is on the notch. Three goes.”) are out of date and never shown; they will be made to match the new lines or removed.</p>
-
-<h2>D · The bottom left: this game, and your score</h2>
-<p>Three of his games, each drawn four ways: today, then D1 to D3. The top of every screen is today's; only the bottom left (and, in D3, the footlights) changes. Game 1 is drawn so you can see how each option tells a first-timer how the day adds up. The numbers are one example day; the four earlier games show 50 because the test screens fill them in that way.</p>
-<p class="note">All three options drop the per-game “better than N in 100”: on Stop, Count and Long jump it is the points said twice. Your place moves to the <b>day so far</b>, counted against the crowd's total on the same games. Today's “so far” would count games you have not played as 0, so after game 1 you would always be “better than 0”. That needs one new rule, built with D.</p>
-
-<h3>Game 1 · Stop (a first-timer's first score)</h3>
-<div class="scroll"><div class="row" id="row-stop"></div></div>
-<h3>Game 5 · Hide and Seek</h3>
-<div class="scroll"><div class="row" id="row-hide"></div></div>
-<h3>Game 6 · Pair, after the lever (doubled)</h3>
-<div class="scroll"><div class="row" id="row-pair"></div></div>
-
-<div class="rec">
-  <p><b>My pick: D1.</b> Two numbers, each labelled with what it is: <b>this game</b> big, <b>your score so far</b> under it, and your place in words. The eye reads them in that order. On game 1 the line under them says how the day works, once, then gives way to your place. D2 keeps the dial he liked the look of, but a dial and two numbers compete in a corner the Next button already shares. D3 puts the running score where the eye already goes (the footlights), but the total ends up away from the number you just won.</p>
-  <p>What you type, a line each:</p>
-  <ol>
-    <li><code>D1</code> (my pick) · or <code>D2</code> · or <code>D3</code> · or a mix, e.g. <code>D1 with D3's footlights</code></li>
-    <li><code>B yes</code> (my pick) · or ids to change, e.g. <code>B5 shorter, B13 keep today's</code></li>
-    <li><code>239 240 yes</code> (my pick: INK and Find yourself each pay 0 to 100) · or <code>239 no</code> / <code>240 no</code></li>
-  </ol>
-</div>
 
 <script>
-// Each phone is today's screenshot with the bottom left drawn over it. Paints are the card's own
-// tokens (var(--…)); the type is the card's (t-dots, t-body).
+// ---- B: today and new, with words counted here (numbers, buttons and the game's tag left out)
+const B = [
+  ['B1', 'Home · first visit', 'Eight quick games, in three acts.', 'Eight quick games.'],
+  ['B2', 'Stop · opening', 'Stop the light over empty seats. / Tap to start / ONE GO', 'Stop the light where the fewest crowd members did. / Tap to start'],
+  ['B3', 'Stop · reveal', '39% stopped in the middle. / Peekers scored 53 today. The rest, 48. / 36 OF 100 · SIMULATED CROWD', '39 in 100 stopped in the middle. / 36 IN 100'],
+  ['B4', 'Count · opening', 'Count the lit ones. They cross once.', 'Count the lit ones.'],
+  ['B5', 'Count · the crowd', 'The crowd says 19. / You said 23. / SIMULATED CROWD', 'The crowd says 19.'],
+  ['B6', 'Count · reveal', 'It was 23. / You kept 23. The crowd was 4 under. / 96 OF 100 · SIMULATED CROWD / KEEP OR SWITCH · HUNCH +2', 'It was 23. / 96 IN 100'],
+  ['B7', 'Repeat · play', 'Watch. / Your turn: press them back.', 'Watch. / Your turn.'],
+  ['B8', 'Repeat · bank or go on', '40 OF 100 · SIMULATED CROWD / Bank or go on? / Round 3 makes it 70. / 4 in 10 cleared it. / Miss a round and the 40 is gone. / [Bank 40] [Go on]', 'Bank or go on? / 4 in 10 cleared round 3. / [Bank 40] [Go on: 70 or 0]'],
+  ['B9', 'Repeat · end', 'Banked. / You beat 40 in 100. / 6 in 10 got this far. / 40 OF 100 · SIMULATED CROWD', 'Banked. / 40 IN 100'],
+  ['B10', 'Long jump · play', 'THE EDGE / Tap to jump / The later, the better. / Past the edge pays 0.', 'THE EDGE / Tap to jump / As late as you dare.'],
+  ['B11', 'Long jump · reveal', 'Later than most. / A no-jump scores nothing. / EVERYONE ELSE / YOU / 62 POINTS / LAST / BEST / BETTER THAN 62 IN 100 · SIMULATED CROWD', 'Later than most. / EVERYONE ELSE / YOU / 62 IN 100'],
+  ['B12', 'Hide and Seek · hide', 'Hide: tap where nobody will look.', 'Hide where nobody will look.'],
+  ['B13', 'Hide and Seek · seek', 'Seek: drag the spot to where most hid.', 'Look where most hid.'],
+  ['B14', 'Hide and Seek · reveal', 'The tree drew the most: 16 in 100. / 97 IN 100 LOOKED ELSEWHERE / 19 IN 100 HID WHERE YOU LOOKED / 95 POINTS / LAST / BEST / BETTER THAN 99 IN 100 · SIMULATED CROWD', 'The tree drew the most: 16 in 100. / 3 IN 100 LOOKED HERE / 19 IN 100 HID HERE / 95 IN 100'],
+  ['B15', 'Pair · opening', 'One shadow is lit. Tap its twin.', 'Tap the lit shadow\'s twin.'],
+  ['B16', 'Pair · the lever', 'Sure of 50? / On your own tap: the twin, and 50+. / IF RIGHT / WRONG −90', 'Found it, and quick? / IF RIGHT / WRONG −90'],
+  ['B17', 'Pair · reveal', '47 in 100 found it. / Found in 1.3 s. / 200 · 100 DOUBLED · SIMULATED CROWD / KEEP OR SWITCH · HUNCH +2', '47 in 100 found it. / Found in 1.3 s. / 180 DOUBLED'],
+  ['B18', 'INK · guess', 'How much slower was everyone? / On a clashing word, than a matching one.', 'How much did a clash slow everyone?'],
+  ['B19', 'INK · guess (other days)', 'How many got all twelve right? / Of everyone who played today.', 'How many got all twelve right?'],
+  ['B20', 'INK · reveal', 'Everyone was 32% slower on a clash. / You said 25%. You were 40% slower. / SIMULATED CROWD / HANDS 70 · HUNCH 69 / 139 POINTS / LAST / BEST / BETTER THAN 71 IN 100 · SIMULATED CROWD', 'Everyone was 32% slower on a clash. / 71 IN 100'],
+  ['B21', 'Find yourself · question', 'Where will you finish today? / THE NUMBER ON YOUR SCORECARD', 'Where will you finish today?'],
+  ['B22', 'Find yourself · reveal', '64% said they beat most. / You said 70, came 55. / Each card is someone\'s guess. / HALF / −15 TOO PROUD · SIMULATED CROWD', '64% said they beat most. / 40 IN 100 · TOO PROUD'],
+];
+const words = (s) => s.replace(/\[[^\]]*\]/g, ' ').split(/[^A-Za-z']+/).filter(Boolean).length;
+let tot = [0, 0];
+const tb = document.getElementById('btable');
+for (const [id, where, now, next] of B) {
+  const a = words(now), b = words(next);
+  tot[0] += a; tot[1] += b;
+  tb.insertAdjacentHTML('beforeend', `<tr><td class="id">${id}</td><td>${where}</td><td>${now.replaceAll(' / ', '<br>')}</td><td>${a}</td><td class="new">${next.replaceAll(' / ', '<br>')}</td><td><b>${b}</b></td></tr>`);
+}
+tb.insertAdjacentHTML('beforeend', `<tr><th></th><th>these screens</th><th></th><th>${tot[0]}</th><th></th><th>${tot[1]}</th></tr>`);
+
+// ---- D: today's screenshot with the bottom left drawn over it, in the card's paints and type
 const NOW = {
-  stop: { img: 'clear-g23/stop-now.jpg', game: 1, name: 'STOP', pts: 36, cap: 'OF 100', far: 36, better: 36, railY: 246, played: [], at: 0 },
-  hide: { img: 'clear-g23/hideseek-now.jpg', game: 5, name: 'HIDE AND SEEK', pts: 86, cap: 'OF 100', far: 286, better: 62, railY: 533, played: [50, 50, 50, 50], at: 4 },
-  pair: { img: 'clear-g23/pair-now.jpg', game: 6, name: 'PAIR', pts: 200, cap: 'DOUBLED', far: 450, better: 88, railY: 473, played: [50, 50, 50, 50, 50], at: 5 },
+  stop: { img: 'clear-g23/stop-now.jpg', name: 'STOP', pts: 36, cap: 'IN 100', day: 36, railY: 246, played: [], at: 0 },
+  hide: { img: 'clear-g23/hideseek-now.jpg', name: 'HIDE AND SEEK', pts: 95, cap: 'IN 100', day: 59, railY: 533, played: [50, 50, 50, 50], at: 4 },
+  pair: { img: 'clear-g23/pair-now.jpg', name: 'PAIR', pts: 180, cap: 'DOUBLED', day: 72, railY: 473, played: [50, 50, 50, 50, 50], at: 5 },
 };
 const LAMPS = [45, 81, 117, 177, 213, 249, 309, 345];
 const t = (x, y, cls, paint, s, extra = '') => `<text x="${x}" y="${y}" class="${cls}" style="fill:var(--${paint})" ${extra}>${s}</text>`;
 const glow = (x, y, cls, paint, s) => `<text x="${x}" y="${y}" class="${cls}" filter="url(#p-blur6)" opacity=".75" style="fill:var(--${paint})">${s}</text>` + t(x, y, cls, paint, s);
-// cover today's bottom left, letting the house show through at the top of it
 const cover = `<rect x="0" y="560" width="204" height="160" fill="url(#p-fade)"/><rect x="0" y="666" width="390" height="54" style="fill:var(--dark)"/>`;
-const plus = (n) => '+' + n;
+const wide = (n) => String(n).length * 27;
 
-function d1(s) {
-  let out = cover;
-  out += glow(26, 616, 't-dots dots-2xl', 'you', plus(s.pts));
-  out += t(28, 636, 't-dots dots-xs cap', 'you', 'THIS GAME · ' + s.cap);
-  out += t(28, 666, 't-dots dots-l', 'cream', s.far);
-  out += t(28 + String(s.far).length * 19 + 10, 666, 't-dots dots-xs cap', 'cream', 'SO FAR');
-  if (s.game === 1) {
-    out += t(28, 684, 't-dots dots-xs cap', 'amber', '8 GAMES · UP TO 100 EACH');
-    out += t(28, 700, 't-dots dots-xs cap', 'amber', 'ADDED UP · GAME 1 OF 8');
-  } else {
-    out += t(28, 684, 't-dots dots-xs cap', 'amber', `BETTER THAN ${s.better} IN 100`);
-    out += t(28, 700, 't-dots dots-xs cap', 'mute', `GAME ${s.game} OF 8 · SIMULATED CROWD`);
-  }
-  return out;
+// the game's number, level with Next, its one word beside it
+function number(s, y = 650) {
+  return glow(28, y, 't-dots dots-2xl', 'you', s.pts) + t(28 + wide(s.pts) + 10, y - 2, 't-dots dots-xs cap', 'you', s.cap);
 }
-
-function dial(cx, cy, r, at) {
-  const pt = (v, rad = r) => { const a = Math.PI * (1 - v / 100); return [cx + rad * Math.cos(a), cy - rad * Math.sin(a)]; };
-  let g = `<path d="M${cx - r} ${cy} A${r} ${r} 0 0 1 ${cx + r} ${cy}" fill="none" stroke-width="13" stroke-linecap="round" style="stroke:var(--rail-edge)"/>`;
-  g += `<path d="M${cx - r} ${cy} A${r} ${r} 0 0 1 ${cx + r} ${cy}" fill="none" stroke-width="10.5" stroke-linecap="round" style="stroke:var(--rail)"/>`;
-  for (let v = 0; v <= 100; v += 10) { const [x, y] = pt(v); g += `<circle cx="${x}" cy="${y}" r="2.4" style="fill:var(--${v <= at ? 'you' : 'bulb-off'})"/>`; }
-  const [tx, ty] = pt(at, r - 6);
-  g += `<path d="M${cx} ${cy} L${tx} ${ty}" stroke-width="3.2" stroke-linecap="round" style="stroke:var(--you)"/>`;
-  g += `<circle cx="${cx}" cy="${cy}" r="6.5" fill="url(#p-brass)"/>`;
-  return g;
+function d4(s) { return cover + number(s); }
+function d5(s) {
+  return cover + number(s, 634) + t(30, 674, 't-dots dots-l', 'cream', s.day) + t(30 + String(s.day).length * 19 + 10, 672, 't-dots dots-xs cap', 'cream', 'DAY');
 }
-function d2(s) {
-  let out = cover;
-  out += glow(26, 610, 't-dots dots-2xl', 'you', plus(s.pts));
-  out += t(28, 630, 't-dots dots-xs cap', 'you', 'THIS GAME · ' + s.cap);
-  out += dial(60, 692, 30, s.better);
-  out += t(30, 704, 't-dots dots-xs cap mid', 'mute', 'LAST');
-  out += t(92, 704, 't-dots dots-xs cap mid', 'cream', 'BEST');
-  out += t(124, 682, 't-dots dots-l', 'cream', s.far);
-  out += t(124, 698, 't-dots dots-xs cap', 'cream', 'SO FAR');
-  out += t(28, 716, 't-dots dots-xs cap', 'amber', s.game === 1 ? '8 GAMES, UP TO 100 EACH, ADDED UP' : `THE NEEDLE: BETTER THAN ${s.better} IN 100 SO FAR`);
-  return out;
-}
-
-function d3(s) {
-  let out = cover;
-  out += glow(26, 616, 't-dots dots-2xl', 'you', plus(s.pts));
-  out += t(28, 636, 't-dots dots-xs cap', 'you', 'THIS GAME · ' + s.cap);
-  out += t(28, 690, 't-dots dots-xs cap', 'amber', s.game === 1 ? 'EACH LAMP ABOVE: ONE GAME, UP TO 100' : `BETTER THAN ${s.better} IN 100 SO FAR`);
-  out += t(28, 706, 't-dots dots-xs cap', 'mute', 'SIMULATED CROWD');
-  // the footlights: every lamp's number under it; ones to come say 100 faintly; the total at the end
+function d6(s) {
+  let out = cover + number(s);
   const y = s.railY + 15;
   out += `<rect x="20" y="${y - 10}" width="350" height="20" rx="3" style="fill:var(--dark)" opacity=".92"/>`;
   LAMPS.forEach((x, i) => {
     if (i < s.at) out += t(x, y + 5, 't-dots dots-xs mid', 'cream', s.played[i]);
-    else if (i === s.at) out += t(x, y + 5, 't-dots dots-xs mid', 'you', plus(s.pts));
-    else out += t(x, y + 5, 't-dots dots-xs mid', 'mute', '100', 'opacity=".55"');
+    else if (i === s.at) out += t(x, y + 5, 't-dots dots-xs mid', 'you', s.pts);
   });
-  out += `<rect x="252" y="${y + 13}" width="118" height="22" rx="4" fill="url(#p-brass)"/>`;
-  out += t(311, y + 29, 't-dots dots-xs cap mid', 'dark', `SO FAR ${s.far}`);
+  out += `<rect x="292" y="${y + 13}" width="78" height="22" rx="4" fill="url(#p-brass)"/>`;
+  out += t(331, y + 29, 't-dots dots-xs cap mid', 'dark', `DAY ${s.day}`);
   return out;
 }
-
 const OPTS = [
-  ['D1', 'This game, then so far', d1, 'The number you just won, big, labelled THIS GAME. Under it your score so far, smaller, labelled SO FAR. Under that, your place so far in words. On game 1 that line says how the day adds up.'],
-  ['D2', 'The dial is your day', d2, 'This game\'s number above. The dial keeps its look, smaller, and now shows your place on the <b>day so far</b>; the score so far stands beside it. On game 1 the line under it says how the day adds up.'],
-  ['D3', 'The score on the footlights', d3, 'The bottom left says only this game. The footlights carry the day: each played lamp shows what it paid, the next ones show a faint 100 (eight lamps, up to 100 each), and a brass plate under them shows the score so far.'],
+  ['D4', 'The number alone', d4, 'One number and IN 100. The footlights above already show each game played. Your day appears at the interval and on the scorecard.'],
+  ['D5', 'The number, and the day', d5, 'This game\'s number, and under it, smaller, the day so far: the average of the games played. Two numbers, one word each.'],
+  ['D6', 'The day on the footlights', d6, 'One number at the bottom. On the footlights each played lamp keeps its number, and a brass plate at the end reads DAY and the average.'],
 ];
 for (const [key, s] of Object.entries(NOW)) {
   const row = document.getElementById('row-' + key);

@@ -3,7 +3,8 @@
 ## Restart point (update after every step)
 
 - **Done (29 Nov, branch `g23-clear` from `g21c-g22`):** his four answers recorded (rulings 233 to 236). **A** the audit, run and pasted below (check 1). **E** Hide and Seek scored against the best there was (ruling 233). **C** Count harder (237) and Pair harder (238). Unit tests 432 passed; play checks hideseek, count, pair, card passed (log). The options page for **B** and **D**, with rulings 239 and 240 for his yes: `design/directions/clear-g23.html`.
-- **Next:** his reply to the page's three lines (D pick; B yes or ids; 239 240 yes or no). Then build D, B, 239 and 240 together; check 3; one fresh-context review, CI first; sign and merge with G-21 and G-22.
+- **Round 1 of B and D rejected (29 Nov, his reply below); A signed off.** Round 2 on the same page: **S** his idea (each game's number is how many in 100 you beat; the day is the average of the eight; the lever kept; the keep-or-switch +2/−1 dropped; it replaces 239 and 240), **B** cut (the drawn words on the 22 screens listed go from 269 to 133), **D4 to D6** at four words at most.
+- **Next:** his reply (S yes or no; B yes or ids; D4, D5 or D6). Then build them together; check 3; one fresh-context review, CI first; sign and merge with G-21 and G-22.
 
 Size: project, and why: it changes what every game says, two games' difficulty (seeded rules and the simulated field), at least one game's scoring (Hide and Seek), and the reveal's bottom-left meter on every game. Rules and scoring are never trivial (CLAUDE.md N01).
 
@@ -90,6 +91,12 @@ hideseek, looking straight at a piece: best play 72 to 100 (median 82); worst pl
 > Hide: yes. Harder: more people, faster. Pair:should be more near twins and more shapes.
 > Instructions: yes Bottom left yes, as also doesn't even make clear early on how scoring works overall
 
+### His reply to the page, 29 Nov (as written)
+
+> No More text doesn't help, and the balance is wrong. I just mean later on you do games and theres like 4 sentences and you don't konw's what going on etc. Also then i was thinking, if each game is how many out of 100 you are can you not work out your overall score from each of your individual ones? Then for B, count the lit ones 'closer' than the crowd does doesn't make much sense is just count the lit ones, then later your score realtes to evryone else as well as meeting teh crowd. A few lines are just as clunkly like B7 today to new get's way less understandable. So retry them. A works though
+
+**My reading:** A is signed off. D1 to D3 are all rejected: they answered "unclear" with more words. His complaint is the number of sentences on the later screens, so B becomes cutting, not rewording: the openings say the action only, and the crowd appears only where it is the goal. His question on scoring: if every game's number is "how many in 100 you are", then the day's number should be one you can work out from the eight. Round 2 of the page answers both.
+
 Signed:
 Merge:
 User can now:
@@ -98,6 +105,8 @@ User can now:
 
 - 29 Nov. His words recorded while G-21's sound was being tuned by ear. Hide and Seek's cap found from the code and the play tests' own reveals. Nothing built.
 - 29 Nov. His answers in. Branch `g23-clear` from `g21c-g22` (G-22 already merged into it). `scripts/score-audit.mjs` written (check 1) and run before and after. E built: `hidePoints`, `seekPoints`, `mostOneTapFinds` in `hideseek.ts`; the outcome and the field use them; the plates keep their raw facts. Hide was first scaled from "nobody looked" and paid a best play of only 53 to 90 (median 71), so it was rescaled from the quietest piece (ruling 233 says why). C built: config, `crowd.ts` (count spread by figures a second), star and cross in `Cutout.svelte`, five across in `Scrim.svelte`. Tests re-pinned by hand: Count's worked examples on cards 43 and 45, Pair's board and crowd, the card fingerprint (`cf4f596b`, was `7454b75a`). `npx vitest run`: 22 files, 432 passed. `bash scripts/play-checks.sh hideseek`: best play 79, worst 0, card 45 84 (was 56 and 42). `bash scripts/play-checks.sh pair count card`: 3 passed. `bash scripts/ci-checks.sh`: all passed; committed 87474a0. Then B's lines collected from every screen and D drawn on today's reveals of Stop (game 1), Hide and Seek (game 5) and Pair (game 6, doubled): `design/directions/clear-g23.html`; `bash scripts/design-check.sh`: pass. Found on the way: `config/games.json`'s `how` lines are out of date and never shown (folded into B); a running "better than N so far" needs a new rule, since `placeSoFar` counts unplayed games as 0 (folded into D).
+
+- 29 Nov. Round 2 drawn after his reply. His scoring idea checked on the simulated crowd first: each of the eight games as the share of the crowd beaten, the day as their average: cards 1 to 30, 12000 days, lowest 14, 1st percentile 27, 10th 37, median 50, 90th 64, 99th 77, highest 91. B redrawn as cuts with the words counted on the page (269 to 133 on 22 screens). D4 to D6 drawn on the same three reveals. `bash scripts/design-check.sh`: pass; the page loads in Chrome with no errors. Memory `feedback-screens-minimal-text` updated with his words.
 
 ## Rulings
 
