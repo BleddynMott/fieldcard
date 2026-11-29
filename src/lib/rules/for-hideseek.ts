@@ -4,7 +4,7 @@
 import type { DareChoice } from './dare';
 import { values } from './field';
 import { fieldsFor } from './fields';
-import { paidFor, rightFor, stepResult, type StepResult } from './for-day';
+import { paidFor, placeOf, rightFor, stepResult, type StepResult } from './for-day';
 import { hideSeekPoints } from './for-events';
 import { hidePoints, hideScore, seekPoints, seekScore, type Point, type Spot } from './hideseek';
 import { rules } from './params';
@@ -113,7 +113,8 @@ export interface HideSeekOutcome {
   seek: number; // in 100 who hid where you looked, rounded, as the plate says
   hidePoints: number; // the Hide half, 0 to 100: 100 where nobody looked, 0 where most did (ruling 233)
   seekPoints: number; // the Seek half, 0 to 100: 100 for the biggest crowd one look could light (ruling 233)
-  base: number; // the event's points before the dare, 0 to 100: the mean of the two halves
+  base: number; // Hide and Seek's own score, 0 to 100: the mean of the two halves
+  place: number; // the number (G-23 ruling 241): how many in 100 of the crowd the base beats
   right: boolean; // base 50 or more (G-06 ruling 11, revised)
   points: number; // what the step pays: after the dare, -100 to 200; with no lever, the base
   result: StepResult;
@@ -131,8 +132,9 @@ export function hideSeekOutcome(card: number, spotId: number, seek: Point, choic
   const hp = Math.round(hidePoints(spot, values(F.seeks), F.playground));
   const sp = Math.round(seekPoints(seek, values(F.hides)));
   const base = hideSeekPoints(hp, sp);
-  const right = rightFor('hideseek', { base });
-  const points = paidFor(base, right, choice);
+  const place = placeOf(card, 'hideseek', base);
+  const right = rightFor('hideseek', { base: place });
+  const points = paidFor(place, right, choice);
   const taken = choice === 'double' ? 1 : 0;
   const play: HideSeekPlay = { spot: spotId, seek: { x: seek.x, y: seek.y }, hide: Math.round(hide), seekScore: Math.round(found), hidePoints: hp, seekPoints: sp, ...(choice ? { choice } : {}) };
   return {
@@ -141,6 +143,7 @@ export function hideSeekOutcome(card: number, spotId: number, seek: Point, choic
     hidePoints: hp,
     seekPoints: sp,
     base,
+    place,
     right,
     points,
     result: stepResult('hideseek', points, { ...(choice ? { dares: { taken, offered: 1, cameOff: taken && right ? 1 : 0 } } : {}), play }),

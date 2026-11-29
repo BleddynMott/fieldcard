@@ -25,9 +25,9 @@ export function audit(from = 1, count = 30): string {
     '|---|---|---|---|---|---|---|---|',
     ...STEPS.map((s) => row(s, all[s])),
     '',
-    '| day total | plays | lowest | 10th | median | 90th | highest | over 560 |',
+    '| the day (G-23: the average of the eight) | plays | lowest | 10th | median | 90th | highest | over 70 |',
     '|---|---|---|---|---|---|---|---|',
-    row('all eight', totals, 560),
+    row('the day', totals),
   ];
   return out.join('\n');
 }

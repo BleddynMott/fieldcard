@@ -12,7 +12,7 @@ const { fieldsFor } = await load('/src/lib/rules/fields.ts');
 const { values } = await load('/src/lib/rules/field.ts');
 const { hidePoints, hideScore, seekPoints, seekScore, spotsFound } = await load('/src/lib/rules/hideseek.ts');
 const { hideSeekPoints } = await load('/src/lib/rules/for-events.ts');
-const { doubles, stepBetter, stepResult } = await load('/src/lib/rules/for-day.ts');
+const { doubles, placeOf, stepResult } = await load('/src/lib/rules/for-day.ts');
 expect(!doubles('hideseek'), 'Hide and Seek to offer no lever by the rules');
 const { toStage, onPlayground } = await load('/src/components/hideseek/floor.ts');
 const { rules } = await load('/src/lib/rules/params.ts');
@@ -51,6 +51,7 @@ async function play(b, card, kind) {
   expect(await b.eval(sealed), 'nothing of the crowd on Hide');
   expect(words(await b.eval(svgText), 'HIDE') <= 20, 'Hide to keep to 20 words');
   await openingSays(b, 'Hide and Seek', 'HIDE', 5); // G-18 FL1
+  expect((await b.text()).includes('Hide where nobody will look.'), 'the hide line (G-23 B12)');
 
   if (kind === 'best') await focusIsWhite(b, 'Hide', `[data-btn=spot-${spot}]`, 'circle');
   // "Hide here" does nothing until a piece is picked
@@ -66,6 +67,7 @@ async function play(b, card, kind) {
   await b.waitFor('document.querySelector("[data-state=seek]")', 3000, 'Seek after Hide is locked');
   expect(await b.eval(sealed), 'nothing of the crowd on Seek');
   expect(words(await b.eval(svgText), 'SEEK') <= 20, 'Seek to keep to 20 words');
+  expect((await b.text()).includes('Look where most hid.'), 'the seek line (G-23 B13)');
 
   // "Look here" does nothing until the spot has been moved
   await b.press('look-here');
@@ -93,7 +95,8 @@ async function play(b, card, kind) {
   const text = await b.text();
   expect(words(await b.eval(svgText), 'HIDE AND SEEK') <= 25, 'the reveal to keep to 25 words');
   // H2: each half is a plate on the picture, on the stage above its edge
-  expect(text.includes(`${shown.hide} IN 100 LOOKED ELSEWHERE`) && text.includes(`${shown.seek} IN 100 HID WHERE YOU LOOKED`), 'both halves on their plates');
+  // G-23 B14: the plates say how many looked here, and how many hid here
+  expect(text.includes(`${100 - Number(shown.hide)} IN 100 LOOKED HERE`) && text.includes(`${shown.seek} IN 100 HID HERE`), 'both halves on their plates');
   // G-20 ruling 182: the title says the same kind of thing as the plates, with its number, and
   // whose piece it was; worked out here by hand from where everyone hid
   const hides = values(F.hides);
@@ -123,14 +126,14 @@ async function play(b, card, kind) {
   const hp = Math.round(hidePoints(mine, values(F.seeks), F.playground));
   const sp = Math.round(seekPoints(rec.seek, values(F.hides)));
   const base = hideSeekPoints(hp, sp);
-  const points = base; // with no lever the step pays its score as it is, under 50 or not
+  // G-23 ruling 241: the number is how many in 100 of the crowd the base beats; with no lever it
+  // is paid as it is, under 50 or not
+  const points = placeOf(card, 'hideseek', base);
   const expected = stepResult('hideseek', points, { play: { spot: rec.spot, seek: rec.seek, hide: Math.round(hide), seekScore: Math.round(seek), hidePoints: hp, seekPoints: sp } });
   expect(same(shown.result, expected), `the stored result to be the rules' own: stored ${JSON.stringify(shown.result)}, rules ${JSON.stringify(expected)}`);
   expect(shown.points === points, 'the points on the page to be the points stored');
-  // G-18 H2: the big number is what the step paid into Hunch, with the small dial at your place
-  // among the simulated crowd at Hide and Seek, worked out here from the rules
-  const better = stepBetter(card, 'hideseek', shown.result.hunch);
-  await resultSays(b, 'Hide and Seek', { points: shown.result.hunch, better });
+  // G-23 D4: the big number is what the step paid into Hunch, captioned IN 100
+  await resultSays(b, 'Hide and Seek', { points: shown.result.hunch });
   expect(Number(shown.hide) === Math.round(hide) && Number(shown.seek) === Math.round(seek), 'the two halves shown to be the rules\' halves');
   expect(shown.result.hands === 0 && shown.result.hunch === points, 'Hide and Seek to pay into Hunch');
 
@@ -144,12 +147,13 @@ const b = await launch();
 try {
   const best = await play(b, 43, 'best');
   // G-23 ruling 233: the best play pays near the top, not near 55 as it did
-  expect(best.base >= 70 && best.points === best.base, 'the best play to pay its score, 70 or more, got ' + best.base);
-  // the worst play is under 50: it pays that score, where a bank paid 0 and a double lost it
+  // G-23 ruling 241: and its number, how many in 100 it beats, is near the top too
+  expect(best.base >= 70 && best.points >= 70, 'the best play to score 70 or more and beat 70 or more in 100, got ' + best.base + ', ' + best.points);
+  // the worst play is under 50: it pays its number, where a bank paid 0 and a double lost it
   const worst = await play(b, 46, 'worst');
-  expect(worst.base >= 0 && worst.base < 20 && worst.points === worst.base, 'the worst play to pay its score, got ' + worst.points);
+  expect(worst.base >= 0 && worst.base < 20 && worst.points < 20, 'the worst play to pay its number, got ' + worst.points);
   const other = await play(b, 45, 'best');
-  expect(other.points === other.base, 'card 45 to pay its score');
+  expect(other.points >= 50, 'card 45 to pay its number');
   const big = await play(b, 44, 'biggest');
   expect(big.yours && !best.yours, 'one play behind the piece the most hid behind, and one not');
   console.log(`hideseek: four cards by finger, no lever; the best play paid ${best.points} ("${best.title}"), the worst ${worst.points}, card 45 ${other.points}, card 44 behind the biggest crowd ${big.points} ("${big.title}"); each stored result and title equals the rules worked out in Node`);

@@ -4,7 +4,6 @@
 // results for what the record does not hold (a left step, a dare that did not come off). Pure.
 // Rulings 110 to 118 in tasks/G-16-scorecard.md.
 import { dayScore, doubles, STEPS, type CardStep, type DayRecord, type StepId, type StepResult } from './for-day';
-import { findCaption } from './for-find';
 import type { Personality } from './layers';
 
 /** A game's name on its footlight: six letters at most, so the card's games fit across a phone
@@ -21,17 +20,6 @@ export const SHORT: Record<StepId, string> = {
   ink: 'INK',
   find: 'FIND',
 };
-
-/** Under the scorecard's number, what you said on Find yourself and how far off (G-18 F2): Find
- *  asked for that number, so the scorecard answers it. null where Find was left or not played, or
- *  where its truth is not the scorecard's number (a card finished before F2, scored on the old
- *  truth: the line would not add up under the sentence). */
-export function saidLine(r: StepResult | undefined, better: number): string | null {
-  const p = r?.play as { guess?: unknown; gap?: unknown; truth?: unknown } | undefined;
-  if (!r || r.abandoned || typeof p?.guess !== 'number' || typeof p.gap !== 'number' || p.truth !== better) return null;
-  const cap = findCaption(p.gap);
-  return cap === 'SPOT ON' ? `YOU SAID ${p.guess} · SPOT ON` : `YOU SAID ${p.guess} · ${Math.abs(p.gap)} ${cap}`;
-}
 
 /** Each game's stage light (DESIGN.md), as a token name; the graph read uses the game it reads. */
 export const LIGHT: Record<StepId, string> = { stop: 'stop', count: 'count', repeat: 'repeat', jump: 'jump', hideseek: 'hide', pair: 'pair', sort: 'sort', read: 'repeat', ink: 'ink', find: 'find' };
@@ -133,16 +121,10 @@ export function personalityLine(p: Personality): string {
 
 /**
  * The share text (ruling 115): plain text, words and numbers only, no link, nothing about the
- * card's contents. Three lines (no personality word since G-18). While the field is
- * simulated the text says so.
+ * card's contents. Two lines since G-23 (ruling 242): the card, and the day as the average of the
+ * eight. While the field is simulated the text says so.
  */
 export function shareText(day: DayRecord, card: number): string {
-  const s = day.score;
-  const lines = [
-    `Fieldcard ${card}`,
-    `${signed(s.points)} ${Math.abs(s.points) === 1 ? 'point' : 'points'} · better than ${day.better} in 100${day.simulated ? ' · simulated crowd' : ''}`,
-    `Hands ${signed(s.hands)} · Hunch ${signed(s.hunch)}`,
-  ];
-  // no personality word (G-18, his "161 no"): the scorecard shows none, so its text says none
+  const lines = [`Fieldcard ${card}`, `Day ${signed(day.score.points)} · the average of 8 games${day.simulated ? ' · simulated crowd' : ''}`];
   return lines.join('\n');
 }

@@ -31,7 +31,7 @@
   import { countParams } from '../lib/config';
   import { generateCount } from '../lib/events/count';
   import type { DareChoice } from '../lib/rules/dare';
-  import { countDay, countFinal, countOutcome, crowdOff, hill, meetRail, revealRail, type CountOutcome } from '../lib/rules/for-count';
+  import { countDay, countFinal, countOutcome, hill, meetRail, revealRail, type CountOutcome } from '../lib/rules/for-count';
   import { doubles, type StepId, type StepResult } from '../lib/rules/for-day';
   import type { Meet } from '../lib/rules/read';
   import { CX } from '../lib/stage';
@@ -130,15 +130,6 @@
   const crowdHill = $derived(hill(day.answers, numbers));
   const yourColumn = $derived(outcome ? numbers.indexOf(outcome.play.final) : -1);
   const truthColumn = $derived(outcome ? numbers.indexOf(outcome.play.truth) : -1);
-  const fact = $derived.by(() => {
-    if (!outcome) return '';
-    const { blind, crowd, final: f, truth } = outcome.play;
-    if (crowd === null) return `You said ${f}.`;
-    const off = crowdOff(crowd, truth);
-    const how = off === 0 ? 'spot on' : `${Math.abs(off)} ${off > 0 ? 'over' : 'under'}`;
-    if (crowd === blind && f === blind) return off === 0 ? `You and the crowd said ${f}.` : `You and the crowd said ${f}: ${how}.`;
-    return `${f === blind ? `You kept ${f}` : `You switched to ${f}`}. The crowd was ${how}.`;
-  });
 </script>
 
 {#if phase === 'ready' || phase === 'watch' || phase === 'answer'}
@@ -167,7 +158,7 @@
       <Shade y={600} />
       <!-- drawn after the shade, so the line by the thumb is over everything (G-18 FL1) -->
       {#if phase === 'ready'}
-        <Opening step="count" line="Count the lit ones. They cross once." y={614} />
+        <Opening step="count" line="Count the lit ones." y={614} />
       {:else}
         <text x="195" y="614" class="t-body line cream mid" data-line>How many lit ones?</text>
       {/if}
@@ -183,11 +174,10 @@
     <g data-count data-state={phase} data-value={n} data-crowd={day.crowd} data-offer={mine.offer}>
       <Wash {gel} />
       <Tag label="COUNT" {gel} />
-      <Title lines={[mine.agreed ? `The crowd says ${n} too.` : `The crowd says ${day.crowd}.`]} sub={mine.agreed ? `Next most said: ${mine.offer}.` : `You said ${n}.`} subTone={mine.agreed ? 'sub' : 'you'} />
+      <!-- G-23 B5: one line; your number and the offer are on the rail and the buttons -->
+      <Title lines={[mine.agreed ? `The crowd says ${n} too.` : `The crowd says ${day.crowd}.`]} />
       <TopStage />
       <Rail y={192} numbers={meetNumbers} you={n} crowd={day.crowd} offer={mine.agreed ? mine.offer : null} />
-      <!-- the crowd it names is simulated, said where it is named (G-19 review 4) -->
-      <text x="24" y="150" class="t-dots dots-xs cap" style="fill:var(--mute)" data-sim>SIMULATED CROWD</text>
       <House counts={meetHill} seed={181} />
       <Footlights y={250} {results} at="count" />
       <Shade y={540} />
@@ -205,14 +195,14 @@
     <g data-count data-state={phase} data-value={outcome.play.final} data-crowd={day.crowd} data-points={outcome.points} data-base={outcome.base} data-right={outcome.right} data-hunch={outcome.hunch} data-result={JSON.stringify(outcome.result)}>
       <Wash {gel} />
       <Tag label="COUNT" {gel} />
-      <Title lines={[`It was ${outcome.play.truth}.`]} sub={fact} />
+      <Title lines={[`It was ${outcome.play.truth}.`]} />
       <TopStage />
       <Rail y={192} {numbers} you={outcome.play.final} crowd={day.crowd} truth={outcome.play.truth} />
       <House counts={crowdHill} you={yourColumn >= 0 ? [yourColumn] : []} seed={181} />
       <Footlights y={250} {results} at="count" />
       {#if truthColumn >= 0}<Beam x={CX[truthColumn]} y1={204} truth />{/if}
       <Shade y={560} />
-      <Paid step="count" paid={outcome.result.hands} base={outcome.base} right={outcome.right} choice={outcome.play.choice} hunch={outcome.result.hunch} />
+      <Paid step="count" paid={outcome.result.hands} base={outcome.base} right={outcome.right} choice={outcome.play.choice} />
       <NextButton onclick={held.next} />
     </g>
   </Stage>

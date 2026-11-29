@@ -37,7 +37,7 @@
     <path d="M120 -10 L270 -10 L330 {HEM} L60 {HEM}Z" fill="url(#fc-beam)" filter="url(#fc-blur14)" opacity=".7" />
     <StepSign y={34} h={98} name="INTERVAL" sub="END OF ACT {ACT_NAME[act]}" />
 
-    <Dots x={195} y={196} text="POINTS SO FAR" size="s" wide />
+    <Dots x={195} y={196} text="AVERAGE SO FAR" size="s" wide />
     <text x="195" y="250" class="t-dots dots-2xl mid" filter="url(#fc-blur6)" opacity=".8" aria-hidden="true" style="fill:var(--you)">{signed(shown.points)}</text>
     <text x="195" y="250" class="t-dots dots-2xl mid" style="fill:var(--you)" data-so-far>{signed(shown.points)}</text>
     <Dots x={195} y={300} text="NEXT, ACT {ACT_NAME[act + 1]}: {shown.next.join(' · ')}" paint="var(--cream)" />

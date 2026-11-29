@@ -26,11 +26,10 @@
   import Footlights from '../components/understood/Footlights.svelte';
   import Opening from '../components/understood/Opening.svelte';
   import Plate from '../components/understood/Plate.svelte';
-  import Result from '../components/understood/Result.svelte';
   import { FLATS } from '../components/hideseek/flats';
   import { FRONT, HZ, onPlayground, ringPoints, standing, toFloor, toStage } from '../components/hideseek/floor';
   import type { DareChoice } from '../lib/rules/dare';
-  import { doubles, stepBetter, type StepId, type StepResult } from '../lib/rules/for-day';
+  import { doubles, type StepId, type StepResult } from '../lib/rules/for-day';
   import { hideSeekOutcome, hideSeekReveal, hideSeekTitle, type HideSeekOutcome, type HideSeekReveal } from '../lib/rules/for-hideseek';
   import { generatePlayground, spotsFound, type Point } from '../lib/rules/hideseek';
   import { rules } from '../lib/rules/params';
@@ -195,7 +194,6 @@
     if (Math.abs(sy - hy) < 26) sy = Math.min(FRONT - 16, hy + 28);
     return { hide: { x: p.x, y: hy, lead: [p.x, hy + 7, p.x, top + 4] as [number, number, number, number] }, seek: { x: spot.x, y: sy } };
   });
-  const better = $derived(phase === 'reveal' && outcome && !thrown ? stepBetter(card, 'hideseek', outcome.result.hunch) : null);
   // the title says the same kind of thing as the plates, with its number (G-20 ruling 182)
   const fact = $derived(reveal ? hideSeekTitle(reveal, mineId) : ['Nobody hid today.']);
   const labels: Record<Phase, string> = { hide: 'Hide: tap a piece of scenery to hide behind', seek: 'Seek: drag the follow spot to where most people hid', dare: 'Hide and Seek: double or bank', reveal: 'Hide and Seek: where everyone hid' };
@@ -286,29 +284,25 @@
         <!-- G-18 FL1: it opens on its sign, the rule by the thumb, footlights on the stage edge -->
         <Footlights y={FRONT} {results} at="hideseek" />
         <Shade y={590} />
-        <Opening step="hideseek" line="Hide: tap where nobody will look." y={616} />
+        <Opening step="hideseek" line="Hide where nobody will look." y={616} />
         <Button y={632} label="Hide here" onclick={lockHide} disabled={picked === null} id="hide-here" />
       {:else if phase === 'seek'}
         <Tag label="SEEK" {gel} />
         <Footlights y={FRONT} {results} at="hideseek" />
         <Shade y={590} />
-        <text x="195" y="616" class="t-body line cream mid" data-line>Seek: drag the spot to where most hid.</text>
+        <text x="195" y="616" class="t-body line cream mid" data-line>Look where most hid.</text>
         <Button y={632} label="Look here" onclick={lockSeek} disabled={!moved} id="look-here" />
       {:else if outcome}
         <Tag label="HIDE AND SEEK" {gel} />
         <Title lines={fact} />
         <!-- the two halves the score is the mean of, each on the thing it is about (H2) -->
         {#if plates}
-          <g data-hide={outcome.hide}><Plate x={plates.hide.x} y={plates.hide.y} text="{outcome.hide} IN 100 LOOKED ELSEWHERE" lead={plates.hide.lead} /></g>
-          <g data-seek={outcome.seek}><Plate x={plates.seek.x} y={plates.seek.y} text="{outcome.seek} IN 100 HID WHERE YOU LOOKED" /></g>
+          <g data-hide={outcome.hide}><Plate x={plates.hide.x} y={plates.hide.y} text="{100 - outcome.hide} IN 100 LOOKED HERE" lead={plates.hide.lead} /></g>
+          <g data-seek={outcome.seek}><Plate x={plates.seek.x} y={plates.seek.y} text="{outcome.seek} IN 100 HID HERE" /></g>
         {/if}
         <Footlights y={FRONT} {results} at="hideseek" />
         <Shade y={560} />
-        {#if better !== null}
-          <Result points={outcome.result.hunch} {better} />
-        {:else}
-          <Paid step="hideseek" paid={outcome.result.hunch} base={outcome.base} right={outcome.right} choice={thrown} />
-        {/if}
+        <Paid step="hideseek" paid={outcome.result.hunch} base={outcome.base} right={outcome.right} choice={thrown} />
         <NextButton onclick={held.next} />
       {/if}
     </g>

@@ -9,7 +9,6 @@
   import Apron from '../components/stage/Apron.svelte';
   import Bulb from '../components/stage/Bulb.svelte';
   import Button from '../components/stage/Button.svelte';
-  import Dots from '../components/stage/Dots.svelte';
   import FlapNumber from '../components/stage/FlapNumber.svelte';
   import Footlights from '../components/understood/Footlights.svelte';
   import Opening from '../components/understood/Opening.svelte';
@@ -26,7 +25,7 @@
   import { repeatParams } from '../lib/config';
   import { generateRepeat, roundLengths } from '../lib/events/repeat';
   import { pressOrClick } from '../lib/press';
-  import { stepResult, type StepId, type StepResult } from '../lib/rules/for-day';
+  import { PLAIN_CAPTION, stepResult, type StepId, type StepResult } from '../lib/rules/for-day';
   import { repeatEnd, repeatOffer, type RepeatEnd } from '../lib/rules/for-repeat';
   import type { RepeatOutcome } from '../lib/rules/dare';
   import { CX10 } from '../lib/stage';
@@ -241,28 +240,21 @@
       <ellipse cx="195" cy="330" rx="150" ry="16" opacity=".3" filter="url(#fc-blur6)" style="fill:var(--you)" />
 
       {#if offer}
-        <Dots x={195} y={344} text="OF 100 · SIMULATED CROWD" />
+        <!-- G-23 B8: the question and one fact; the numbers are on the buttons -->
         <Title lines={['Bank or go on?']} />
-        <text x="195" y="372" class="t-body say cream mid">Round {offer.nextRound} makes it {offer.next}.</text>
-        <text x="195" y="398" class="t-body line crowd mid">{offer.inTen === 0 ? 'Fewer than 1' : offer.inTen} in 10 cleared it.</text>
+        <text x="195" y="372" class="t-body line crowd mid">{offer.inTen === 0 ? 'Fewer than 1' : offer.inTen} in 10 cleared round {offer.nextRound}.</text>
         <House counts={offer.counts} xs={CX10} rows={4} y0={466} dy={40} seed={172} />
         <Footlights y={414} {results} at="repeat" />
         <Shade y={560} />
-        <text x="195" y="618" class="t-body note mid">Miss a round and the {offer.hold} is gone.</text>
-        <TwoButtons y={636} a={`Bank ${offer.hold}`} b="Go on" ona={bank} onb={goOn} />
+        <TwoButtons y={636} a={`Bank ${offer.hold}`} b={`Go on: ${offer.next} or 0`} ona={bank} onb={goOn} />
       {:else if end && stored}
         <Title lines={end.outcome === 'failed' ? ['Missed.'] : end.outcome === 'banked' ? ['Banked.'] : ['Every round', 'cleared.']} />
-        <text x="195" y="372" class="t-body say cream mid" class:lost={end.lost > 0}>
-          {end.outcome === 'failed' ? (end.lost > 0 ? `The ${end.lost} is gone.` : 'A miss pays nothing.') : `You beat ${end.points} in 100.`}
-        </text>
-        <text x="195" y="398" class="t-body line crowd mid">
-          {end.inTen === 0 ? 'Fewer than 1' : end.inTen} in 10 {end.outcome === 'failed' ? `cleared round ${end.round}.` : 'got this far.'}
-        </text>
+        <!-- G-23 B9: the title alone; the number says the rest -->
         <House counts={end.counts} you={end.you} xs={CX10} rows={4} y0={466} dy={40} seed={172} rise />
         <Footlights y={414} {results} at="repeat" />
         <Shade y={560} />
         <!-- what the step paid at the left, Next at the right, as on every reveal (ruling 123) -->
-        <Score value={stored.hands} caption="OF 100" />
+        <Score value={stored.hands} caption={PLAIN_CAPTION} />
         <NextButton onclick={next} />
       {/if}
     {:else}
@@ -298,7 +290,7 @@
         <Button y={630} label="Ready" onclick={begin} id="ready" />
       {:else}
         <Tag label="REPEAT" {gel} />
-        <text x="195" y="612" class="t-body line cream mid" data-line>{phase === 'watch' ? 'Watch.' : 'Your turn: press them back.'}</text>
+        <text x="195" y="612" class="t-body line cream mid" data-line>{phase === 'watch' ? 'Watch.' : 'Your turn.'}</text>
         {#each lamps as l (l.cell)}
           <g
             class="hit"
@@ -339,9 +331,5 @@
   .hit:focus-visible circle {
     stroke: var(--white);
     stroke-width: var(--line-truth);
-  }
-  /* what a miss cost, with its number */
-  .lost {
-    fill: var(--lose);
   }
 </style>

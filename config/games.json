@@ -8,7 +8,6 @@
       "name": "Stop",
       "mark": "notch on a line",
       "colour": "var(--stop)",
-      "how": "Press Stop when the marker is on the notch. Three goes.",
       "params": {
         "goes": 1,
         "notchFrom": 0.2,
@@ -33,7 +32,6 @@
       "name": "Count",
       "mark": "three dots",
       "colour": "var(--count)",
-      "how": "Count the figures in today's colour. They cross once.",
       "params": {
         "showMs": 4000,
         "crossMsMonday": 2000,
@@ -57,7 +55,6 @@
       "name": "Repeat",
       "mark": "looped arrow",
       "colour": "var(--repeat)",
-      "how": "Watch the squares light up, then tap them back in order.",
       "params": {
         "grid": 3,
         "startLength": 4,
@@ -75,7 +72,6 @@
       "name": "Pair",
       "mark": "two rings",
       "colour": "var(--pair)",
-      "how": "Two of these are exactly the same. Tap both.",
       "params": {
         "shapes": 20,
         "forms": 6,
@@ -105,7 +101,6 @@
       "name": "Sort",
       "mark": "rising bars",
       "colour": "var(--sort)",
-      "how": "Drag the blobs into order, smallest to largest. Then press Done.",
       "params": {
         "blobs": 5,
         "gapMonday": 0.08,

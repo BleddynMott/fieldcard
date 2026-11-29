@@ -1,7 +1,7 @@
 // G-16: what the scorecard says. Worked examples by hand, and properties over 60 cards.
 import { describe, expect, it } from 'vitest';
 import { abandonedStep, dayRecord, stepResult, STEPS, type DayRecord, type StepId, type StepResult } from '../src/lib/rules/for-day';
-import { ACTS, actOf, footlights, interval, personalityLine, railLamps, saidLine, signSub, shareText, SHORT, signed } from '../src/lib/rules/for-scorecard';
+import { ACTS, actOf, footlights, interval, personalityLine, railLamps, signSub, shareText, SHORT, signed } from '../src/lib/rules/for-scorecard';
 
 const cards = Array.from({ length: 60 }, (_, i) => i + 1);
 type Results = Partial<Record<StepId, StepResult>>;
@@ -24,72 +24,54 @@ const varied = (): Results => ({
 /** A record written by hand, so the share text is checked against nothing but its own inputs. */
 const byHand = (over: Partial<DayRecord> = {}): DayRecord => ({
   card: 43,
-  score: { points: 186, hands: 122, hunch: 64, paid: {}, dares: { taken: 3, offered: 3, cameOff: 2 } },
-  better: 64,
+  score: { points: 61, hands: 300, hunch: 188, paid: {}, dares: { taken: 3, offered: 3, cameOff: 2 } },
   personality: { word: 'Bold', you: { acts: 3, chances: 3, right: 2 }, most: { acts: 1, right: 1 } },
   simulated: true,
   ...over,
 });
 
 describe('the share text', () => {
-  it('worked example: three lines, and no word even when the day has one (G-18, his "161 no")', () => {
-    expect(shareText(byHand(), 43)).toBe('Fieldcard 43\n186 points · better than 64 in 100 · simulated crowd\nHands 122 · Hunch 64');
+  it('worked example (G-23 ruling 242): two lines, the day as the average of the eight; no word even when the day has one (G-18, his "161 no")', () => {
+    expect(shareText(byHand(), 43)).toBe('Fieldcard 43\nDay 61 · the average of 8 games · simulated crowd');
+    expect(shareText(byHand({ personality: null }), 7)).toBe('Fieldcard 7\nDay 61 · the average of 8 games · simulated crowd');
   });
 
-  it('three lines without a word; one point and one dare are singular; a minus keeps its sign', () => {
-    expect(shareText(byHand({ personality: null }), 7)).toBe('Fieldcard 7\n186 points · better than 64 in 100 · simulated crowd\nHands 122 · Hunch 64');
-    const one = byHand({
-      score: { points: 1, hands: 11, hunch: -10, paid: {}, dares: { taken: 1, offered: 3, cameOff: 0 } },
-      better: 2,
-      personality: { word: 'Careful', you: { acts: 1, chances: 3, right: 0 }, most: { acts: 1, right: 1 } },
-    });
-    expect(shareText(one, 9)).toBe('Fieldcard 9\n1 point · better than 2 in 100 · simulated crowd\nHands 11 · Hunch −10');
+  it('a minus keeps its sign (a lost double can take a day below 0)', () => {
+    const low = byHand({ score: { points: -3, hands: -24, hunch: 0, paid: {}, dares: { taken: 1, offered: 3, cameOff: 0 } } });
+    expect(shareText(low, 9)).toBe('Fieldcard 9\nDay −3 · the average of 8 games · simulated crowd');
   });
 
   it('a field that is not simulated is not called one', () => {
     const real = { ...byHand(), simulated: false } as unknown as DayRecord;
-    expect(shareText(real, 43).split('\n')[1]).toBe('186 points · better than 64 in 100');
+    expect(shareText(real, 43).split('\n')[1]).toBe('Day 61 · the average of 8 games');
   });
 
   it('the filled day: the numbers are the record’s', () => {
     const day = dayRecord(43, filled());
-    // eight games since G-20: seven at 50 and Find at -10. Hands: Count, Repeat, Long jump, Pair
-    // and INK; Hunch: Stop, Hide and Seek and Find
-    expect(shareText(day, 43)).toBe(`Fieldcard 43\n340 points · better than ${day.better} in 100 · simulated crowd\nHands 250 · Hunch 90`);
+    // eight games since G-20: seven at 50 and Find at -10 (the test fill): 340 over 8 is 42.5, so 43
+    expect(shareText(day, 43)).toBe('Fieldcard 43\nDay 43 · the average of 8 games · simulated crowd');
   });
 
-  it('over 60 cards: the same twice, three lines, words and numbers only, no link', () => {
+  it('over 60 cards: the same twice, two lines, words and numbers only, no link', () => {
     for (const card of cards) {
       for (const results of [filled(), varied()]) {
         const day = dayRecord(card, results);
         const text = shareText(day, card);
         expect(shareText(dayRecord(card, results), card)).toBe(text);
         const lines = text.split('\n');
-        expect(lines.length).toBe(3);
+        expect(lines.length).toBe(2);
         expect(lines[0]).toBe(`Fieldcard ${card}`);
         // letters, digits, spaces, a minus, a middle dot and a colon: no link, no picture, no mark-up
         for (const line of lines) expect(line).toMatch(/^[A-Za-z0-9 −·:]+$/);
         expect(text).not.toMatch(/https?|www|\//);
         // nothing about the card's contents: every number in it is one of the record's own
-        const known = new Set([card, day.score.points, day.score.hands, day.score.hunch, day.better, 100, day.personality?.you.acts, day.personality?.you.chances].map((n) => Math.abs(n ?? 0)));
+        const known = new Set([card, day.score.points, 8].map((n) => Math.abs(n)));
         for (const n of text.match(/\d+/g) ?? []) expect(known.has(Number(n))).toBe(true);
       }
     }
   });
 });
 
-describe('what you said on Find yourself, under the number (G-18 F2)', () => {
-  it('says the guess and how far off, by hand', () => {
-    expect(saidLine(stepResult('find', -42, { play: { guess: 70, truth: 28, gap: 42 } }), 28)).toBe('YOU SAID 70 · 42 TOO PROUD');
-    expect(saidLine(stepResult('find', -5, { play: { guess: 20, truth: 25, gap: -5 } }), 25)).toBe('YOU SAID 20 · 5 TOO MODEST');
-    expect(saidLine(stepResult('find', 0, { play: { guess: 28, truth: 28, gap: 0 } }), 28)).toBe('YOU SAID 28 · SPOT ON');
-    expect(saidLine(abandonedStep('find'), 28)).toBeNull();
-    expect(saidLine(undefined, 28)).toBeNull();
-    expect(saidLine(stepResult('find', -13), 28)).toBeNull(); // no play kept: nothing to say
-    // a card finished before F2: its truth was the old one, so the line would not add up under the number
-    expect(saidLine(stepResult('find', -43, { play: { guess: 81, truth: 38, gap: 43 } }), 40)).toBeNull();
-  });
-});
 
 describe('the small footlights on a game\'s stage edge (G-18 S1)', () => {
   it('by hand: played games lit with what they paid, this one marked, the rest to come', () => {
@@ -126,16 +108,16 @@ describe('what a game\'s sign says (G-18 FL1)', () => {
 });
 
 describe('three acts and the interval between them (G-18 FL3)', () => {
-  it('by hand: acts of 3, 3 and 2 in the card\'s order (ruling 184); the interval adds up what is played', () => {
+  it('by hand: acts of 3, 3 and 2 in the card\'s order (ruling 184); the interval is the average of what is played (G-23 ruling 242)', () => {
     expect(ACTS).toEqual([['stop', 'count', 'repeat'], ['jump', 'hideseek', 'pair'], ['ink', 'find']]);
     expect([actOf('stop'), actOf('repeat'), actOf('jump'), actOf('pair'), actOf('ink'), actOf('find'), actOf('sort'), actOf('read')]).toEqual([0, 0, 1, 1, 2, 2, -1, -1]);
     const so: Results = { stop: stepResult('stop', 46), count: stepResult('count', 94, { extraHunch: 2 }), repeat: abandonedStep('repeat') };
     const i = interval(so, 0);
     expect(i.lamps.map((l) => [l.step, l.text, l.state])).toEqual([['stop', '46', 'lit'], ['count', '96', 'lit'], ['repeat', '0', 'left']]);
-    expect(i.points).toBe(46 + 96 + 0);
+    expect(i.points).toBe(Math.round((46 + 96 + 0) / 3)); // 47
     expect(i.next).toEqual(['JUMP', 'HIDE', 'PAIR']);
     const ii = interval({ ...so, jump: stepResult('jump', 12), hideseek: stepResult('hideseek', 56), pair: stepResult('pair', -1) }, 1);
-    expect(ii).toMatchObject({ points: 46 + 96 + 12 + 56 - 1, next: ['INK', 'FIND'] });
+    expect(ii).toMatchObject({ points: Math.round((46 + 96 + 12 + 56 - 1) / 6), next: ['INK', 'FIND'] }); // 35
     expect(ii.lamps.map((l) => [l.step, l.text, l.state])).toEqual([['jump', '12', 'lit'], ['hideseek', '56', 'lit'], ['pair', '−1', 'dark']]);
   });
 });
@@ -177,14 +159,15 @@ describe('the footlights', () => {
     expect(lamps[1]).toMatchObject({ step: 'count', paid: 0, text: '0', state: 'dark' });
   });
 
-  it('over 60 cards: eight lamps, the same twice, and what they paid adds up to the big number', () => {
+  it('over 60 cards: eight lamps, the same twice, and the big number is the average of what they paid (ruling 242)', () => {
     for (const card of cards) {
       for (const results of [filled(), varied()]) {
         const day = dayRecord(card, results);
         const lamps = footlights(day, results);
         expect(footlights(day, results)).toEqual(lamps);
         expect(lamps.length).toBe(8);
-        expect(lamps.reduce((t, l) => t + l.paid, 0)).toBe(day.score.points);
+        const played = lamps.filter((l) => results[l.step]);
+        expect(Math.round(played.reduce((t, l) => t + l.paid, 0) / played.length)).toBe(day.score.points);
         for (const l of lamps) expect(l.state === 'lit').toBe(l.paid > 0);
       }
     }

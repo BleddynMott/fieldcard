@@ -3,7 +3,7 @@
   // you will finish today, LAST to BEST, and lock it: the number the scorecard then shows (G-18 F2). Then, on the same dial: the needle falls back
   // (or climbs) to where you really came and leaves a dashed ghost where you said; everyone's
   // guesses come up as cards standing on the rim, with the HALF line through them.
-  // The truth is for-day.ts placeSoFar (ruling 165) and the score is read.ts findYourself; this screen only
+  // The truth is for-day.ts dayBeforeFind (G-23 ruling 243) and the score is placeOf on findBaseOf; this screen only
   // draws them (G-06 spec 4). Rulings 100 to 106 in tasks/G-15-find.md. G-18 FL1: it opens on
   // its sign (the last game) with its question by the thumb; a footlight a game under the sign.
   import { onDestroy } from 'svelte';
@@ -22,8 +22,8 @@
   import Stage from '../components/stage/Stage.svelte';
   import Tag from '../components/stage/Tag.svelte';
   import Title from '../components/stage/Title.svelte';
-  import { fieldDay, placeSoFar, stepResult, type StepId, type StepResult } from '../lib/rules/for-day';
-  import { findCaption, rimCards, signed, wholeShare } from '../lib/rules/for-find';
+  import { dayBeforeFind, fieldDay, findBaseOf, placeOf, stepResult, type StepId, type StepResult } from '../lib/rules/for-day';
+  import { findCaption, rimCards, wholeShare } from '../lib/rules/for-find';
   import { findYourself, thoughtAboveMiddle } from '../lib/rules/read';
   import { dialPoint } from '../lib/stage';
   import { click } from '../lib/click';
@@ -65,10 +65,11 @@
 
   function lock() {
     if (play || !moved) return;
-    const truth = placeSoFar(card, results);
+    const truth = dayBeforeFind(results);
     const score = findYourself(guess, truth);
     const mine: Play = { guess, truth, gap: score.gap };
-    const result = stepResult('find', score.hunch, { play: mine });
+    // G-23 ruling 241: how many in 100 of the crowd guessed further from their own day
+    const result = stepResult('find', placeOf(card, 'find', findBaseOf(guess, truth)), { play: mine });
     click('needle'); // the needle runs to its place: clockwork, landing on a chime (G-21 N6), on Lock itself
     onresult(result);
     hunch = result.hunch;
@@ -123,10 +124,6 @@
     <ellipse cx="195" cy="80" rx="300" ry="170" opacity=".14" filter="url(#fc-blur14)" style="fill:var(--find)" />
 
     {#if phase >= 3}
-      <g class="lamp-on">
-        <path d="M{CX} {cy - r - 16} V{cy - r - 112}" stroke-width="1.5" stroke-dasharray="3 5" opacity=".7" style="stroke:var(--cream)" />
-        <text x={CX} y={cy - r - 120} class="t-dots dots-xs ends mid" style="fill:var(--cream)">HALF</text>
-      </g>
       {#each rim as c (c.id)}
         <g transform="translate({c.x.toFixed(1)} {c.y.toFixed(1)}) rotate({c.turn.toFixed(0)})">
           <Card x={0} y={6} w={11} h={12} rise k={c.level * 3} />
@@ -143,7 +140,7 @@
       rest={play ? play.truth : null}
       onpush={play ? undefined : push}
       label="Where you will finish today, from last to best"
-      valuetext={`Better than ${guess} in 100`}
+      valuetext={`Your day: ${guess}`}
     />
     <text x={CX - r} y={cy + 36} class="t-dots dots-s ends mid" style="fill:var(--mute)">LAST</text>
     <text x={CX + r} y={cy + 36} class="t-dots dots-s ends mid" style="fill:var(--cream)">BEST</text>
@@ -151,12 +148,6 @@
     {#if !play}
       <rect x={CX - windowW / 2} y="492" width={windowW} height="82" rx="12" class="window" />
       <FlapNumber cx={CX} y={500} value={guess} w={60} h={66} digits={2} step="clock" />
-    {/if}
-    {#if play && phase >= 2}
-      <text x={CX} y="552" class="t-body line you mid lamp-on" data-line="you">You said {play.guess}, came {play.truth}.</text>
-    {/if}
-    {#if phase >= 3 && rim.length > 0}
-      <text x={CX} y="578" class="t-body guess crowd mid lamp-on">Each card is someone's guess.</text>
     {/if}
 
     <Shade top={140} />
@@ -167,15 +158,14 @@
     {:else}
       <StepSign y={34} h={98} name={SHORT.find} sub={signSub('find')} />
       <text x="195" y="604" class="t-body sub line cream mid" data-line>Where will you finish today?</text>
-      <text x="195" y="624" class="t-dots dots-xs cap mid" style="fill:var(--amber)">THE NUMBER ON YOUR SCORECARD</text>
     {/if}
     <Footlights y={200} {results} at="find" />
 
     {#if !play}
-      <Button y={634} label={moved ? `Better than ${guess} in 100` : 'Push the needle'} disabled={!moved} onclick={lock} id="lock" />
+      <Button y={634} label={moved ? `Lock in ${guess}` : 'Push the needle'} disabled={!moved} onclick={lock} id="lock" />
     {:else if phase >= 4}
       <g class="lamp-on">
-        <Score value={signed(hunch)} caption={findCaption(play.gap)} />
+        <Score value={hunch} caption={`IN 100 · ${findCaption(play.gap)}`} />
         <NextButton onclick={onnext} />
       </g>
     {/if}
@@ -185,9 +175,5 @@
 <style>
   .ends {
     letter-spacing: var(--track-tag);
-  }
-  .guess {
-    font-size: var(--size-sub);
-    font-weight: var(--w-bold);
   }
 </style>

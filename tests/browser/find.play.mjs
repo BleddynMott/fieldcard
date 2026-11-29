@@ -5,11 +5,12 @@ import { expect, launch } from './cdp.mjs';
 import { focusIsWhite, heard, openingSays, revealInPlace, rulesServer } from './same.mjs';
 
 const vite = await rulesServer('find');
-const { fieldDay, placeSoFar, stepResult, STEPS } = await vite.ssrLoadModule('/src/lib/rules/for-day.ts');
+const { dayBeforeFind, dayScore, fieldDay, findBaseOf, placeOf, stepResult, STEPS } = await vite.ssrLoadModule('/src/lib/rules/for-day.ts');
 const { findYourself, thoughtAboveMiddle } = await vite.ssrLoadModule('/src/lib/rules/read.ts');
 const { fieldsFor } = await vite.ssrLoadModule('/src/lib/rules/fields.ts');
 const { values } = await vite.ssrLoadModule('/src/lib/rules/field.ts');
-const { findCaption, signed } = await vite.ssrLoadModule('/src/lib/rules/for-find.ts');
+const { findCaption } = await vite.ssrLoadModule('/src/lib/rules/for-find.ts');
+const { signed } = await vite.ssrLoadModule('/src/lib/rules/for-scorecard.ts');
 
 // what src/App.svelte fills the steps before Find with
 const filled = {};
@@ -36,8 +37,8 @@ async function key(b, name, shift = false) {
 async function follows(b, v, how) {
   expect((await find(b, 'guess')) === String(v), `the needle at ${v} after ${how}, got ${await find(b, 'guess')}`);
   expect((await flap(b)) === String(v), `the flap number to show ${v} after ${how}, got "${await flap(b)}"`);
-  expect((await button(b)) === `Better than ${v} in 100|false`, `the button to read "Better than ${v} in 100" after ${how}, got ${await button(b)}`);
-  expect((await slider(b)) === `slider|${v}|Better than ${v} in 100`, `the slider's value to be ${v}, got ${await slider(b)}`);
+  expect((await button(b)) === `Lock in ${v}|false`, `the button to read "Lock in ${v}" after ${how}, got ${await button(b)}`);
+  expect((await slider(b)) === `slider|${v}|Your day: ${v}`, `the slider's value to be ${v}, got ${await slider(b)}`);
 }
 async function dragTo(b, from, to) {
   const path = [];
@@ -57,6 +58,7 @@ async function playCard(card, guess, { keys = false, motion = false } = {}) {
 
     // F2: it asks where you will finish today
     expect((await b.text()).includes('Where will you') && (await b.text()).includes('finish today?'), 'Find yourself to ask "Where will you finish today?"');
+    expect(!(await b.text()).includes('THE NUMBER ON YOUR SCORECARD'), 'the question alone (G-23 B21)');
     await openingSays(b, 'Find yourself', 'FIND', 8); // G-18 FL1: the last game, eighth since G-20
     // before the needle is touched: upright at 50, and nothing to lock
     expect((await find(b, 'guess')) === '50', 'the needle to start at 50');
@@ -93,7 +95,14 @@ async function playCard(card, guess, { keys = false, motion = false } = {}) {
       await follows(b, 40, 'a tap on the dial');
       at = 40;
     }
-    await heard(b, 'Find', ['clock'], () => dragTo(b, at, guess)); // the needle ticks its clockwork as it turns (G-21 N6)
+    // the needle ticks its clockwork as it turns (G-21 N6); a guess where the needle already is
+    // (the spot-on play: the filled day is 50 since G-23) goes out and back, so it turns
+    await heard(b, 'Find', ['clock'], async () => {
+      if (at === guess) {
+        await dragTo(b, at, at + 5);
+        await dragTo(b, at + 5, guess);
+      } else await dragTo(b, at, guess);
+    });
     await follows(b, guess, 'a drag');
 
     await heard(b, 'Find, Lock', ['needle', 'crowd'], () => b.press('lock')); // the needle runs to its place; the crowd answers (G-21 N6, R10)
@@ -102,8 +111,8 @@ async function playCard(card, guess, { keys = false, motion = false } = {}) {
       // the reveal is built in order: the ghost first, with the needle still where you said
       const first = await find(b, 'phase');
       expect(first === '1' || first === '2', 'the reveal to start with the ghost, got phase ' + first);
-      expect(!(await b.text()).includes('SIMULATED CROWD'), 'no score before the needle has fallen');
-      if (first === '1' && guess !== placeSoFar(card, filled)) expect((await find(b, 'needle')) !== String(placeSoFar(card, filled)), 'the needle not yet at the truth when the ghost appears');
+      expect(!(await b.eval('!!document.querySelector("[data-score]")')), 'no score before the needle has fallen');
+      if (first === '1' && guess !== dayBeforeFind(filled)) expect((await find(b, 'needle')) !== String(dayBeforeFind(filled)), 'the needle not yet at the truth when the ghost appears');
     }
     await b.waitFor(`document.querySelector('[data-find]').dataset.phase === '4'`, 8000, 'the whole reveal');
     await b.waitFor(`document.querySelector('[data-btn=next]')`, 4000, 'Next');
@@ -111,38 +120,40 @@ async function playCard(card, guess, { keys = false, motion = false } = {}) {
 
     // the stored result, against the rules
     const stored = JSON.parse(await find(b, 'stored'));
-    const truth = placeSoFar(card, filled);
+    // G-23 ruling 243: the truth is your day over the seven games before Find
+    const truth = dayBeforeFind(filled);
     expect((await find(b, 'needle')) === String(truth), `the needle to rest at the truth ${truth}, got ${await find(b, 'needle')}`);
     const score = findYourself(guess, truth);
-    const want = stepResult('find', score.hunch, { play: { guess, truth, gap: score.gap } });
+    // ruling 241: Find's base is 100 minus the gap; its number is placeOf that
+    expect(findBaseOf(guess, truth) === 100 - Math.abs(guess - truth), 'Find\'s base to be 100 minus the gap');
+    const points = placeOf(card, 'find', findBaseOf(guess, truth));
+    const want = stepResult('find', points, { play: { guess, truth, gap: score.gap } });
     expect(JSON.stringify(stored) === JSON.stringify(want), `card ${card}: the stored result to be ${JSON.stringify(want)}, got ${JSON.stringify(stored)}`);
-    expect(stored.hands === 0 && stored.hunch === -Math.abs(guess - truth), `card ${card}: Hunch to be minus the gap`);
+    expect(stored.hands === 0 && stored.hunch === points && points >= 0 && points <= 100, `card ${card}: Find to pay its number, 0 to 100, into Hunch`);
 
     // the reveal says it
     const text = await b.text();
     const share = Math.round(thoughtAboveMiddle(fieldDay(card).findGuesses)); // the guesses the field is scored on
-    expect(text.includes(`You said ${guess}, came ${truth}.`), `"You said ${guess}, came ${truth}.", got: ` + text.slice(0, 300));
+    // G-23 B22: the crowd's fact and the number; no "You said…came…", no card line, no HALF
+    expect(!text.includes('You said') && !text.includes("Each card is someone's guess.") && !text.includes('HALF'), 'no lines beyond the fact, got: ' + text.slice(0, 300));
     expect(text.includes(`SAID ${guess}`), 'the ghost to be marked SAID ' + guess);
-    expect(text.includes("Each card is someone's guess."), 'the cards to be explained');
     expect(text.includes(`${share}% said they`), `the fact line to say ${share}%`);
-    expect(text.includes(`${findCaption(score.gap)} · SIMULATED CROWD`), 'the caption and SIMULATED CROWD');
     const s = await revealInPlace(b, 'Find yourself');
-    expect(s.number === signed(score.hunch), 'the big number to be ' + signed(score.hunch) + ', got ' + s.number);
+    expect(s.caption === `IN 100 · ${findCaption(score.gap)}`, `the caption to be "IN 100 · ${findCaption(score.gap)}", got "${s.caption}"`);
+    expect(s.number === String(points), 'the big number to be ' + points + ', got ' + s.number);
     expect((await b.eval(`document.querySelectorAll('[data-find] .rise').length`)) > 10, 'cards on the rim');
     expect((await b.eval(`document.querySelector('[data-dial=needle]')`)) === null, 'a locked needle not to be pushable');
 
     await b.press('next');
     await b.waitFor('document.querySelector("[data-screen]").dataset.screen === "scorecard"', 4000, 'the scorecard after Next');
     const day = await b.text();
-    // Hunch: Stop and Hide and Seek at 50 each (the read left the card in G-20), and Find's own
-    expect(new RegExp(`HANDS 250 · HUNCH ${100 + score.hunch}\\b`).test(day), `the day to add Find's ${score.hunch} to Hunch, got: ` + day.slice(0, 200));
-    // F2 (ruling 165): the scorecard answers the question: its number is Find's truth, and it says what you said
-    const q = (sel) => b.eval(`document.querySelector(${JSON.stringify(sel)})?.textContent ?? null`);
-    expect((await q('[data-better]')) === `Better than ${truth} in 100 today.`, `the scorecard to say Find's truth, ${truth}, got ${await q('[data-better]')}`);
-    const said = score.gap === 0 ? `YOU SAID ${guess} · SPOT ON` : `YOU SAID ${guess} · ${Math.abs(score.gap)} ${findCaption(score.gap)}`;
-    expect((await q('[data-find-said]')) === said, `the scorecard to say "${said}", got ${await q('[data-find-said]')}`);
+    // G-23 ruling 242: the scorecard's number is the average of the eight, Find's own among them
+    const avg = dayScore({ ...filled, find: stored }).points;
+    expect(avg === Math.round((7 * 50 + points) / 8), `the day to be the average of seven 50s and Find's ${points}, got ${avg}`);
+    expect((await b.eval('document.querySelector("[data-points]")?.dataset.points')) === String(avg) && day.includes(signed(avg)) && day.includes('AVERAGE OF YOUR 8 GAMES'), `the scorecard to show the day ${avg}, the average of the 8, got: ` + day.slice(0, 200));
+    expect(!(await b.eval('!!document.querySelector("[data-better], [data-find-said], [data-hands]")')) && !/HANDS|HUNCH|Better than/.test(day), 'no better-than, find-said or Hands and Hunch lines (G-23)');
     expect(b.errors.length === 0, 'no page errors, got: ' + b.errors.join('; '));
-    return `card ${card} said ${guess} came ${truth} (${score.hunch})`;
+    return `card ${card} said ${guess} came ${truth} (gap ${score.gap}, paid ${points})`;
   } finally {
     await b.close();
   }
@@ -152,7 +163,7 @@ try {
   const a = await playCard(43, 70);
   const c = await playCard(7, 31, { keys: true, motion: true });
   // said exactly where you came: 0 and SPOT ON
-  const d = await playCard(43, placeSoFar(43, filled));
+  const d = await playCard(43, dayBeforeFind(filled));
   console.log(`find: ${a}; ${c}, by key, tap and drag with the needle falling; ${d}; stored results equal the rules'`);
 } finally {
   await vite.close();

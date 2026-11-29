@@ -56,7 +56,7 @@
   });
   const line = $derived(card === null ? `CARD 1 OPENS ${opensOn}` : `CARD ${card} · ${date}`);
   const note = $derived(
-    card === null ? '' : closed ? `Card ${card} is done. The next opens at midnight.` : !saving ? 'This browser is not saving, so a reload starts again.' : firstTime ? 'Eight quick games, in three acts.' : '',
+    card === null ? '' : closed ? `Card ${card} is done. The next opens at midnight.` : !saving ? 'This browser is not saving, so a reload starts again.' : firstTime ? 'Eight quick games.' : '',
   );
 </script>
 
@@ -115,6 +115,8 @@
   {#if card !== null && !closed}
     <Button y={606} label={started ? `Carry on card ${card}` : `Play card ${card}`} onclick={onplay} id="play" />
   {/if}
+  <!-- G-23 ruling 246: the reveals no longer say it, so the card says it once, here and on the scorecard -->
+  {#if card !== null}<Dots x={195} y={day > 0 ? 678 : 700} text="SIMULATED CROWD" paint="var(--mute)" />{/if}
   {#if day > 0}<Dots x={195} y={700} text={`DAY ${day}`} size="s" wide />{/if}
   <!-- G-19 part D: the mute lamp, on the left curtain under the pelmet -->
   <SoundLamp x={40} y={92} />

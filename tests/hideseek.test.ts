@@ -5,7 +5,7 @@ import { FLATS } from '../src/components/hideseek/flats';
 import { BACK_Y, FRONT, FRONT_Y, HZ, inside, narrow, onPlayground, ringPath, ringPoints, standing, toFloor, toStage } from '../src/components/hideseek/floor';
 import { values } from '../src/lib/rules/field';
 import { fieldsFor } from '../src/lib/rules/fields';
-import { dared, rightFor, stepResult } from '../src/lib/rules/for-day';
+import { dared, placeOf, rightFor, stepResult } from '../src/lib/rules/for-day';
 import { hideSeekPoints } from '../src/lib/rules/for-events';
 import { biggestCrowd, cardCounts, hideCounts, hideSeekOutcome, hideSeekReveal, hideSeekTitle, TOP_CARDS, type HideSeekReveal } from '../src/lib/rules/for-hideseek';
 import { generatePlayground, hidePoints, hideScore, mostOneTapFinds, seekPoints, seekScore, spotsFound } from '../src/lib/rules/hideseek';
@@ -192,19 +192,22 @@ describe('a play, scored by the rules', () => {
       const hp = Math.round(hidePoints(spot, values(F.seeks), F.playground));
       const sp = Math.round(seekPoints(look, values(F.hides)));
       const base = hideSeekPoints(hp, sp);
-      const right = rightFor('hideseek', { base });
+      // G-23 ruling 241: the number is how many in 100 of the crowd that base beats
+      const place = placeOf(card, 'hideseek', base);
+      const right = rightFor('hideseek', { base: place });
       for (const choice of ['bank', 'double'] as const) {
         const o = hideSeekOutcome(card, spot.id, look, choice);
         expect(o).toEqual(hideSeekOutcome(card, spot.id, look, choice));
         expect(o.base).toBe(base);
+        expect(o.place).toBe(place);
         expect(o.right).toBe(right);
-        expect(o.right).toBe(base >= 50);
+        expect(o.right).toBe(place >= 50);
         expect(o.hide).toBe(Math.round(hide));
         expect(o.seek).toBe(Math.round(seek));
         expect([o.hidePoints, o.seekPoints]).toEqual([hp, sp]);
-        expect(o.points).toBe(dared(base, right, choice));
-        // the signed rule, whole: bank pays the base if right and 0 if wrong; double 2 x base or - base
-        expect(o.points).toBe(choice === 'bank' ? (right ? base : 0) : right ? 2 * base : -base);
+        expect(o.points).toBe(dared(place, right, choice));
+        // the signed rule, whole: bank pays the number if right and 0 if wrong; double twice it or minus it
+        expect(o.points).toBe(choice === 'bank' ? (right ? place : 0) : right ? 2 * place : place === 0 ? 0 : -place);
         expect(o.points).toBeGreaterThanOrEqual(-100);
         expect(o.points).toBeLessThanOrEqual(200);
         const taken = choice === 'double' ? 1 : 0;
@@ -252,8 +255,8 @@ describe('with no lever offered (G-18: one lever a day)', () => {
       expect(plain.base).toBe(banked.base);
       expect(plain.hide).toBe(banked.hide);
       expect(plain.seek).toBe(banked.seek);
-      expect(plain.points).toBe(plain.base); // not 0 when under 50, as a bank would be
-      expect(plain.result).toEqual(stepResult('hideseek', plain.base, { play: { spot: spot.id, seek: look, hide: plain.hide, seekScore: plain.seek, hidePoints: plain.hidePoints, seekPoints: plain.seekPoints } }));
+      expect(plain.points).toBe(plain.place); // not 0 when under 50, as a bank would be
+      expect(plain.result).toEqual(stepResult('hideseek', plain.place, { play: { spot: spot.id, seek: look, hide: plain.hide, seekScore: plain.seek, hidePoints: plain.hidePoints, seekPoints: plain.seekPoints } }));
       expect(plain.result.dares).toBeUndefined();
     }
   });

@@ -4,7 +4,8 @@
 // one tap a lamp, the next word on as the finger lands; one word answered wrong on purpose. The
 // stored result is recomputed here in Node from its play record: the Hands by hand from the
 // simulated field, the Hunch by the rules' guess score, and the whole by inkOutcome. The reveal is
-// on the guess's own picture and says SIMULATED CROWD; the result is in H2's form.
+// on the guess's own picture; since G-23 the result is one number (ruling 241: how many in 100 of
+// the crowd the play plus the guess beats), captioned IN 100 (D4), and no SIMULATED CROWD.
 import { expect, launch } from './cdp.mjs';
 import { heard, openingSays, resultSays, rulesServer } from './same.mjs';
 
@@ -84,7 +85,8 @@ async function play(card, wrongAt, guess, runOut = -1) {
     const span = guess.form === 'slower' ? P.slowerMax : 100;
     expect(g.hunch === Math.max(0, Math.round(100 - (Math.abs(p.guess.value - g.truth) * 100) / span)), `the Hunch by hand, got ${g.hunch}`);
   }
-  const want = D.stepResult('ink', hands, { extraHunch: g.hunch, play: p });
+  // G-23 ruling 241: the number is placeOf the play plus the guess, all in Hands, no Hunch
+  const want = D.stepResult('ink', D.placeOf(card, 'ink', hands + g.hunch), { play: p });
   expect(JSON.stringify(stored) === JSON.stringify(want), `the stored result to be the rules', ${JSON.stringify({ ...want, play: undefined })}, got ${JSON.stringify({ ...stored, play: undefined })}`);
   expect(JSON.stringify(I.inkOutcome(card, p.taps, p.guess).result) === JSON.stringify(stored), 'inkOutcome on the play to give the same');
 
@@ -93,23 +95,23 @@ async function play(card, wrongAt, guess, runOut = -1) {
   if (guess.form === 'slower') {
     expect(text.includes(`Everyone was ${g.truth}% | slower on a clash.`), `the title to give everyone's ${g.truth}%`);
     expect((await b.eval('document.querySelector("[data-crowd]")?.dataset.crowd')) === String((g.truth * 100) / P.slowerMax), 'the crowd\'s needle at their answer');
-    expect(text.includes(`You said ${p.guess.value}%.`), 'your guess said');
+    expect(!text.includes('You said'), 'no line under the title (G-23 B20): your guess is on the dial');
   } else if (guess.form === 'all') {
     expect(text.includes(`${g.truth} in 100 got | all twelve right.`), `the title to give ${g.truth} in 100`);
     expect((await b.eval('document.querySelector("[data-crowd]")?.dataset.crowd')) === String(g.truth), 'the crowd\'s needle at their answer');
-    expect(text.includes(`You said ${p.guess.value}. You got ${12 - wrongs} of 12 right.`), 'your guess and your own number said');
+    expect(!text.includes('You said'), 'no line under the title (G-23 B20): your guess is on the dial');
   } else {
     expect((await b.eval('document.querySelector("[data-you-column]")')) !== null, 'your own column marked YOU');
     const fact = I.inkDrawFact(g.truth);
     expect(text.includes(`${fact[0]} | ${fact[1]}`), `the title to be the pile's fact, "${fact.join(' ')}"`);
     expect((await b.eval('document.querySelector("[data-line=everyone]")')) !== null, "everyone's drawing on the reveal");
   }
-  await resultSays(b, 'INK', { points: stored.hands + stored.hunch, better: D.stepBetter(card, 'ink', stored.hands + stored.hunch) });
-  expect(text.includes('SIMULATED CROWD') && (await b.eval('!!document.querySelector("[data-sim]")')), "everyone's answer said to be the simulated crowd's");
-  expect((await b.eval('document.querySelector("[data-ink-split]")?.textContent')) === `HANDS ${stored.hands} · HUNCH ${stored.hunch}`, 'the points said as Hands and Hunch');
+  await resultSays(b, 'INK', { points: stored.hands + stored.hunch });
+  expect(!text.includes('SIMULATED CROWD') && !(await b.eval('!!document.querySelector("[data-sim]")')), 'no SIMULATED CROWD on the reveal (G-23 ruling 246)');
+  expect(!(await b.eval('!!document.querySelector("[data-ink-split]")')) && !text.includes('HUNCH'), 'no Hands and Hunch line (G-23 B20)');
   await b.press('next');
   await b.waitFor('document.querySelector("[data-screen]").dataset.screen === "find"', 4000, 'Next to reach Find yourself');
-  return `card ${card} ${guess.form}: Hands ${stored.hands}, Hunch ${stored.hunch} (truth ${Array.isArray(g.truth) ? 'a pile' : g.truth})`;
+  return `card ${card} ${guess.form}: play ${hands} + guess ${g.hunch}, paid ${stored.hands} (truth ${Array.isArray(g.truth) ? 'a pile' : g.truth})`;
 }
 
 try {

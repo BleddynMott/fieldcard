@@ -1,11 +1,12 @@
 // The whole card in one sitting, twice: Home, Play, the eight steps in the order of STEPS by tap
 // and drag as a player plays them, Next on each reveal, to the scorecard. Nothing is started with
 // ?at=: every step is reached through the one before it. At each reveal the result the screen
-// handed to the card is read from the page and kept; on the scorecard the big number, Hands,
-// Hunch, the eight footlights and "better than N" are checked (and that no personality word shows) against
-// dayScore, placeSoFar and dayPersonality worked out here in Node from the eight results kept
-// (the rules are TypeScript, loaded through Vite; no browser involved).
-// Find yourself's truth and the scorecard's "better than" are one number (G-18 F2, ruling 165).
+// handed to the card is read from the page and kept; on the scorecard the big number (since G-23
+// the average of the eight, ruling 242) and the eight footlights are checked (and that no
+// personality word, Hands and Hunch or "better than" shows) against dayScore and dayPersonality
+// worked out here in Node from the eight results kept (the rules are TypeScript, loaded through
+// Vite; no browser involved). Find yourself's truth is your day over the seven before it (G-23
+// ruling 243, dayBeforeFind).
 //   Card 43 (INK asks G1, how much slower): peek; Count kept; Repeat gone on once, then banked;
 //   Pair kept and doubled; INK eleven right.
 //   Card 44 (INK asks G2, a drawing): blind; Count switched; Repeat banked at once; Pair
@@ -296,10 +297,11 @@ try {
     await b.press('lock');
     await b.waitFor(`document.querySelector('[data-find]').dataset.find === 'reveal' && document.querySelector('[data-find]').dataset.stored`, 5000, "Find yourself's reveal");
     const result = JSON.parse(await at('stored'));
-    // the one step that reads the steps before it: its truth is the share of the field whose seven
-    // games before Find this card's beat, worked out here from the results kept on the way
-    const truth = D.placeSoFar(card, kept);
-    expect(result.play.guess === c.guess && result.play.truth === truth, `Find yourself's truth to be your place on the seven games before it (${truth}), got ${JSON.stringify(result.play)}`);
+    // the one step that reads the steps before it: its truth is your day over the seven games
+    // before Find (G-23 ruling 243), worked out here from the results kept on the way
+    const truth = D.dayBeforeFind(kept);
+    expect(truth === Math.round(D.BEFORE_FIND.reduce((t, s) => t + kept[s].hands + kept[s].hunch, 0) / 7), 'dayBeforeFind to be the average of the seven, by hand');
+    expect(result.play.guess === c.guess && result.play.truth === truth, `Find yourself's truth to be your day over the seven games before it (${truth}), got ${JSON.stringify(result.play)}`);
     await b.waitFor(`document.querySelector('[data-find]').dataset.phase === '4'`, 10000, 'the whole reveal');
     return { result, did: `said ${c.guess}, came ${truth}` };
   }
@@ -346,6 +348,7 @@ try {
         const nextAct = act === 0 ? 'NEXT, ACT II: JUMP · HIDE · PAIR' : 'NEXT, ACT III: INK · FIND';
         expect((await b.text()).includes(nextAct), `the interval to name the next act, "${nextAct}"`);
         expect(!(await b.text()).includes('in 100'), 'the interval not to say your place');
+        expect((await b.text()).includes('AVERAGE SO FAR'), 'the interval to say its number is the average so far (G-23 ruling 242)');
         await b.sleep(450);
         await b.press('go-on');
         await onScreen(D.STEPS[i + 1]);
@@ -355,14 +358,12 @@ try {
     // ---- the scorecard against the eight results kept
     await b.waitFor('document.querySelector("[data-points]")', 5000, 'the scorecard to be drawn');
     const score = D.dayScore(kept);
-    const better = D.placeSoFar(card, kept);
-    expect(better === kept.find.play.truth, `card ${card}: the scorecard's number (${better}) to be Find yourself's truth (${kept.find.play.truth})`);
     const who = D.dayPersonality(card, score.dares);
     const q = (sel) => b.eval(`document.querySelector(${JSON.stringify(sel)})?.textContent ?? null`);
     expect((await q('[data-points]')) === sign(score.points), `card ${card}: the big number to be ${score.points}, got ${await q('[data-points]')}`);
-    expect((await q('[data-hands]')) === `HANDS ${sign(score.hands)} · HUNCH ${sign(score.hunch)}`, `card ${card}: Hands ${score.hands} and Hunch ${score.hunch}, got ${await q('[data-hands]')}`);
-    expect((await q('[data-better]')) === `Better than ${better} in 100 today.`, `card ${card}: the sentence to say ${better}, got ${await q('[data-better]')}`);
-    expect((await q('[data-find-said]')) === S.saidLine(kept.find, better), `card ${card}: the line under it to be "${S.saidLine(kept.find, better)}", got ${await q('[data-find-said]')}`);
+    // G-23: no Hands and Hunch, no "better than", no find-said line; the caption says what the number is
+    expect((await q('[data-hands]')) === null && (await q('[data-better]')) === null && (await q('[data-find-said]')) === null, `card ${card}: no Hands and Hunch, better-than or find-said line`);
+    expect((await b.text()).includes('AVERAGE OF YOUR 8 GAMES'), `card ${card}: the big number's caption`);
     const lamps = S.footlights(D.dayRecord(card, kept), kept);
     const shown = await b.eval('[...document.querySelectorAll("[data-foot]")].map((g) => [g.dataset.foot, g.querySelector("[data-foot-number]").textContent, g.dataset.state])');
     expect(shown.length === 8, `card ${card}: eight footlights, got ${shown.length}`);
@@ -371,11 +372,11 @@ try {
       expect(shown[i][1] === sign(score.paid[step]), `card ${card}: ${step}'s footlight to show ${score.paid[step]}, got ${shown[i][1]}`);
       expect(shown[i][2] === lamps[i].state, `card ${card}: ${step}'s footlight to be ${lamps[i].state}, got ${shown[i][2]}`);
     });
-    expect(D.STEPS.reduce((t, s) => t + score.paid[s], 0) === score.points, 'the eight footlights to add up to the big number');
+    expect(Math.round(D.STEPS.reduce((t, s) => t + score.paid[s], 0) / 8) === score.points, 'the big number to be the average of the eight footlights');
     // the record keeps a word; the scorecard shows none (G-18, his "161 no")
     expect((await q('[data-word]')) === null && (await q('[data-word-line]')) === null && !(who && (await b.text()).includes(who.word)), `card ${card}: no personality word on the scorecard`);
     await quiet('on the scorecard');
-    return { card, kept, score, better, who, lines, keeps, switches, states: shown.map((s) => s[2]) };
+    return { card, kept, score, who, lines, keeps, switches, states: shown.map((s) => s[2]) };
   }
 
   // a player key under which the four disagree with the twin on both cards, so keep or switch is
@@ -405,13 +406,13 @@ try {
   const heard = await b.eval('[document.documentElement.dataset.sound ?? null, Number(document.documentElement.dataset.sounds ?? 0)]');
   expect(heard[1] > 50 && ['press', 'lamp', 'tick', 'flaps', 'right', 'wrong', 'lever', 'double', 'sign', 'curtain', 'needle', 'clock', 'crowd'].includes(heard[0]), 'the card to be played with sound on, got ' + JSON.stringify(heard));
   expect(b.errors.length === 0, 'no page errors, got: ' + b.errors.join('; '));
-  const say = (r) => `card ${r.card}: ${r.score.points} points (Hands ${r.score.hands}, Hunch ${r.score.hunch}), better than ${r.better}, dares ${r.score.dares.taken} of ${r.score.dares.offered} with ${r.score.dares.cameOff} come off, ${r.who ? r.who.word : 'no word'}; paid ${D.STEPS.map((s) => `${s} ${sign(r.score.paid[s])}`).join(', ')}`;
+  const say = (r) => `card ${r.card}: day ${r.score.points} (the average of the eight), dares ${r.score.dares.taken} of ${r.score.dares.offered} with ${r.score.dares.cameOff} come off, ${r.who ? r.who.word : 'no word'}; paid ${D.STEPS.map((s) => `${s} ${sign(r.score.paid[s])}`).join(', ')}`;
   for (const r of [a, c]) {
     console.log(`card ${r.card}, step by step:`);
     for (const l of r.lines) console.log('  ' + l);
     console.log('  footlights: ' + r.states.join(' '));
   }
-  console.log(`card: two whole cards from Home to the scorecard by tap and drag, eight steps in order, no notice, no page error; the scorecard equals dayScore, placeSoFar (Find's own truth) and dayPersonality of the eight results kept (${say(a)} | ${say(c)})`);
+  console.log(`card: two whole cards from Home to the scorecard by tap and drag, eight steps in order, no notice, no page error; the scorecard equals dayScore (the average) and dayPersonality of the eight results kept (${say(a)} | ${say(c)})`);
 } finally {
   await b?.close();
   await vite.close();

@@ -17,7 +17,7 @@
   import Plate from '../components/understood/Plate.svelte';
   import StepSign from '../components/understood/StepSign.svelte';
   import { SHORT, signSub } from '../lib/rules/for-scorecard';
-  import Result from '../components/understood/Result.svelte';
+  import Score from '../components/stage/Score.svelte';
   import Heads from '../components/stage/Heads.svelte';
   import NextButton from '../components/stage/NextButton.svelte';
   import Shade from '../components/stage/Shade.svelte';
@@ -28,7 +28,7 @@
   import { tokenMs } from '../lib/tokens';
   import { values } from '../lib/rules/field';
   import { fieldsFor } from '../lib/rules/fields';
-  import { stepBetter, stepResult, type StepId, type StepResult } from '../lib/rules/for-day';
+  import { PLAIN_CAPTION, placeOf, stepResult, type StepId, type StepResult } from '../lib/rules/for-day';
   import { jumpRun, jumpScore, lightAt, lightOf, takeoffAt } from '../lib/rules/for-events';
   import { JUMP_ARM_MS, jumpCrowd, jumpFact, type JumpFact } from '../lib/rules/for-jump';
 
@@ -118,7 +118,8 @@
   function finish(t: number) {
     cancelAnimationFrame(frame);
     const takeoff = takeoffAt(t, run);
-    const r = stepResult('jump', jumpScore(takeoff, field), { play: { takeoff, noJump: takeoff < 0 } });
+    // G-23 ruling 241: the number is how many in 100 of the crowd your take-off beats
+    const r = stepResult('jump', placeOf(card, 'jump', jumpScore(takeoff, field)), { play: { takeoff, noJump: takeoff < 0 } });
     // Next comes a beat later, so the tap that jumped cannot press it
     timer = setTimeout(() => (canNext = true), tokenMs('--dur-step'));
     // stored first, then shown
@@ -166,10 +167,8 @@
   });
 
   const title = $derived(!fact ? '' : { over: 'Over the edge.', late: 'Later than most.', ahead: 'Ahead of most.', early: 'Most went later.' }[fact.band]);
-  // J2: the reveal's place in the crowd is the dial's alone, so no second "N in 100" beside it;
-  // a no-jump still says why it paid nothing
-  const sub = $derived(fact?.noJump ? 'A no-jump scores nothing.' : '');
-  const better = $derived(stored ? stepBetter(card, 'jump', stored.hands) : 0);
+  // G-23 B11: the title alone; "Over the edge." says why a no-jump paid nothing
+  const sub = '';
   // J2: a plate on one of the crowd's cards (the card left of the runway nearest the middle of
   // the stage, so its plate clears the title), and one on your planted card
   const crowdMark = $derived.by(() => {
@@ -252,7 +251,7 @@
     {#if phase !== 'reveal'}<Plate x={195} y={528} text="THE EDGE" paint="var(--edge-hot)" />{/if}
     <Shade y={560} />
     {#if phase === 'reveal' && stored}
-      <Result points={stored.hands} {better} />
+      <Score value={stored.hands} caption={PLAIN_CAPTION} />
       {#if canNext}<NextButton onclick={onnext} />{/if}
     {:else}
       <!-- the call is inside the tap target, as on Stop, so a keyboard's focus turns it white; the
@@ -260,16 +259,12 @@
       <g class="hit" role="button" tabindex="0" aria-label={phase === 'ready' ? 'Start the light' : 'Jump'} data-btn="go" onpointerdown={down} onclick={click} onkeydown={key}>
         <rect width="390" height="720" fill="none" pointer-events="all" />
         <Call text={phase === 'ready' ? 'Tap to start' : 'Tap to jump'} y={640} />
-        <text x="195" y="674" class="t-body sub cream mid" data-line>The later, the better.</text>
-        <text x="195" y="696" class="t-body sub mid warn" data-line>Past the edge pays 0.</text>
+        <text x="195" y="674" class="t-body sub cream mid" data-line>As late as you dare.</text>
       </g>
     {/if}
   </g>
 </Stage>
 
 <style>
-  /* the edge's own hot light, as on its plate: a rule, not a loss */
-  .warn {
-    fill: var(--edge-hot);
-  }
+
 </style>

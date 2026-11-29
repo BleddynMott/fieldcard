@@ -14,7 +14,7 @@ import { dexp, dgauss } from '../dmath';
 import { overlap } from '../reads';
 import { stream } from '../rng';
 import { clamp, pickIndex, sharesWithin, shareBeaten, shuffle } from '../stats';
-import { stepResult, type StepResult } from './for-day';
+import { placeOf, stepResult, type StepResult } from './for-day';
 import { screens } from './for-screens';
 import { rules } from './params';
 import { averageDrawing, drawResult, normalise, strokeToBins, type StrokePoint } from './read';
@@ -337,7 +337,9 @@ export function inkFieldPaid(card: number, p = inkParams()): number[] {
 
 export interface InkOutcome {
   tally: InkTally;
-  hands: number;
+  hands: number; // the play's score, 0 to 100 (inkHands)
+  base: number; // INK's own score: the play plus the guess, 0 to 200, what the number is ranked on
+  place: number; // the number (G-23 ruling 241): how many in 100 of the crowd the base beats
   guess: InkGuessScore;
   result: StepResult;
 }
@@ -350,8 +352,11 @@ export function inkOutcome(card: number, taps: InkTap[], guess: InkGuess, p = in
   const score = inkGuessScore(card, guess, p);
   if (!score) return null;
   const hands = inkHands(tally, inkField(card, p).tallies);
-  const result = stepResult('ink', hands, { extraHunch: score.hunch, play: { taps: taps.map((t) => ({ ink: t.ink, ms: t.ms })), guess } });
-  return { tally, hands, guess: score, result };
+  const base = hands + score.hunch;
+  const place = placeOf(card, 'ink', base);
+  // the whole number is paid as INK's, in Hands (ruling 241: the play and the guess are one game)
+  const result = stepResult('ink', place, { play: { taps: taps.map((t) => ({ ink: t.ink, ms: t.ms })), guess } });
+  return { tally, hands, base, place, guess: score, result };
 }
 
 /** The opening's example word (review 2): RED in blue ink, unless that is the day's first word,

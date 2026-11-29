@@ -3,7 +3,7 @@
 // by card from G1 on card 1 (rulings 184, 185, 188).
 import { describe, expect, it } from 'vitest';
 import { dayOfCard, weekdayStep } from '../src/lib/card';
-import { fieldDay, stepBetter, STEPS, type StepResult } from '../src/lib/rules/for-day';
+import { fieldDay, placeOf, STEPS, type StepResult } from '../src/lib/rules/for-day';
 import {
   crowdAllRight,
   crowdSlower,
@@ -224,10 +224,16 @@ describe("INK's result is the rules' (ruling 185)", () => {
       beat += per > 800 ? 1 : per === 800 ? 0.5 : 0;
     }
     expect(o.hands).toBe(Math.round((beat / 400) * 100));
-    expect(o.result).toEqual({ hands: o.hands, hunch: 90, play: { taps, guess: { form: 'slower', value: t1 + 6 } } });
+    // the guess's Hunch is 90; INK's base is the play plus the guess, and its number (G-23 ruling
+    // 241) is how many in 100 of the crowd's bases that beats, ties half, all paid as INK's
+    expect(o.guess.hunch).toBe(90);
+    expect(o.base).toBe(o.hands + 90);
+    const f = fieldDay(1).base.ink;
+    expect(o.place).toBe(Math.round(((f.filter((v) => v < o.base).length + f.filter((v) => v === o.base).length / 2) / f.length) * 100));
+    expect(o.result).toEqual({ hands: o.place, hunch: 0, play: { taps, guess: { form: 'slower', value: t1 + 6 } } });
   });
 
-  it('over 60 cards: Hands 0 to 100, Hunch 0 to 100, the field paid the same way, and INK on the card before Find', () => {
+  it('over 60 cards: one number 0 to 100 (G-23 ruling 241), the field based the same way, and INK on the card before Find', () => {
     expect(STEPS).toEqual(['stop', 'count', 'repeat', 'jump', 'hideseek', 'pair', 'ink', 'find']);
     for (const n of cards) {
       const c = inkCard(n);
@@ -235,12 +241,10 @@ describe("INK's result is the rules' (ruling 185)", () => {
       const guess = form === 'draw' ? { form, stroke: [0.1, 0.5, 0.9].map((x) => ({ x, y: 0.4 })) } : { form, value: 30 };
       const o = inkOutcome(n, right(c, 900), guess as never)!;
       const r: StepResult = o.result;
-      expect(r.hands >= 0 && r.hands <= 100 && r.hunch >= 0 && r.hunch <= 100).toBe(true);
+      expect(r.hands >= 0 && r.hands <= 100 && r.hunch === 0).toBe(true);
+      expect(r.hands).toBe(placeOf(n, 'ink', o.base));
       expect(inkOutcome(n, right(c, 900), guess as never)!.result).toEqual(r);
-      const paid = inkFieldPaid(n);
-      expect(fieldDay(n).paid.ink).toEqual(paid);
-      const better = stepBetter(n, 'ink', r.hands + r.hunch);
-      expect(better >= 0 && better <= 100).toBe(true);
+      expect(fieldDay(n).base.ink).toEqual(inkFieldPaid(n));
     }
   });
 });

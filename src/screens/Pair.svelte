@@ -129,8 +129,8 @@
       : [tally.others === tally.of ? (tally.of === 4 ? 'All four chose' : `All ${tally.of} chose`) : `${tally.others} of ${tally.of} chose`, 'another one.'],
   );
   const holding = $derived(CX10.map((_, c) => (c >= 5 - Math.ceil(tally.of / 2) && c < 5 - Math.ceil(tally.of / 2) + tally.of ? 1 : 0)));
-  // what your tap did; keep or switch's Hunch has its own line under the score (ruling 124)
-  const told = $derived(!stored ? '' : blind === board.twin ? `Found in ${(ms / 1000).toFixed(1)} s${right ? '' : ', slower than most'}.` : 'Your tap missed.');
+  // what your final tap did (G-23 ruling 245: after keep or switch, the tap that scores is pick)
+  const told = $derived(!stored ? '' : pick === board.twin ? `Found in ${(ms / 1000).toFixed(1)} s${right ? '' : ', slower than most'}.` : 'Your tap missed.');
   const label = $derived({ ready: 'Pair: get ready', play: 'Pair: tap the twin of the lit shadow', four: 'Pair: what four of the crowd tapped', lever: 'Pair: double or bank', reveal: 'Pair: the twin' }[phase]);
 </script>
 
@@ -173,13 +173,13 @@
       <Title lines={[found === null ? 'The twin.' : `${found} in 100 found it.`]} sub={told} />
       <Heads rows={[[560, 1.7, 13], [610, 2.2, 10], [676, 2.8, 8]]} rim="var(--pair-rim)" seed={191} />
       <Shade y={560} />
-      <Paid step="pair" paid={stored.hands} {base} {right} {choice} hunch={stored.hunch} />
+      <Paid step="pair" paid={stored.hands} {base} {right} {choice} />
       <NextButton onclick={held.next} />
     {:else}
       <Heads rows={[[560, 1.7, 13], [610, 2.2, 10], [676, 2.8, 8]]} rim="var(--pair-rim)" seed={191} />
       <Shade y={590} />
       {#if phase === 'ready'}
-        <Opening step="pair" line="One shadow is lit. Tap its twin." y={614} />
+        <Opening step="pair" line="Tap the lit shadow's twin." y={614} />
       {:else}
         <text x="195" y="614" class="t-body line cream mid" data-line>Tap the lit shadow's twin.</text>
       {/if}

@@ -7,10 +7,10 @@ import type { Shape } from '../events/pair';
 import { powInt } from '../dmath';
 import { stream } from '../rng';
 import type { DareChoice } from './dare';
-import { paidFor, rightFor, stakeFor, stepResult, type StepResult } from './for-day';
+import { paidFor, placeOf, rightFor, stakeFor, stepResult, type StepResult } from './for-day';
 import { screens } from './for-screens';
 import { pairPickCard, pairPickScore, type PairPickCard } from './pick';
-import { fourFor, majority, meetHunch, pickDistance } from './read';
+import { fourFor, majority } from './read';
 
 export { pairPickCard, pairPickScore, type PairPickCard };
 
@@ -142,15 +142,17 @@ export interface PairPlay {
 }
 
 export interface PairOutcome {
-  /** 0 to 100 before the lever (pairPickScore). */
+  /** Pair's own score, 0 to 100 (pairPickScore on your final tap): what the number is ranked on. */
   base: number;
+  /** The number (G-23 ruling 241): how many in 100 of the crowd the base beats; 0 for a miss. */
+  place: number;
   /** The twin, and 50 or more (rightFor, kind 'half'). */
   right: boolean;
-  /** What the lever stakes (stakeFor): P on Pair. */
+  /** What the lever stakes: the number finding the twin pays at your time (ruling 244). */
   stake: number;
   /** What the step pays into Hands (paidFor). */
   paid: number;
-  /** Keep or switch's Hunch (R-7): 0 when the four agreed with you or there were none. */
+  /** Keep or switch's Hunch: 0 since G-23 ruling 245. */
   hunch: number;
   result: StepResult;
 }
@@ -160,19 +162,21 @@ export interface PairOutcome {
 export function pairOutcome(card: number, mine: PairPlay, choice: DareChoice | null): PairOutcome {
   const board = pairPickCard(card);
   const field = pairField(card).ms;
-  const twin = mine.blind === board.twin;
-  const base = pairPickScore(twin, mine.ms, field);
-  const right = rightFor('pair', { twin, base });
-  const stake = stakeFor('pair', base, pairStake(card, mine.ms, field));
-  const paid = paidFor(base, right, choice, stake);
   const crowd = mine.meet.crowd;
   const offered = crowd !== undefined && crowd !== mine.blind;
   const kept = offered ? mine.kept : true;
-  const hunch = crowd === undefined ? 0 : meetHunch(mine.blind, crowd, kept ? 'keep' : 'switch', board.twin, pickDistance);
+  // G-23 ruling 245: keep or switch pays no Hunch, so your final tap is what counts, at your time
+  const final = kept ? mine.blind : (crowd as number);
+  const twin = final === board.twin;
+  const base = pairPickScore(twin, mine.ms, field);
+  const place = placeOf(card, 'pair', base);
+  const right = rightFor('pair', { twin, base });
+  const stake = stakeFor('pair', place, placeOf(card, 'pair', pairStake(card, mine.ms, field)));
+  const paid = paidFor(place, right, choice, stake);
+  const hunch = 0;
   const result = stepResult('pair', paid, {
-    extraHunch: hunch,
     ...(choice ? { dares: pairDares(choice, right) } : {}),
     play: { blind: mine.blind, ms: mine.ms, four: mine.meet.four, crowd: crowd ?? null, offered, kept, ...(choice ? { choice } : {}) },
   });
-  return { base, right, stake, paid, hunch, result };
+  return { base, place, right, stake, paid, hunch, result };
 }

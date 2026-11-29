@@ -80,7 +80,6 @@ export interface GameEntry {
   name: string;
   mark: string;
   colour: string;
-  how: string;
   params: unknown;
 }
 

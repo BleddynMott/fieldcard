@@ -14,7 +14,8 @@ const data = () => b.eval(`(() => { const d = document.querySelector('[data-stat
 
 try {
   b = await launch();
-  const { openStopPoints, peekField, simPeekLine, stopFields } = await vite.ssrLoadModule('/src/lib/rules/for-stop.ts');
+  const { openStopPoints, peekField, stopFields } = await vite.ssrLoadModule('/src/lib/rules/for-stop.ts');
+  const { placeOf } = await vite.ssrLoadModule('/src/lib/rules/for-day.ts');
   const { goScores, crowdedThird, stopColumn } = await vite.ssrLoadModule('/src/lib/rules/for-stop-reveal.ts');
   const { fieldsFor } = await vite.ssrLoadModule('/src/lib/rules/fields.ts');
   const { values } = await vite.ssrLoadModule('/src/lib/rules/field.ts');
@@ -29,7 +30,7 @@ try {
     await b.waitFor(state('intro'), 4000, 'the intro');
     const sign = await b.eval(`(() => { const s = document.querySelector('[data-sign]'); return s ? s.dataset.sign + '|' + s.dataset.signSub : null; })()`);
     expect(sign === 'STOP|ACT I · 1 OF 3', `the sign to say STOP, ACT I · 1 OF 3, got ${sign}`);
-    expect((await b.eval(`document.querySelector('[data-line]')?.textContent`)) === 'Stop the light over empty seats.', 'one line above the thumb');
+    expect((await b.eval(`document.querySelector('[data-line]')?.textContent`)) === 'Stop the light where the fewest crowd members did.', 'one line above the thumb (G-23 B2, his words)');
     expect((await b.eval(`document.querySelector('[data-foot-rail]')?.dataset.footRail`)) === 'at to to to to to to to', 'eight footlights, Stop\'s marked');
     expect(!(await b.text()).includes('Peek'), 'no peek asked before the first tap');
     if (mode === 'none') {
@@ -62,7 +63,7 @@ try {
     expect((await b.text()).includes('YESTERDAY') === (mode === 'peek'), `YESTERDAY to show only having peeked (${mode})`);
 
     expect((await b.text()).includes('Tap to start'), 'Stop to start on a tap anywhere (ruling 122)');
-    expect((await b.text()).includes('ONE GO') && !/GO 1 OF|GOES/.test(await b.text()), 'the call to say ONE GO, not a count of goes');
+    expect(!(await b.text()).includes('ONE GO') && !/GO 1 OF|GOES/.test(await b.text()), 'no note under the call with one go (G-23 B2)');
     if (mode === 'none') await focusIsWhite(b, 'Stop', '[data-btn=tap]', 'text.call:not([filter])', 'fill');
     if (mode === 'blind') {
       // a click with no finger behind it, as a screen reader sends, starts the light too
@@ -92,10 +93,11 @@ try {
     expect(places.length === 1 && places.every((x) => x >= 0 && x <= 1), 'one place on the track, got ' + d.places);
     expect(peeked === (mode === 'peek'), `peeked to be stored as ${mode === 'peek'}`);
 
-    // the score is the rules': recomputed here from the play record
+    // the score is the rules': recomputed here from the play record; since G-23 (ruling 241) the
+    // number is how many in 100 of the crowd that score beats
     const fields = stopFields(card);
-    const want = openStopPoints(places, fields);
-    expect(points === want, `card ${card}: stored ${points} to equal openStopPoints ${want} for ${d.places}`);
+    const want = placeOf(card, 'stop', openStopPoints(places, fields));
+    expect(points === want, `card ${card}: stored ${points} to equal placeOf(openStopPoints) ${want} for ${d.places}`);
     const shown = await b.eval('[...document.querySelectorAll("[data-go-score]")].map((t) => t.dataset.goScore)');
     const each = goScores(places, fields).map(String);
     expect(JSON.stringify(shown) === JSON.stringify(each), `each go's number: ${shown} against ${each}`);
@@ -104,13 +106,10 @@ try {
     expect((await revealInPlace(b, 'Stop')).number === String(points), 'the big number to be the stored points');
 
     const text = await b.text();
-    expect(text.includes('OF 100 · SIMULATED CROWD'), 'the caption under the score');
+    expect((await revealInPlace(b, 'Stop')).caption === 'IN 100', 'the caption beside the score (G-23 D4)');
     const fact = crowdedThird(fields);
-    expect(text.includes(`${fact.share}% stopped | ${fact.third === 'middle' ? 'in the middle.' : `on the ${fact.third}.`}`), `the fact line: ${fact.share}% ${fact.third}`);
-    const line = simPeekLine(card, { peeked, points });
-    if (line) expect(text.includes(`Peekers scored ${line.peekers} today. The rest, ${line.rest}.`), 'the peekers line');
-    else expect(!text.includes('Peekers'), 'no peekers line when the rules give none');
-    expect(mode !== 'none' || line === null, 'card 1 to have no peekers line');
+    expect(text.includes(`${fact.share} in 100 stopped | ${fact.third === 'middle' ? 'in the middle.' : `on the ${fact.third}.`}`), `the fact line: ${fact.share} in 100 ${fact.third} (G-23 B3)`);
+    expect(!text.includes('Peekers'), 'no peekers line (G-23 B3)');
     expect(!text.includes('YESTERDAY'), 'the reveal to show today, not yesterday');
 
     await b.press('next');

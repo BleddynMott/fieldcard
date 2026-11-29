@@ -2,12 +2,12 @@
 // stored result is what the rules return. Worked examples by hand, and properties over 60 cards.
 import { describe, expect, it } from 'vitest';
 import { config, pairParams } from '../src/lib/config';
-import { dared, rightFor, stepResult } from '../src/lib/rules/for-day';
+import { dared, placeOf, rightFor, stepResult } from '../src/lib/rules/for-day';
 import { foundIn100, fourTally, pairDares, lookKey, lookName, nearTwins, pairField, pairFound, pairLook, pairMeet, pairOutcome, pairPickCard, pairPickScore, pairStake, PAIR_BEADS_MAX, PAIR_FORMS, PAIR_STYLES } from '../src/lib/rules/for-pair';
 import { dayOfCard, weekdayStep } from '../src/lib/card';
 import { crowdFor } from '../src/lib/crowd';
 import { screens } from '../src/lib/rules/for-screens';
-import { majority, meetHunch, pickDistance } from '../src/lib/rules/read';
+import { majority } from '../src/lib/rules/read';
 
 const cards = Array.from({ length: 60 }, (_, i) => i + 1);
 
@@ -113,32 +113,26 @@ describe("the four (R-11) and the reveal's fact", () => {
   });
 });
 
-describe('a play adds up from the rules (worked by hand)', () => {
+describe('a play adds up from the rules (worked by hand; G-23 ruling 245: your final tap counts, no Hunch)', () => {
   const field = [2000, null, 4000, 3000];
-  it('right in 3000 ms, kept against a crowd that was wrong, doubled: 2 x 63 Hands and +2 Hunch', () => {
+  it('right in 3000 ms, kept against a crowd that was wrong, doubled: 2 x 63, and nothing else', () => {
     const base = pairPickScore(true, 3000, field);
     expect(base).toBe(63);
     const points = dared(base, rightFor('pair', { twin: true, base }), 'double');
     expect(points).toBe(126);
-    const hunch = meetHunch(7, 2, 'keep', 7, pickDistance);
-    expect(hunch).toBe(2);
-    expect(stepResult('pair', points, { extraHunch: hunch })).toEqual({ hands: 126, hunch: 2 });
+    expect(stepResult('pair', points)).toEqual({ hands: 126, hunch: 0 });
   });
-  it("right, then switched to a crowd that was wrong: the score is still the blind tap's; Hunch 0", () => {
-    expect(dared(pairPickScore(true, 3000, field), true, 'bank')).toBe(63);
-    expect(meetHunch(7, 2, 'switch', 7, pickDistance)).toBe(0);
-  });
-  it('wrong, switched to the twin: 0 Hands (switching cannot buy the score) and Hunch 0; kept: -1', () => {
+  it('right, then switched to a crowd that was wrong: the final tap is wrong, so 0', () => {
     expect(pairPickScore(false, 3000, field)).toBe(0);
+  });
+  it('wrong, then switched to the twin: the final tap is the twin, scored at your own time', () => {
+    expect(pairPickScore(true, 3000, field)).toBe(63);
+    expect(rightFor('pair', { twin: true, base: 63 })).toBe(true);
+  });
+  it('a miss pays nothing, banked or doubled', () => {
     expect(rightFor('pair', { twin: false, base: 0 })).toBe(false);
     expect(dared(0, false, 'double') === 0).toBe(true);
     expect(dared(0, false, 'bank')).toBe(0);
-    expect(meetHunch(4, 7, 'switch', 7, pickDistance)).toBe(0);
-    expect(meetHunch(4, 7, 'keep', 7, pickDistance)).toBe(-1);
-  });
-  it('you and the crowd agree: nothing to choose, Hunch 0 either way', () => {
-    expect(meetHunch(7, 7, 'keep', 7, pickDistance)).toBe(0);
-    expect(meetHunch(4, 4, 'keep', 7, pickDistance)).toBe(0);
   });
 });
 
@@ -209,27 +203,30 @@ describe("Pair's lever (G-20 rulings 177, 178): it stakes what finding the twin 
     expect(pairStake(30, 600000)).toBe(Math.round((misses / f.length) * 100));
   });
 
-  it('over 60 cards, for the twin and a wrong shape, bank and double: P, 2P, 0, -P; keep or switch is Hunch', () => {
+  it('over 60 cards, for the twin and a wrong shape, bank and double: P, 2P, 0, -P; your final tap counts, no Hunch (G-23 ruling 245)', () => {
     for (const c of cards) {
       const b = pairPickCard(c);
       const meet = pairMeet(c, 'key-a');
       const wrongShape = b.shapes.findIndex((_, i) => i !== b.lit && i !== b.twin);
       for (const blind of [b.twin, wrongShape]) {
         for (const ms of [2500, 8000]) {
+          // Pair already scores how many in 100 you beat, so its number is its score (ruling 241)
           const P = pairStake(c, ms);
-          const twin = blind === b.twin;
-          const right = twin && P >= 50;
+          expect(placeOf(c, 'pair', P)).toBe(P);
           for (const kept of [true, false]) {
+            const offered = meet.crowd !== undefined && meet.crowd !== blind;
+            const final = offered && !kept ? (meet.crowd as number) : blind;
+            const twin = final === b.twin;
+            const right = twin && P >= 50;
             const bank = pairOutcome(c, { blind, ms, meet, kept }, 'bank');
             const dbl = pairOutcome(c, { blind, ms, meet, kept }, 'double');
             const none = pairOutcome(c, { blind, ms, meet, kept }, null);
-            expect([bank.base, bank.right, bank.stake]).toEqual([twin ? P : 0, right, P]);
+            expect([bank.base, bank.place, bank.right, bank.stake]).toEqual([twin ? P : 0, twin ? P : 0, right, P]);
             expect(bank.paid).toBe(right ? P : 0);
             expect(dbl.paid).toBe(right ? 2 * P : P === 0 ? 0 : -P);
             expect(none.paid).toBe(twin ? P : 0);
-            const offered = meet.crowd !== undefined && meet.crowd !== blind;
-            const hunch = meet.crowd === undefined ? 0 : meetHunch(blind, meet.crowd, offered && !kept ? 'switch' : 'keep', b.twin, pickDistance);
-            expect(dbl.result).toEqual({ hands: dbl.paid, hunch, dares: pairDares('double', right), play: { blind, ms, four: meet.four, crowd: meet.crowd ?? null, offered, kept: offered ? kept : true, choice: 'double' } });
+            expect(dbl.hunch).toBe(0);
+            expect(dbl.result).toEqual({ hands: dbl.paid, hunch: 0, dares: pairDares('double', right), play: { blind, ms, four: meet.four, crowd: meet.crowd ?? null, offered, kept: offered ? kept : true, choice: 'double' } });
             expect(none.result.dares).toBeUndefined();
           }
         }

@@ -9,7 +9,7 @@
   import Sign from '../components/stage/Sign.svelte';
   import Stage from '../components/stage/Stage.svelte';
   import type { DayRecord, StepId, StepResult } from '../lib/rules/for-day';
-  import { ACTS, actOf, footlights, saidLine, shareText, signed } from '../lib/rules/for-scorecard';
+  import { ACTS, actOf, footlights, shareText, signed } from '../lib/rules/for-scorecard';
   import { tokenMs } from '../lib/tokens';
   import { onMount } from 'svelte';
   import { clicks } from '../lib/click';
@@ -26,7 +26,6 @@
   const folds = Array.from({ length: 12 }, (_, i) => i * 34);
 
   const lamps = $derived(footlights(day, results));
-  const findSaid = $derived(saidLine(results.find, day.better)); // what you said on Find yourself, and how far off (G-18 F2)
   const top = $derived(`CARD ${card}${streakDays > 0 ? ` · DAY ${streakDays}` : ''}`);
 
   // Share: the phone's share sheet where there is one, otherwise the clipboard; if neither
@@ -114,13 +113,12 @@
     <rect x="80" y="116" width="230" height="92" opacity=".22" filter="url(#fc-blur14)" style="fill:var(--you)" />
     <text x="195" y="200" class="t-dots dots-sign num mid" filter="url(#fc-blur6)" opacity=".8" aria-hidden="true">{signed(day.score.points)}</text>
     <text x="195" y="200" class="t-dots dots-sign num mid" data-points={day.score.points}>{signed(day.score.points)}</text>
-    <Dots x={195} y={223} text="POINTS TODAY" />
+    <!-- G-23 ruling 242: the day is the average of the eight numbers on the footlights below -->
+    <Dots x={195} y={223} text="AVERAGE OF YOUR 8 GAMES" />
   </Sign>
-  <text x="195" y="282" class="t-body say cream mid" data-better={day.better}>Better than {day.better} in 100 today.</text>
-  {#if findSaid}<text x="195" y="308" class="t-dots dots-s cap mid you" data-find-said>{findSaid}</text>{/if}
-  <text x="195" y={findSaid ? 334 : 308} class="t-dots dots-s cap mid amber" data-hands={day.score.hands} data-hunch={day.score.hunch}>HANDS {signed(day.score.hands)} · HUNCH {signed(day.score.hunch)}</text>
-  <!-- no personality word (G-18, his "161 no"): the record keeps it; nothing shows it until it can agree with its line -->
-  <Dots x={195} y={findSaid ? 360 : 334} text="SIMULATED CROWD" paint="var(--mute)" />
+  <!-- no "better than", no Hands and Hunch, no personality word (G-23 rulings 242, 246; G-18 "161
+       no"): the record keeps them; the footlights say how the number is made -->
+  <Dots x={195} y={282} text="SIMULATED CROWD" paint="var(--mute)" />
 
   <!-- the stage front, and on its edge one footlight a game -->
   <rect x="0" y={HEM} width="390" height="40" style="fill:var(--balcony)" />
@@ -149,12 +147,6 @@
 </div>
 
 <style>
-  .amber {
-    fill: var(--amber);
-  }
-  .you {
-    fill: var(--you);
-  }
   .quiet {
     fill: var(--mute);
   }

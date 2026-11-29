@@ -1,5 +1,5 @@
 // G-16: the scorecard. On two cards with every step filled (as App.svelte fills ?at=scorecard) it
-// reads the big number, the sentence, Hands, Hunch and the eight footlights from the page and checks
+// reads the big number (since G-23 the average of the eight, ruling 242) and the eight footlights from the page and checks
 // each against dayRecord(card, results) recomputed here in Node from the same rules. It presses
 // Share and checks the text copied, and the text shown when copying fails, against shareText.
 // Then a varied day, stored on the device as a finished card, is opened the way a returning
@@ -24,12 +24,12 @@ try {
   /** Reads the page and checks it against the record. */
   async function checkPage(card, day, results) {
     const lamps = footlights(day, results);
-    expect((await q('[data-points]')) === lamps.reduce((t, l) => t + l.paid, 0).toString().replace('-', '−'), `card ${card}: the big number to be what the eight lamps add up to`);
-    expect((await q('[data-points]')) === String(day.score.points).replace('-', '−'), `card ${card}: the big number to be ${day.score.points}, got ${await q('[data-points]')}`);
-    expect((await q('[data-better]')) === `Better than ${day.better} in 100 today.`, `card ${card}: the sentence to say ${day.better}, got ${await q('[data-better]')}`);
-    const line = await q('[data-hands]');
+    // G-23 ruling 242: the big number is the average of what the eight lamps show, worked out by hand
+    const avg = Math.round(lamps.reduce((t, l) => t + l.paid, 0) / lamps.length);
+    expect(lamps.length === 8 && (await q('[data-points]')) === String(avg), `card ${card}: the big number to be the average of the eight lamps, ${avg}, got ${await q('[data-points]')}`);
+    expect((await q('[data-points]')) === String(day.score.points), `card ${card}: the big number to be ${day.score.points}, got ${await q('[data-points]')}`);
+    expect((await q('[data-better]')) === null && (await q('[data-hands]')) === null && (await q('[data-find-said]')) === null, `card ${card}: no better-than sentence, Hands and Hunch or find-said line (G-23)`);
     const sign = (n) => String(n).replace('-', '−');
-    expect(line === `HANDS ${sign(day.score.hands)} · HUNCH ${sign(day.score.hunch)}`, `card ${card}: Hands ${day.score.hands} and Hunch ${day.score.hunch}, got ${line}`);
     const shown = await b.eval('[...document.querySelectorAll("[data-foot]")].map((g) => [g.dataset.foot, g.querySelector("[data-foot-number]").textContent, g.dataset.state])');
     expect(shown.length === 8, `card ${card}: eight footlights, got ${shown.length}`);
     lamps.forEach((l, i) => {
@@ -39,13 +39,14 @@ try {
     });
     const text = await b.text();
     expect(text.includes('SIMULATED CROWD'), `card ${card}: the words SIMULATED CROWD`);
-    expect(text.includes('POINTS TODAY'), `card ${card}: the big number's caption`);
+    expect(text.includes('AVERAGE OF YOUR 8 GAMES') && !text.includes('POINTS TODAY'), `card ${card}: the big number's caption`);
+    expect(!/HANDS|HUNCH|Better than/.test(text), `card ${card}: no Hands, Hunch or better-than words`);
     return text;
   }
 
   // 1. two cards, every step filled
   for (const card of [43, 7]) {
-    const results = Object.fromEntries(STEPS.map((s) => [s, stepResult(s, s === 'find' ? -10 : 50, { play: { filled: true } })]));
+    const results = Object.fromEntries(STEPS.map((s) => [s, stepResult(s, 50, { play: { filled: true } })]));
     const day = dayRecord(card, results);
     const want = shareText(day, card);
     await b.goto(`${BASE}/?card=${card}&at=scorecard`);
@@ -53,7 +54,7 @@ try {
     const text = await checkPage(card, day, results);
     expect(text.includes(`CARD ${card} · DAY 1`), `card ${card}: the card and the day of your run`);
     expect((await q('[data-word]')) === null && (await q('[data-word-line]')) === null, `card ${card}: no personality word (G-18, his "161 no")`);
-    expect((await b.eval('document.querySelectorAll("svg.stage [data-foot][data-state=lit]").length')) === 7, `card ${card}: seven lit lamps (Find's −10 is dark)`);
+    expect((await b.eval('document.querySelectorAll("svg.stage [data-foot][data-state=lit]").length')) === 8, `card ${card}: eight lit lamps (every game filled at 50)`);
 
     // Share copies the text, and the button says so
     await b.eval('Object.defineProperty(navigator, "share", { value: undefined, configurable: true }); true');
@@ -106,7 +107,7 @@ try {
   await b.eval('Object.defineProperty(navigator, "share", { value: () => Promise.reject(new DOMException("no", "NotAllowedError")), configurable: true }); true');
   await b.press('share');
   await b.waitFor('document.querySelector("[data-btn=share]").getAttribute("aria-label") === "Copied"', 3000, 'a failed sheet to fall back to copying');
-  const seven = shareText(dayRecord(7, Object.fromEntries(STEPS.map((s) => [s, stepResult(s, s === 'find' ? -10 : 50)]))), 7);
+  const seven = shareText(dayRecord(7, Object.fromEntries(STEPS.map((s) => [s, stepResult(s, 50)]))), 7);
   expect((await b.eval('navigator.clipboard.readText()')) === seven, 'the fallback copy to be the share text');
   await b.eval('Object.defineProperty(navigator, "share", { value: () => Promise.reject(new DOMException("closed", "AbortError")), configurable: true }); true');
   await b.press('share');

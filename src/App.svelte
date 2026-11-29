@@ -28,7 +28,7 @@
   import Stop from './screens/Stop.svelte';
   import { boardDate, cardNumber, dayOfCard, localDay, parseDay } from './lib/card';
   import { config } from './lib/config';
-  import { dayRecord, fieldDay, stepBetter, stepResult, type DayRecord } from './lib/rules/for-day';
+  import { dayRecord, fieldDay, stepResult, type DayRecord } from './lib/rules/for-day';
   import { nextMove, resultsOf, STEPS, type StepId, type StepResult } from './lib/run';
   import { AttemptStore, deviceStore, MemoryKV } from './lib/store';
   import { streak } from './lib/streak';
@@ -52,7 +52,7 @@
   if (card !== null && at) {
     for (const s of STEPS) {
       if (s === at) break;
-      store.record(card, s, stepResult(s, s === 'find' ? -10 : 50, { play: { filled: true } }));
+      store.record(card, s, stepResult(s, 50, { play: { filled: true } })); // every game 50 (G-23: Find is 0 to 100 too)
     }
   }
 
@@ -125,15 +125,12 @@
 
   const start = (s: StepId) => () => save(`${s}:started`, true);
   // every result brings the crowd in as it is decided, on the touch that ended the play: the more
-  // of everyone you beat (the reveal's own "better than" number), the longer and louder (G-21 R10)
+  // of everyone you beat, the longer and louder (G-21 R10). Since G-23 (ruling 241) a game's
+  // number is how many in 100 you beat, so it is the number itself, held to 0 to 100 (a double
+  // can pay 200 or less than 0)
   const result = (s: StepId) => (r: StepResult) => {
     save(s, r);
-    let n = 0;
-    try {
-      n = card === null ? 0 : stepBetter(card, s, r.hands + r.hunch);
-    } catch {
-      /* the crowd is never worth a broken result */
-    }
+    const n = Math.min(100, Math.max(0, r.hands + r.hunch));
     click('crowd', n);
     clicks.house('reveal');
   };

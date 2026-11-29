@@ -26,9 +26,9 @@
   import { stopParams } from '../lib/config';
   import { markerAt, round } from '../lib/events/stop';
   import { dareStopCard } from '../lib/rules/dare';
-  import { stepResult, type StepId, type StepResult } from '../lib/rules/for-day';
+  import { PLAIN_CAPTION, placeOf, stepResult, type StepId, type StepResult } from '../lib/rules/for-day';
   import { signSub } from '../lib/rules/for-scorecard';
-  import { openStopPoints, peekField, simPeekLine, stopFields } from '../lib/rules/for-stop';
+  import { openStopPoints, peekField, stopFields } from '../lib/rules/for-stop';
   import { BAR, crowdedThird, goScores, stopColumn } from '../lib/rules/for-stop-reveal';
   import { columns, CX, type BulbKind } from '../lib/stage';
   import { tokenMs } from '../lib/tokens';
@@ -48,7 +48,9 @@
   let phase = $state('intro' as Phase);
   /** The game's place in the day, for its sign: ACT I · 1 OF 3 (G-18 FL3). */
   const ORDINAL = signSub('stop');
-  const LINE = 'Stop the light over empty seats.';
+  const LINE = 'Stop the light where the fewest crowd members did.'; // his words (G-23 B2)
+  const LINE_TOP = 'Stop the light where the '; // its space kept in the string: Svelte trims it from markup
+  const LINE_FOOT = 'fewest crowd members did.';
 
   // the light runs once along the bar by itself, at go 1's own speed, then goes dark: nothing is
   // scored and the clock has not started. Decoration: still, half way along, under reduced motion.
@@ -77,7 +79,8 @@
   let peeked = $state(false);
   let go = $state(0);
   // how many goes, said under the call: one since G-20 ruling 180
-  const goesNote = $derived(goes.length === 1 ? 'ONE GO' : `${goes.length} GOES`);
+  // G-23 B2: one go needs no note
+  const goesNote = $derived(goes.length === 1 ? '' : `${goes.length} GOES`);
   let pos = $state(0);
   let dir: 1 | -1 = $state(1);
   let places: number[] = $state([]);
@@ -162,7 +165,8 @@
     places = [...places, pos];
     phase = 'between';
     if (places.length >= goes.length) {
-      result = stepResult('stop', openStopPoints(places, fields), { play: { places: [...places], peeked } });
+      // G-23 ruling 241: the number is how many in 100 of the crowd your stop beats
+      result = stepResult('stop', placeOf(card, 'stop', openStopPoints(places, fields)), { play: { places: [...places], peeked } });
       onresult(result);
       pause = setTimeout(() => (phase = 'reveal'), p.pauseBetweenGoesMs);
     } else {
@@ -213,9 +217,8 @@
   const crowd = $derived(columns(fields.flat(), 0, 1, BAR, PILE));
   const points = $derived(result ? result.hunch : 0);
   const fact = $derived(crowdedThird(fields));
-  const factLines = $derived(fact ? [`${fact.share}% stopped`, fact.third === 'middle' ? 'in the middle.' : `on the ${fact.third}.`] : ['Nobody else', 'played today.']);
-  const peekers = $derived(result ? simPeekLine(card, { peeked, points }) : null);
-  const peekersLine = $derived(peekers ? `Peekers scored ${peekers.peekers} today. The rest, ${peekers.rest}.` : '');
+  // G-23 B3: "in 100", as every game says it, and no second line
+  const factLines = $derived(fact ? [`${fact.share} in 100 stopped`, fact.third === 'middle' ? 'in the middle.' : `on the ${fact.third}.`] : ['Nobody else', 'played today.']);
 
   // each go's number stands over its bulb. Big when the three stand clear of each other; when
   // two stops are close the numbers go smaller and stack, in the order you played them.
@@ -258,7 +261,8 @@
       {/if}
       <StepSign y={34} h={98} name="STOP" sub={ORDINAL} />
       <Shade y={540} />
-      <text x="195" y="596" class="t-body line cream mid" data-line>{LINE}</text>
+      <!-- his line runs past the stage in one: two lines, one sentence (the first keeps its space) -->
+      <text x="195" y="576" class="t-body line cream mid" data-line><tspan x="195">{LINE_TOP}</tspan><tspan x="195" dy="24">{LINE_FOOT}</tspan></text>
       <g bind:this={tapEl} class="hit" role="button" tabindex="0" aria-label={yesterday ? 'Begin: first, a look at yesterday is offered' : 'Start'} data-btn="tap" onpointerdown={press} onclick={click} onkeydown={key}>
         <rect width="390" height="720" fill="transparent" />
         <Call text="Tap to start" note={goesNote} y={652} />
@@ -284,7 +288,7 @@
   <Stage label="Stop: where everyone stopped, and your score">
     <g data-state="reveal" data-points={points} data-places={JSON.stringify((result.play as { places: number[] }).places)} data-peeked={(result.play as { peeked: boolean }).peeked}>
       <Tag label="STOP" gel="var(--stop)" />
-      <Title lines={factLines} sub={peekersLine} />
+      <Title lines={factLines} />
       <TopStage />
       {#each labels as l (l.i)}
         <text x={l.x} y={l.y} class="t-dots dots-{l.size} num mid" data-go-score={l.text} data-col={mine[l.i]}>{l.text}</text>
@@ -293,7 +297,7 @@
       <House counts={crowd} you={mine} rise />
       <Footlights y={250} {results} at="stop" />
       <Shade y={560} />
-      <Score value={points} caption="OF 100" />
+      <Score value={points} caption={PLAIN_CAPTION} />
       <NextButton onclick={onnext} />
     </g>
   </Stage>
@@ -313,7 +317,8 @@
       {#if peeked}<Dots x={195} y={239} text="YESTERDAY" size="s" paint="var(--crowd)" wide />{/if}
       <Footlights y={250} {results} at="stop" />
       <Shade y={560} />
-      <text x="195" y="596" class="t-body line cream mid" data-line>{LINE}</text>
+      <!-- his line runs past the stage in one: two lines, one sentence (the first keeps its space) -->
+      <text x="195" y="576" class="t-body line cream mid" data-line><tspan x="195">{LINE_TOP}</tspan><tspan x="195" dy="24">{LINE_FOOT}</tspan></text>
       <g bind:this={tapEl} class="hit" role="button" tabindex="0" aria-label={phase === 'ready' ? 'Start' : 'Stop the light'} aria-disabled={phase === 'between'} data-btn="tap" onpointerdown={press} onclick={click} onkeydown={key}>
         <rect width="390" height="720" fill="transparent" />
         <g opacity={phase === 'between' ? 0.35 : 1}>

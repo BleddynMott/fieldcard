@@ -26,9 +26,9 @@ async function open(card) {
   // nothing of the day shows before the tap: the crowd's take-off cards come with the light (ruling 130)
   expect((await crowdCards()) === 0, 'no crowd card on Tap to start, got ' + (await crowdCards()));
   expect((await b.eval('document.querySelectorAll("svg.stage .title-l").length')) === 0, 'no title at the large size');
-  // J2: the edge is marked, and the rule is the two lines by the thumb, not a title at the top
+  // J2: the edge is marked, and the rule is one line by the thumb (G-23 B10), not a title at the top
   const lines = await b.eval('[...document.querySelectorAll("[data-line]")].map((t) => t.textContent)');
-  expect(JSON.stringify(lines) === JSON.stringify(['The later, the better.', 'Past the edge pays 0.']), 'the rule by the thumb, got ' + JSON.stringify(lines));
+  expect(JSON.stringify(lines) === JSON.stringify(['As late as you dare.']), 'the rule by the thumb, got ' + JSON.stringify(lines));
   expect(words.includes('THE EDGE'), 'the edge to be marked');
   expect((await b.eval('document.querySelectorAll("svg.stage .t-title:not(.call)").length')) === 0, 'no title at the top while playing');
   const rail = (await railOf(b)).split(' ');
@@ -37,7 +37,7 @@ async function open(card) {
 
 async function check(card, wantNoJump) {
   const { jumpScore } = await vite.ssrLoadModule('/src/lib/rules/for-events.ts');
-  const { stepBetter, stepResult } = await vite.ssrLoadModule('/src/lib/rules/for-day.ts');
+  const { placeOf, stepResult } = await vite.ssrLoadModule('/src/lib/rules/for-day.ts');
   const { fieldsFor } = await vite.ssrLoadModule('/src/lib/rules/fields.ts');
   const { values } = await vite.ssrLoadModule('/src/lib/rules/field.ts');
   await b.waitFor('document.querySelector("[data-state]").dataset.state === "reveal"', 6000, 'the reveal');
@@ -46,12 +46,13 @@ async function check(card, wantNoJump) {
   expect(typeof play.takeoff === 'number' && play.noJump === wantNoJump, `card ${card}: a ${wantNoJump ? 'no-jump' : 'jump'}, got ${JSON.stringify(play)}`);
   expect(play.noJump === play.takeoff < 0, 'noJump to mean a take-off below 0');
   const field = values(fieldsFor(card).longJump.takeoffs);
-  const again = stepResult('jump', jumpScore(play.takeoff, field), { play });
+  // G-23 ruling 241: the number is how many in 100 of the crowd the take-off's score beats
+  const again = stepResult('jump', placeOf(card, 'jump', jumpScore(play.takeoff, field)), { play });
   expect(JSON.stringify(stored) === JSON.stringify(again), `card ${card}: the stored result to be the rules' own: ${JSON.stringify(stored)} against ${JSON.stringify(again)}`);
   expect(stored.hunch === 0 && stored.hands >= 0 && stored.hands <= 100, 'Long jump to pay Hands, 0 to 100');
   const words = await b.text();
   await b.waitFor('document.querySelector("[data-btn=next]")', 4000, 'Next');
-  await resultSays(b, 'Long jump', { points: stored.hands, better: stepBetter(card, 'jump', stored.hands) });
+  await resultSays(b, 'Long jump', { points: stored.hands });
   expect((await crowdCards()) > 0, 'the crowd\'s cards to be up on the reveal');
   // J2: the crowd's cards are marked EVERYONE ELSE, and your planted card YOU (none on a no-jump)
   const marks = await b.eval('[...document.querySelectorAll("[data-mark]")].map((m) => m.dataset.mark + ":" + m.textContent.trim())');
@@ -93,7 +94,8 @@ try {
   expect((await state()) === 'run', 'letting go of a long press on the start not to spend the go');
   const c = await check(46, true);
   expect(c.stored.hands === 0 && c.stored.play.takeoff === -4.2, 'a no-jump to store 0 at the end of the overrun, got ' + JSON.stringify(c.stored));
-  expect(c.words.includes('Over the edge.') && c.words.includes('A no-jump scores nothing.'), 'the no-jump to be told plainly');
+  // G-23 B11: the title alone says it; no second line
+  expect(c.words.includes('Over the edge.') && !c.words.includes('A no-jump scores nothing.'), 'the no-jump told by its title alone');
 
   expect(b.errors.length === 0, 'no page errors, got: ' + b.errors.join('; '));
   console.log(`jump: card 43 took off at ${a.stored.play.takeoff} for ${a.stored.hands}; card 46 never tapped, a no-jump for 0; a double tap and a long press on the start spent nothing; both stored as the rules score them`);

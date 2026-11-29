@@ -11,6 +11,10 @@ import type { RepeatOutcome } from './dare';
 import { values } from './field';
 import { fieldsFor } from './fields';
 import { repeatScore } from './for-events';
+import { placeOf } from './for-day';
+
+/** Repeat's number for a score (G-23 ruling 241): how many in 100 of the crowd it beats. */
+const placed = (card: number, score: number): number => placeOf(card, 'repeat', score);
 
 /** Today's field for Repeat: each player's longest run. */
 export const repeatField = (card: number): number[] => values(fieldsFor(card).repeat.longest);
@@ -56,9 +60,9 @@ export function repeatOffer(card: number, cleared: number, lengths = roundLength
   const up = inTen(lengths[cleared], field);
   return {
     round: cleared,
-    hold: repeatScore(lengths[cleared - 1], 'banked', field),
+    hold: placed(card, repeatScore(lengths[cleared - 1], 'banked', field)),
     nextRound: cleared + 1,
-    next: repeatScore(lengths[cleared], 'banked', field),
+    next: placed(card, repeatScore(lengths[cleared], 'banked', field)),
     inTen: up,
     counts: seatsUp(card, cleared + 1, up).counts,
   };
@@ -84,7 +88,7 @@ export function repeatEnd(card: number, cleared: number, outcome: RepeatOutcome,
   if (outcome === 'banked' && (cleared < 1 || cleared >= lengths.length)) throw new Error('repeatEnd: nothing to bank after that round');
   if (outcome === 'failed' && cleared >= lengths.length) throw new Error('repeatEnd: no round left to miss');
   const field = repeatField(card);
-  const points = repeatScore(clearedLen, outcome, field);
+  const points = placed(card, repeatScore(clearedLen, outcome, field));
   const failed = outcome === 'failed';
   const round = failed ? cleared + 1 : cleared;
   const up = inTen(lengths[round - 1], field);
@@ -94,7 +98,7 @@ export function repeatEnd(card: number, cleared: number, outcome: RepeatOutcome,
     cleared,
     clearedLen,
     points,
-    lost: failed && cleared > 0 ? repeatScore(clearedLen, 'banked', field) : 0,
+    lost: failed && cleared > 0 ? placed(card, repeatScore(clearedLen, 'banked', field)) : 0,
     round,
     inTen: up,
     counts: seats.counts,

@@ -24,11 +24,11 @@ async function ended(card, want) {
   await b.waitFor(`${at('state')} === 'end'`, 6000, 'the end state');
   const r = JSON.parse(await b.eval(at('result')));
   const field = R.fieldLongest(card);
-  const again = R.repeatScore(r.play.clearedLen, r.play.outcome, field);
+  const again = R.placed(card, R.repeatScore(r.play.clearedLen, r.play.outcome, field));
   // and against the screen's own rule, repeatEnd, from the play record (G-18 named check 2)
   const end = R.repeatEnd(card, r.play.cleared, r.play.outcome);
   expect(r.hands === end.points && r.play.clearedLen === end.clearedLen, `card ${card}: stored ${r.hands} to equal repeatEnd's ${end.points}`);
-  expect(r.hands === again, `card ${card}: stored hands ${r.hands} to equal repeatScore from the play record, ${again}`);
+  expect(r.hands === again, `card ${card}: stored hands ${r.hands} to equal placeOf(repeatScore) from the play record, ${again}`);
   expect(r.hunch === 0, 'Repeat to pay no Hunch');
   const { timeMs, ...play } = r.play;
   expect(same(play, want.play), `card ${card}: play ${JSON.stringify(play)} to be ${JSON.stringify(want.play)}`);
@@ -36,7 +36,10 @@ async function ended(card, want) {
   expect(same(r.dares, want.dares), `card ${card}: dares ${JSON.stringify(r.dares)} to be ${JSON.stringify(want.dares)}`);
   // what the step paid is the shared Score at the left, Next the shared one at the right (ruling 123)
   const s = await revealInPlace(b, 'Repeat');
-  expect(s.number === String(r.hands) && s.caption === 'OF 100 · SIMULATED CROWD', `the score at the left to be the stored ${r.hands}, OF 100, got ${JSON.stringify(s)}`);
+  expect(s.number === String(r.hands) && s.caption === 'IN 100', `the score at the left to be the stored ${r.hands}, IN 100, got ${JSON.stringify(s)}`);
+  // G-23 B9: the end's title alone
+  const t = await b.text();
+  expect(!/You beat|got this far|is gone|A miss pays|cleared round/.test(t), `card ${card}: no lines under the end's title, got ${t}`);
   expect((await b.eval(at('points'))) === String(r.hands), 'the number shown to be the number stored');
   // Next is deaf for a moment after the end opens (a double tap on Bank lands on it)
   // Next is deaf for a moment after the end opens; then a real tap opens the interval, its curtain
@@ -68,16 +71,21 @@ try {
       await pressBack(b, seq, 1, lengths[0]);
       await b.waitFor(`${at('state')} === 'bank'`, 4000, 'bank or go on after round 1');
     });
-    const hold1 = R.repeatScore(lengths[0], 'banked', field);
+    const hold1 = R.placed(card, R.repeatScore(lengths[0], 'banked', field));
+    const next1 = R.placed(card, R.repeatScore(lengths[1], 'banked', field));
     expect((await b.eval(at('hold'))) === String(hold1), `card ${card}: the flap number after round 1 to be ${hold1}`);
-    expect((await b.text()).includes(`Bank ${hold1}`), `a button that says Bank ${hold1}`);
-    expect((await b.text()).includes('OF 100 · SIMULATED CROWD'), 'the bank screen to keep its SIMULATED CROWD line (ruling 128)');
+    // G-23 B8: the question, one fact, and the numbers on the buttons; no SIMULATED CROWD
+    const bank = await b.text();
+    const offer = R.repeatOffer(card, 1);
+    expect(bank.includes(`Bank ${hold1}`) && bank.includes(`Go on: ${next1} or 0`), `buttons that say Bank ${hold1} and Go on: ${next1} or 0`);
+    expect(bank.includes('Bank or go on?') && bank.includes(`${offer.inTen === 0 ? 'Fewer than 1' : offer.inTen} in 10 cleared round 2.`), 'the question and its one fact');
+    expect(!/SIMULATED CROWD|makes it|Miss a round/.test(bank), 'no SIMULATED CROWD and no second or third line on the bank screen');
     await b.press('b');
     await pressBack(b, seq, 2, lengths[1]);
     await b.waitFor(`${at('state')} === 'bank'`, 4000, 'bank or go on after round 2');
     await heard(b, 'Repeat, banked', ['press', 'crowd'], () => b.press('a'), ['flaps']); // the hold stays the number shown: no second run
     const a = await ended(card, { play: { cleared: 2, clearedLen: lengths[1], outcome: 'banked' }, dares: { taken: 1, offered: 2, cameOff: 1 } });
-    expect(a.hands === R.repeatScore(lengths[1], 'banked', field), 'banking after round 2 to pay round 2');
+    expect(a.hands === R.placed(card, R.repeatScore(lengths[1], 'banked', field)), 'banking after round 2 to pay round 2');
 
     // (b) clear one round, go on, then press wrong
     await open(card);
@@ -118,10 +126,10 @@ try {
       }
     }
     const all = await ended(card, { play: { cleared: 4, clearedLen: 10, outcome: 'finished' }, dares: { taken: 3, offered: 3, cameOff: 3 } });
-    expect(all.hands === R.repeatScore(10, 'finished', R.fieldLongest(card)), 'all ten lamps to pay the top score');
+    expect(all.hands === R.placed(card, R.repeatScore(10, 'finished', R.fieldLongest(card))), 'all ten lamps to pay the top score');
   }
   expect(b.errors.length === 0, 'no page errors, got: ' + b.errors.join('; '));
-  console.log('repeat: on cards 43 and 44, two rounds then bank, and a go-on then a miss; on card 45 all four rounds (4, 6, 8, 10); stored points equal repeatScore recomputed in Node');
+  console.log('repeat: on cards 43 and 44, two rounds then bank, and a go-on then a miss; on card 45 all four rounds (4, 6, 8, 10); stored points equal placeOf(repeatScore) recomputed in Node');
 } finally {
   await b.close();
   await R.close();
