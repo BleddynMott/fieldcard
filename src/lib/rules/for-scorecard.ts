@@ -59,8 +59,8 @@ export const ACT_NAME = ['I', 'II', 'III'];
 /** Which act a game is in, 0 to 2; -1 for a step off the card. */
 export const actOf = (step: StepId): number => ACTS.findIndex((a) => (a as StepId[]).includes(step));
 
-/** The interval after an act (FL3): that act's three lamps with what they paid, the points so far
- *  (the day's points from what is played; never your place, which Find yourself asks for), and
+/** The interval after an act (FL3): that act's three lamps with what they paid, the day so far
+ *  (the average of what is played, G-23 ruling 242), and
  *  the next act's games by name. act: 0 or 1 (after the third act comes the scorecard). */
 export function interval(results: Partial<Record<StepId, StepResult>>, act: 0 | 1): { lamps: RailLamp[]; points: number; next: string[] } {
   const all = railLamps(results, null);

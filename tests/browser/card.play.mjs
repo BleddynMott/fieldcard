@@ -10,7 +10,7 @@
 //   Card 43 (INK asks G1, how much slower): peek; Count kept; Repeat gone on once, then banked;
 //   Pair kept and doubled; INK eleven right.
 //   Card 44 (INK asks G2, a drawing): blind; Count switched; Repeat banked at once; Pair
-//   switched and banked; Long jump never tapped; INK eleven right.
+//   carried on past the four and banked; Long jump never tapped; INK eleven right.
 // One lever a day, on Pair (G-20 ruling 178): Count and Hide and Seek go from the answer
 // straight to the reveal, and the test fails if any of them shows a lever.
 // Each step is driven the way its own play test drives it; the places on the drawing (the arc
@@ -231,7 +231,8 @@ try {
     if (meet.four.length > 0) {
       await b.waitFor('document.querySelector("output[data-key]").dataset.state === "four"', 4000, 'the four');
       expect((await out('offered')) === String(offered), `keep or switch to be ${offered ? 'offered' : 'skipped'} on card ${card}`);
-      await b.press(offered ? (c.meet === 'keep' ? 'a' : 'b') : 'on');
+      // the four are shown, not offered (G-23 ruling 245, revised): Carry on
+      await b.press('on');
     }
     await b.waitFor('!["play", "four"].includes(document.querySelector("output[data-key]").dataset.state)', 4000, 'Pair to leave keep or switch');
     expect((await out('state')) === 'lever', "Pair's lever straight after keep or switch");
@@ -239,8 +240,8 @@ try {
     await b.waitFor('document.querySelector("output[data-key]").dataset.state === "reveal"', 5000, "Pair's reveal after the lever");
     const result = JSON.parse(await out('result'));
     const p = result.play;
-    expect(p.blind === board.twin && p.choice === c.lever && result.dares?.offered === 1 && p.offered === offered && p.kept === (!offered || c.meet === 'keep'), `Pair's record to be what was played, with its one dare, got ${JSON.stringify(result)}`);
-    return { result, did: `tapped the twin in ${p.ms} ms, ${offered ? (p.kept ? 'kept it against the four' : "switched to the four's") : 'the four agreed'}, ${c.lever}`, kept: offered && p.kept, switched: offered && !p.kept };
+    expect(p.blind === board.twin && p.choice === c.lever && result.dares?.offered === 1 && p.offered === offered && p.kept === true, `Pair's record to be what was played, with its one dare, got ${JSON.stringify(result)}`);
+    return { result, did: `tapped the twin in ${p.ms} ms, ${offered ? 'the four disagreed' : 'the four agreed'}, carried on, ${c.lever}`, kept: false, switched: false };
   }
 
   async function ink(card, c) {

@@ -115,7 +115,7 @@ export interface HideSeekOutcome {
   seekPoints: number; // the Seek half, 0 to 100: 100 for the biggest crowd one look could light (ruling 233)
   base: number; // Hide and Seek's own score, 0 to 100: the mean of the two halves
   place: number; // the number (G-23 ruling 241): how many in 100 of the crowd the base beats
-  right: boolean; // base 50 or more (G-06 ruling 11, revised)
+  right: boolean; // the number 50 or more (G-06 ruling 11, revised; G-23 ruling 241)
   points: number; // what the step pays: after the dare, -100 to 200; with no lever, the base
   result: StepResult;
 }

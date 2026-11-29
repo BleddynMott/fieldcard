@@ -1,7 +1,7 @@
 <script lang="ts">
   // G-18 FL3: the interval after act I or act II (three games each; act III has two since G-20). The curtain is down; the act's sign hangs
   // on it; the act's lamps stand in their lights with what each paid; under them the points
-  // so far (never your place: Find yourself asks for that) and the next act's games. One
+  // so far (the average of the games played, G-23 ruling 242) and the next act's games. One
   // button goes on. It is not a step: it stores nothing, and leaving here loses nothing.
   import Button from '../components/stage/Button.svelte';
   import Dots from '../components/stage/Dots.svelte';

@@ -1,5 +1,5 @@
 // Find yourself on the meter (G-15): what the screen needs that is not a score. The score itself is
-// read.ts findYourself on for-day.ts placeSoFar (G-18 ruling 165); nothing here changes a number of theirs.
+// for-day.ts placeOf on findBaseOf against dayBeforeFind (G-23 rulings 241, 243); nothing here changes a number of theirs.
 // Pure; rulings 101 to 104 in tasks/G-15-find.md.
 
 /** How many cards can stand in each tenth of the rim, two abreast, before the stack leaves the

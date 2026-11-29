@@ -20,7 +20,6 @@
   import Stage from '../components/stage/Stage.svelte';
   import Tag from '../components/stage/Tag.svelte';
   import Title from '../components/stage/Title.svelte';
-  import TwoButtons from '../components/stage/TwoButtons.svelte';
   import type { DareChoice } from '../lib/rules/dare';
   import { doubles, type StepId, type StepResult } from '../lib/rules/for-day';
   import { fourTally, pairFound, pairLook, pairMeet, pairOutcome, pairPickCard, pairStake, type PairMeet } from '../lib/rules/for-pair';
@@ -129,8 +128,8 @@
       : [tally.others === tally.of ? (tally.of === 4 ? 'All four chose' : `All ${tally.of} chose`) : `${tally.others} of ${tally.of} chose`, 'another one.'],
   );
   const holding = $derived(CX10.map((_, c) => (c >= 5 - Math.ceil(tally.of / 2) && c < 5 - Math.ceil(tally.of / 2) + tally.of ? 1 : 0)));
-  // what your final tap did (G-23 ruling 245: after keep or switch, the tap that scores is pick)
-  const told = $derived(!stored ? '' : pick === board.twin ? `Found in ${(ms / 1000).toFixed(1)} s${right ? '' : ', slower than most'}.` : 'Your tap missed.');
+  // what your tap did: the one you locked in is the one that scores (ruling 245, revised)
+  const told = $derived(!stored ? '' : blind === board.twin ? `Found in ${(ms / 1000).toFixed(1)} s${right ? '' : ', slower than most'}.` : 'Your tap missed.');
   const label = $derived({ ready: 'Pair: get ready', play: 'Pair: tap the twin of the lit shadow', four: 'Pair: what four of the crowd tapped', lever: 'Pair: double or bank', reveal: 'Pair: the twin' }[phase]);
 </script>
 
@@ -164,11 +163,9 @@
       <Title lines={fourTitle} />
       <House counts={holding} xs={CX10} rows={3} y0={568} dy={40} seed={191} />
       <Shade y={590} />
-      {#if offered}
-        <TwoButtons y={630} a="Keep mine" b="Switch" ona={() => settle(true)} onb={() => settle(false)} />
-      {:else}
-        <Button y={630} label="Carry on" onclick={() => settle(true)} id="on" />
-      {/if}
+      <!-- G-23 ruling 245, as revised after review: your own tap is your answer, so the four are
+           shown, not offered; switching to them would hand over their answer at your time -->
+      <Button y={630} label="Carry on" onclick={() => settle(true)} id="on" />
     {:else if phase === 'reveal' && stored}
       <Title lines={[found === null ? 'The twin.' : `${found} in 100 found it.`]} sub={told} />
       <Heads rows={[[560, 1.7, 13], [610, 2.2, 10], [676, 2.8, 8]]} rim="var(--pair-rim)" seed={191} />

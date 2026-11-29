@@ -13,7 +13,8 @@ import { fieldsFor } from './fields';
 import { repeatScore } from './for-events';
 import { placeOf } from './for-day';
 
-/** Repeat's number for a score (G-23 ruling 241): how many in 100 of the crowd it beats. */
+/** Repeat's number for a score (G-23 ruling 241): repeatScore is already how many in 100 of the
+ *  crowd it beats, so placeOf only rounds it (Repeat is not RANKED). */
 const placed = (card: number, score: number): number => placeOf(card, 'repeat', score);
 
 /** Today's field for Repeat: each player's longest run. */

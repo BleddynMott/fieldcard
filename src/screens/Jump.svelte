@@ -167,8 +167,6 @@
   });
 
   const title = $derived(!fact ? '' : { over: 'Over the edge.', late: 'Later than most.', ahead: 'Ahead of most.', early: 'Most went later.' }[fact.band]);
-  // G-23 B11: the title alone; "Over the edge." says why a no-jump paid nothing
-  const sub = '';
   // J2: a plate on one of the crowd's cards (the card left of the runway nearest the middle of
   // the stage, so its plate clears the title), and one on your planted card
   const crowdMark = $derived.by(() => {
@@ -243,7 +241,7 @@
     <!-- G-18 FL1: it opens on its sign; once the light runs, the tag -->
     {#if phase === 'ready'}<StepSign y={34} h={98} name={SHORT.jump} sub={signSub('jump')} />{:else}<Tag label="LONG JUMP" {gel} />{/if}
     {#if phase === 'reveal'}
-      <Title lines={[title]} {sub} />
+      <Title lines={[title]} />
       {#if crowdMark}<g data-mark="crowd"><Plate x={crowdMark.x} y={crowdMark.y} text="EVERYONE ELSE" paint="var(--crowd)" lead={crowdMark.lead} /></g>{/if}
       {#if fact && !fact.noJump}<g data-mark="you"><Plate x={youMark.x} y={youMark.y} text="YOU" lead={youMark.lead} /></g>{/if}
     {/if}
@@ -264,7 +262,3 @@
     {/if}
   </g>
 </Stage>
-
-<style>
-
-</style>

@@ -1,6 +1,6 @@
-// How a day adds up (R-20: the day's points are the sum of each step's points after its dare),
-// what a double pays on the 0-to-100 scale, and the simulated field's day, so the scorecard can
-// say "better than N in 100 today". The steps and their order are src/lib/run.ts.
+// How a day adds up (G-23 ruling 242: the day is the average of what each game paid after its
+// dare), what a double pays on the 0-to-100 scale, each game's number (placeOf, ruling 241), and
+// the simulated field's day, scored the same way. The steps and their order are src/lib/run.ts.
 // STAND-IN (G-05 ruling 6) and rulings 8 to 19 in tasks/G-06-home.md. Pure and seeded.
 import { config } from '../config';
 import { crowdFor } from '../crowd';
@@ -41,7 +41,7 @@ export const BUCKET: Record<StepId, 'hands' | 'hunch'> = {
   pair: 'hands',
   sort: 'hands',
   read: 'hunch',
-  ink: 'hands', // INK's guess pays its Hunch as extraHunch (ruling 185)
+  ink: 'hands', // INK's play and guess are one number since G-23 (ruling 241), paid as Hands
   find: 'hunch',
 };
 
@@ -69,8 +69,8 @@ const whole = (x: number, who: string) => {
   return Math.round(x);
 };
 
-/** A step's result from its 0-to-100 base, in the step's own bucket. extraHunch: keep-or-switch's
- *  Hunch (R-7), which is always Hunch whatever the step. */
+/** A step's result from its number, in the step's own bucket. extraHunch: a Hunch on top, always
+ *  Hunch whatever the step (keep or switch's, until G-23 ruling 245; no card game passes one now). */
 export function stepResult(step: StepId, points: number, o: { extraHunch?: number; dares?: Dares; play?: unknown } = {}): StepResult {
   const pts = whole(points, `stepResult(${step})`);
   const extra = whole(o.extraHunch ?? 0, `stepResult(${step}) extraHunch`);
@@ -158,7 +158,7 @@ export function leverAsk(step: StepId, p = screens().dares): { title: string; su
   const kind = p.right[step];
   if (!kind) throw new Error(`leverAsk: ${step} has no double`);
   if (kind === 'perfect') return { title: 'All in order?', sub: 'Right is all five in order.' };
-  // Pair's lever rides your own tap, locked in before you met the four (ruling 192)
+  // Pair's lever rides your own tap, locked in before you met the four (ruling 192; G-23 ruling 245)
   // G-23 B16: the question alone; the lever's lamps show what it pays
   if (kind === 'half' && step === 'pair') return { title: 'Found it, and quick?', sub: '' };
   if (kind === 'half') return { title: `Sure of ${p.halfAt}?`, sub: `Right is a score of ${p.halfAt} or more.` };
@@ -414,7 +414,8 @@ export const BEFORE_FIND: CardStep[] = STEPS.filter((s) => s !== 'find');
  *  paid, a game not played counting 0, rounded. Find yourself's truth is this number. */
 export function dayBeforeFind(results: Partial<Record<StepId, StepResult>>): number {
   const sum = BEFORE_FIND.reduce((t, s) => t + (results[s] ? whole(results[s]!.hands, 'dayBeforeFind') + whole(results[s]!.hunch, 'dayBeforeFind') : 0), 0);
-  return Math.round(sum / BEFORE_FIND.length);
+  // held to the dial's 0 to 100: a doubled Pair (200) or a lost double can take seven games past it
+  return Math.min(100, Math.max(0, Math.round(sum / BEFORE_FIND.length)));
 }
 
 /** The personality word and its line (Z4, R-12), from your dares today against the field's. The

@@ -1,8 +1,10 @@
 <script lang="ts">
   // Find yourself (picked screens m0 and m1): the meter. You push the needle to where you think
-  // you will finish today, LAST to BEST, and lock it: the number the scorecard then shows (G-18 F2). Then, on the same dial: the needle falls back
-  // (or climbs) to where you really came and leaves a dashed ghost where you said; everyone's
-  // guesses come up as cards standing on the rim, with the HALF line through them.
+  // you will finish today, LAST to BEST, and lock it: your day over the seven games before this
+  // one (G-23 ruling 243; the scorecard's average of eight adds this game's own number, so it can
+  // differ by a few). Then, on the same dial: the needle falls back (or climbs) to where you
+  // really came and leaves a dashed ghost where you said; everyone's guesses come up as cards
+  // standing on the rim.
   // The truth is for-day.ts dayBeforeFind (G-23 ruling 243) and the score is placeOf on findBaseOf; this screen only
   // draws them (G-06 spec 4). Rulings 100 to 106 in tasks/G-15-find.md. G-18 FL1: it opens on
   // its sign (the last game) with its question by the thumb; a footlight a game under the sign.

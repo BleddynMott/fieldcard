@@ -165,9 +165,10 @@ export function pairOutcome(card: number, mine: PairPlay, choice: DareChoice | n
   const crowd = mine.meet.crowd;
   const offered = crowd !== undefined && crowd !== mine.blind;
   const kept = offered ? mine.kept : true;
-  // G-23 ruling 245: keep or switch pays no Hunch, so your final tap is what counts, at your time
-  const final = kept ? mine.blind : (crowd as number);
-  const twin = final === board.twin;
+  // G-23 ruling 245 (revised after review): the tap you locked in is your answer, at your time.
+  // A switch that counted handed you the four's answer at your blind tap's time (a wrong tap at
+  // 0.6 s then a switch paid 64 on average against the crowd's 34), so the screen offers none.
+  const twin = mine.blind === board.twin;
   const base = pairPickScore(twin, mine.ms, field);
   const place = placeOf(card, 'pair', base);
   const right = rightFor('pair', { twin, base });

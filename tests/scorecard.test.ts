@@ -6,8 +6,8 @@ import { ACTS, actOf, footlights, interval, personalityLine, railLamps, signSub,
 const cards = Array.from({ length: 60 }, (_, i) => i + 1);
 type Results = Partial<Record<StepId, StepResult>>;
 
-/** The day App.svelte fills for ?at=scorecard: every step at 50, Find at -10. */
-const filled = (): Results => Object.fromEntries(STEPS.map((s) => [s, stepResult(s, s === 'find' ? -10 : 50, { play: { filled: true } })]));
+/** The day App.svelte fills for ?at=scorecard: every step at 50 (G-23: Find is 0 to 100 too). */
+const filled = (): Results => Object.fromEntries(STEPS.map((s) => [s, stepResult(s, 50, { play: { filled: true } })]));
 
 /** A day with everything a footlight can show: a wrong double, right doubles, a left step, a zero. */
 const varied = (): Results => ({
@@ -48,8 +48,8 @@ describe('the share text', () => {
 
   it('the filled day: the numbers are the record’s', () => {
     const day = dayRecord(43, filled());
-    // eight games since G-20: seven at 50 and Find at -10 (the test fill): 340 over 8 is 42.5, so 43
-    expect(shareText(day, 43)).toBe('Fieldcard 43\nDay 43 · the average of 8 games · simulated crowd');
+    // eight games since G-20, every one filled at 50: the average is 50
+    expect(shareText(day, 43)).toBe('Fieldcard 43\nDay 50 · the average of 8 games · simulated crowd');
   });
 
   it('over 60 cards: the same twice, two lines, words and numbers only, no link', () => {
@@ -123,11 +123,11 @@ describe('three acts and the interval between them (G-18 FL3)', () => {
 });
 
 describe('the footlights', () => {
-  it('worked example: the filled day is seven lit lamps at 50 and Find dark at −10', () => {
+  it('worked example: the filled day is eight lit lamps at 50', () => {
     const lamps = footlights(dayRecord(43, filled()), filled());
     expect(lamps.map((l) => l.step)).toEqual(['stop', 'count', 'repeat', 'jump', 'hideseek', 'pair', 'ink', 'find']);
-    expect(lamps.map((l) => l.text)).toEqual(['50', '50', '50', '50', '50', '50', '50', '−10']);
-    expect(lamps.map((l) => l.state)).toEqual(['lit', 'lit', 'lit', 'lit', 'lit', 'lit', 'lit', 'dark']);
+    expect(lamps.map((l) => l.text)).toEqual(['50', '50', '50', '50', '50', '50', '50', '50']);
+    expect(lamps.map((l) => l.state)).toEqual(['lit', 'lit', 'lit', 'lit', 'lit', 'lit', 'lit', 'lit']);
   });
 
   it('worked example: a wrong double is a loss, a left step is left, a zero is dark, Find below zero is not a loss', () => {

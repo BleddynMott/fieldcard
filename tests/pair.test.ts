@@ -113,26 +113,30 @@ describe("the four (R-11) and the reveal's fact", () => {
   });
 });
 
-describe('a play adds up from the rules (worked by hand; G-23 ruling 245: your final tap counts, no Hunch)', () => {
+describe('a play adds up from the rules (worked by hand; G-23 ruling 245, revised: your own tap, no Hunch)', () => {
   const field = [2000, null, 4000, 3000];
-  it('right in 3000 ms, kept against a crowd that was wrong, doubled: 2 x 63, and nothing else', () => {
+  it('right in 3000 ms, doubled: 2 x 63, and nothing else', () => {
     const base = pairPickScore(true, 3000, field);
     expect(base).toBe(63);
     const points = dared(base, rightFor('pair', { twin: true, base }), 'double');
     expect(points).toBe(126);
     expect(stepResult('pair', points)).toEqual({ hands: 126, hunch: 0 });
   });
-  it('right, then switched to a crowd that was wrong: the final tap is wrong, so 0', () => {
-    expect(pairPickScore(false, 3000, field)).toBe(0);
-  });
-  it('wrong, then switched to the twin: the final tap is the twin, scored at your own time', () => {
-    expect(pairPickScore(true, 3000, field)).toBe(63);
-    expect(rightFor('pair', { twin: true, base: 63 })).toBe(true);
-  });
   it('a miss pays nothing, banked or doubled', () => {
+    expect(pairPickScore(false, 3000, field)).toBe(0);
     expect(rightFor('pair', { twin: false, base: 0 })).toBe(false);
     expect(dared(0, false, 'double') === 0).toBe(true);
     expect(dared(0, false, 'bank')).toBe(0);
+  });
+  it('by hand through pairOutcome on card 21: a wrong tap the four would have fixed is still wrong (a wrong double costs the stake)', () => {
+    const b = pairPickCard(21);
+    const meet = { ...pairMeet(21, 'key-a'), crowd: b.twin };
+    const wrong = b.shapes.findIndex((_, i) => i !== b.lit && i !== b.twin);
+    for (const kept of [true, false]) {
+      const o = pairOutcome(21, { blind: wrong, ms: 600, meet, kept }, 'double');
+      expect([o.base, o.place, o.right, o.paid]).toEqual([0, 0, false, -o.stake]);
+      expect(o.stake).toBe(pairStake(21, 600));
+    }
   });
 });
 
@@ -203,7 +207,7 @@ describe("Pair's lever (G-20 rulings 177, 178): it stakes what finding the twin 
     expect(pairStake(30, 600000)).toBe(Math.round((misses / f.length) * 100));
   });
 
-  it('over 60 cards, for the twin and a wrong shape, bank and double: P, 2P, 0, -P; your final tap counts, no Hunch (G-23 ruling 245)', () => {
+  it('over 60 cards, for the twin and a wrong shape, bank and double: P, 2P, 0, -P; your own tap counts, no Hunch (G-23 ruling 245, revised)', () => {
     for (const c of cards) {
       const b = pairPickCard(c);
       const meet = pairMeet(c, 'key-a');
@@ -215,8 +219,8 @@ describe("Pair's lever (G-20 rulings 177, 178): it stakes what finding the twin 
           expect(placeOf(c, 'pair', P)).toBe(P);
           for (const kept of [true, false]) {
             const offered = meet.crowd !== undefined && meet.crowd !== blind;
-            const final = offered && !kept ? (meet.crowd as number) : blind;
-            const twin = final === b.twin;
+            // the tap you locked in scores, whatever the record says of keep (ruling 245, revised)
+            const twin = blind === b.twin;
             const right = twin && P >= 50;
             const bank = pairOutcome(c, { blind, ms, meet, kept }, 'bank');
             const dbl = pairOutcome(c, { blind, ms, meet, kept }, 'double');

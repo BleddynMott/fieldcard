@@ -366,6 +366,17 @@ describe('the day adds up (R-20)', () => {
     }
   }, 60_000);
 
+  it('over 10 cards: a player with a crowd member\'s base gets that member\'s number, within 1 (you are scored as the crowd is)', () => {
+    for (const c of cards.slice(0, 10)) {
+      const F = fieldDay(c);
+      for (const s of STEPS) {
+        for (const i of [0, 37, 111, 250, 399]) {
+          expect(Math.abs(placeOf(c, s, F.base[s][i]) - F.paid[s][i])).toBeLessThanOrEqual(1);
+        }
+      }
+    }
+  });
+
   it('placesWithin by hand: ties half, a miss 0', () => {
     // five players: 0 is a miss; 40, 40 tie; 70 beats three of the other four, 90 all four
     expect(placesWithin([0, 40, 40, 70, 90])).toEqual([0, 38, 38, 75, 100]);

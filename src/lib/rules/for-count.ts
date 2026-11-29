@@ -1,6 +1,6 @@
 // Count's own helpers (G-08): the day's truth and crowd, the 13 numbers of the rail laid straight,
 // the crowd's hill under them, and the one place Count's result is put together from the rules
-// (countScore, rightFor, paidFor, meetHunch, stepResult). Nothing here sets a number of its own:
+// (countScore, placeOf, rightFor, paidFor, stepResult). Nothing here sets a number of its own:
 // every score comes from the functions it calls. Pure and seeded; rulings 34 to 36 in
 // tasks/G-08-count.md.
 import { countParams } from '../config';
@@ -111,8 +111,8 @@ export interface CountOutcome {
   base: number;
   /** The number (G-23 ruling 241): how many in 100 of the crowd the base beats. */
   place: number;
-  /** What "right" would mean for the lever, as rightFor rules it (G-06 ruling 11: the base is 50
-   *  or more); worked out on a day with no lever too, where it changes nothing paid. */
+  /** What "right" would mean for the lever, as rightFor rules it (G-06 ruling 11: the number is
+   *  50 or more); worked out on a day with no lever too, where it changes nothing paid. */
   right: boolean;
   /** What the step pays in Hands: after the dare, or the base as it is with no lever (paidFor). */
   points: number;

@@ -1,5 +1,5 @@
 // G-12: Pair played through by tap from Ready to Next, on several cards: the twin tapped on one
-// and a wrong shape on others, keep on one and switch on another where the four disagree. Since
+// and a wrong shape on others, the four disagreeing on three (they are shown, not offered: G-23 ruling 245, revised). Since
 // G-20 (rulings 177, 178) Pair carries the one lever, after keep or switch: it stakes P, what
 // finding the twin pays at your time, so bank pays P or 0 and double 2P or -P. The lever's four
 // numbers are read off the page and checked against P worked out here by hand from the field.
@@ -32,9 +32,9 @@ try {
   };
   const cases = [
     { name: 'the twin, the four agree, banked', twin: true, offered: false, meet: null, waitMs: 2600, choice: 'bank' },
-    { name: 'a wrong shape, switch, doubled', twin: false, offered: true, meet: 'switch', waitMs: 0, choice: 'double' },
-    { name: 'a wrong shape, keep, banked', twin: false, offered: true, meet: 'keep', waitMs: 0, choice: 'bank' },
-    { name: 'the twin, the four disagree, keep, doubled', twin: true, offered: true, meet: 'keep', waitMs: 600, choice: 'double' },
+    { name: 'a wrong shape, the four disagree, carried on, doubled', twin: false, offered: true, meet: null, waitMs: 0, choice: 'double' },
+    { name: 'a wrong shape, the four disagree, carried on, banked', twin: false, offered: true, meet: null, waitMs: 0, choice: 'bank' },
+    { name: 'the twin, the four disagree, carried on, doubled', twin: true, offered: true, meet: null, waitMs: 600, choice: 'double' },
   ];
   const used = [];
   for (const c of cases) {
@@ -92,13 +92,10 @@ try {
     const t = P.fourTally(meet.four, tap);
     expect(t.others === 0 ? /All four chose \| yours\./.test(said) : t.others === 4 ? /All four chose \| another one\./.test(said) : said.includes(`${t.others} of 4 chose | another one.`), 'the title to be a fact from the four, got: ' + said.slice(0, 160));
     expect((await out('result')) === '', 'nothing stored before keep or switch is settled');
-    // Switch and Carry on are double-tapped where Next will be (G-18: Next is deaf for a moment)
-    if (c.offered && c.meet !== 'switch') await b.press('a');
-    else if (c.offered) await doubleTapStays(b, 284, 645, 'pair', 'Pair, Switch');
-    else {
-      expect((await b.eval('!!document.querySelector("[data-btn=a]")')) === false, 'no keep or switch when the four agree with you');
-      await doubleTapStays(b, 284, 645, 'pair', 'Pair, Carry on');
-    }
+    // G-23 ruling 245 (revised): the four are shown, never offered; Carry on, double-tapped where
+    // Next will be (G-18: Next is deaf for a moment)
+    expect((await b.eval('!!document.querySelector("[data-btn=a]") || !!document.querySelector("[data-btn=b]")')) === false, 'no keep or switch: your own tap is your answer');
+    await doubleTapStays(b, 284, 645, 'pair', 'Pair, Carry on');
     // the lever follows keep or switch (G-20 ruling 178)
     await b.waitFor('document.querySelector("output").dataset.state !== "four"', 4000, 'the four to be left');
     expect((await out('state')) === 'lever', 'the lever straight after keep or switch, got ' + (await out('state')));
@@ -120,12 +117,11 @@ try {
     // the stored result against the rules, from the play record alone
     const stored = JSON.parse(await out('result'));
     const play = stored.play;
-    expect(play.blind === tap && play.choice === c.choice && play.offered === c.offered && play.kept === (c.meet !== 'switch'), 'the play record to be what was played: ' + JSON.stringify(play));
+    expect(play.blind === tap && play.choice === c.choice && play.offered === c.offered && play.kept === true, 'the play record to be what was played: ' + JSON.stringify(play));
     expect(JSON.stringify(play.four) === JSON.stringify(meet.four) && play.crowd === meet.crowd, 'the four and the crowd in the record to be the rules\' for this key');
     expect(Number.isInteger(play.ms) && play.ms >= c.waitMs && play.ms < c.waitMs + 4000, 'the time to run from the shapes showing to Lock in, got ' + play.ms);
-    // G-23 ruling 245: keep or switch pays no Hunch, so your final tap is the one scored
-    const final = play.kept ? play.blind : play.crowd;
-    const twin = final === board.twin;
+    // G-23 ruling 245 (revised): the tap you locked in is the one scored, and pays no Hunch
+    const twin = play.blind === board.twin;
     // P by hand: the share of the field's blind taps that finding the twin at this time beats,
     // a miss beaten, a slower tap beaten, a tie half (G-20 ruling 178)
     const field = P.pairField(c.card).ms;
@@ -153,11 +149,11 @@ try {
     await paidSays(b, 'Pair', { paid: stored.hands, caption: D.leverCaption(base, right, c.choice, 'pair'), choice: c.choice, right });
     expect(stored.hunch === hunch, 'no Hunch stored (G-23 ruling 245)');
     expect((await b.eval('document.querySelector("[data-truth]").dataset.truth')) === String(board.twin), 'the white ring to be on the twin');
-    expect((await b.eval('document.querySelector("[data-mine]").dataset.mine')) === String(c.meet === 'switch' ? meet.crowd : tap), 'your yellow light to be on your final pick');
+    expect((await b.eval('document.querySelector("[data-mine]").dataset.mine')) === String(tap), 'your yellow light to be on your tap');
     const end = await b.text();
     expect(end.includes(`${P.pairFound(c.card)} in 100 found it.`), 'the fact line from the field');
     expect(!end.includes('Hunch '), 'no wording of the screen\'s own for the Hunch');
-    expect(end.includes(twin ? 'Found in ' : 'Your tap missed.'), 'the line under the fact to say what your final tap did');
+    expect(end.includes(twin ? 'Found in ' : 'Your tap missed.'), 'the line under the fact to say what your tap did');
     await b.press('next');
     await b.waitFor('document.querySelector("[data-screen]").dataset.screen === "interval"', 4000, 'Next to reach the interval after act II (G-18 FL3)');
     await b.sleep(450);
