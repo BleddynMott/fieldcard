@@ -3,7 +3,7 @@
 ## Restart point (update after every step)
 
 - **Done:** parts A to F built and committed on `g20-eight`; the K05 review of A to F (36 findings; taken and left in the Log); part G's listening page drawn and committed (`design/directions/sound-g20.html`).
-- **Next:** **stopped for his pick of the sound** (ruling 186), and his word on rulings 192 (Pair's lever rides your own tap) and 193 (Hide and Seek's two "your"s). Nothing of the new sound is built.
+- **Next:** his word on rulings 192 (Pair's lever rides your own tap) and 193 (Hide and Seek's two "your"s), and finding 16 (INK's lamps by colour only); then his sign and the merge. **Part G moved to `G-21-sound.md`** (G-21 ruling 194), after his words of 29 Nov: "I have tsted teh game and is good" and the sound is not bold enough.
 - **Rulings:** 177 to 191, at the bottom. G-19's are 170 to 176.
 
 Size: project, and why: it removes two games (Sort, the graph read on Repeat) and builds a new one (INK) with three guess forms, moves the one lever, changes three signed parts of `config/games.json` on his word (Stop's goes, Count's and Pair's difficulty), reshapes the acts to eight games, and redesigns the sound. The interview is his words below; my readings are marked as mine.
