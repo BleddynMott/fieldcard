@@ -94,6 +94,8 @@ User can now:
   - **Checks on 721f9bc:** `CI=1 bash scripts/ci-checks.sh` → 426 tests, `ci-checks: all passed`; `bash scripts/design-check.sh` → `design-check: pass`; `bash scripts/play-checks.sh` → `play-checks: 12 passed` (one run).
   - **Left (reviews stop at round 3; K05):** the un-mute lamp on a visit that began muted is silent (its file is not in yet when it is tapped; the next touch is heard). The field warm-up runs near first paint (57 ms on the Mac; low). The setup-failure test runs on a frozen copy of the stand-in context (low). From rounds 1 and 2, as listed there: no limiter (B6), Safari's loop seam (B10), iOS 14.4 and older (B11), the lever's catch as a flap tick (S3), the house at x2.2 under the crowd (S5), INK's filters on a phone (S7), the silent switch (S8), the first finger touch heard on its lift.
 
+- 29 Nov. **His ear on the phone:** "the clapping is a bit abrasive too loud. also on double or nothing it starts too soon as the last bit of the lever falling isn't heard over teh applause". Done (rulings 231, 232): the crowd's gain 0.25 to 0.55 (was 0.4 to 1, about 5 dB down at the top) and it swells in over 250 ms (`--snd-crowd-in`); after a lever, Bank or Double, the crowd waits until 150 ms past the lever's last sound (`--snd-crowd-after-lever`). Checks: `npx vitest run tests/click.test.ts` 32 passed; `bash scripts/ci-checks.sh` → 428 tests, `ci-checks: all passed`; `bash scripts/design-check.sh` → `design-check: pass`; `bash scripts/play-checks.sh` → 11 passed, Repeat failed with no assertion printed in a loaded run; Repeat alone: `play-checks: 1 passed`.
+
 ## Rulings
 
 Mine, under K03. Numbering runs on from G-20 (177 to 193).
@@ -120,4 +122,6 @@ Mine, under K03. Numbering runs on from G-20 (177 to 193).
 228. **F11 sounds where a game-set number comes up**: Repeat's hold on its bank screen and its points at the end, as they appear on a touch. Under a finger it stays one flap a step.
 229. **C9's curtain sounds on the interval and on the scorecard**, both on the touch that brought them on; the act's sign rolls over it on the interval.
 230. **F11 is silent on a miss**: Repeat's end after a miss shows its 0 plainly (the bell after the buzzer would read as right). On Bank the number does not change, so it does not turn over again.
+231. **The crowd sits under everything else** (his ear): its loudest is 0.55 of its file, and it swells in rather than starting at full.
+232. **After a lever the crowd waits for the lever to land**, Bank and Double alike (his ear on Double); the double's bell may still ring over the crowd's start.
 205. **Each section is set to round 2's loudness** (the loudest 50 ms), with a peak cap of 0.95. Three sharp clips sit a little under (V10 0.141, the timer click 0.077, two crowds 0.145 to 0.149). Part B turns each level into a `--snd-*` token.

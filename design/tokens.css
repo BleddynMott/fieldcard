@@ -306,8 +306,10 @@
   --snd-crowd-high: 80;      /* from here: a standing ovation */
   --snd-crowd-dur-min: 1500ms; /* the crowd's length at 0 beaten ... */
   --snd-crowd-dur-max: 6000ms; /* ... and at 100 */
-  --snd-crowd-gain-min: 0.4;
-  --snd-crowd-gain-max: 1;
+  --snd-crowd-gain-min: 0.25; /* his ear, 29 Nov: the clapping was too loud and abrasive */
+  --snd-crowd-gain-max: 0.55;
+  --snd-crowd-in: 250ms;     /* the crowd swells in, not all at once */
+  --snd-crowd-after-lever: 150ms; /* after a lever, the crowd waits this long past the lever's last sound */
   --snd-crowd-fade-min: 500ms;
   --snd-crowd-fade-max: 2000ms;
   --snd-house-gain: 1;       /* the house: the pit band waiting, under every screen */

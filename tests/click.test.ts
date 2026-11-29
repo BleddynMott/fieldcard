@@ -156,6 +156,24 @@ describe('the right recording by name, on the touch itself', () => {
     expect(p.map((x) => x.file)).toEqual(['crowd-ovation']);
     expect(p[0].stop).toBeCloseTo(2 + hi.dur, 9);
   });
+  it('after a lever, bank or double, the crowd waits for the lever to finish; otherwise it comes at once', async () => {
+    for (const s of ['lever', 'double'] as const) {
+      const t = await setUp();
+      await warm(t);
+      t.c.play(s);
+      t.c.play('crowd', 95);
+      const crowd = sounds(t.played).find((x) => x.file === 'crowd-ovation')!;
+      expect(crowd.at, s).toBeCloseTo(2 + lengthOf('lever') + n('--snd-crowd-after-lever'), 9);
+    }
+    const t = await setUp();
+    await warm(t);
+    t.c.play('crowd', 95);
+    expect(sounds(t.played)[0].at).toBe(2);
+  });
+  it('the crowd is quieter than every other sound at its loudest, and swells in', () => {
+    expect(n('--snd-crowd-gain-max')).toBeLessThan(1);
+    expect(n('--snd-crowd-in')).toBeGreaterThan(0);
+  });
   it('the audio context is made once, and woken if the browser left it asleep; the files load once', async () => {
     const a = standIn('suspended');
     let made = 0;

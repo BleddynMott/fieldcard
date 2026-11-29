@@ -107,6 +107,7 @@ export function makeClicks(env: ClickEnv) {
   let muted = false;
   let mode: House = 'rest';
   let lastClock = -Infinity;
+  let leverEnds = -Infinity; // when the last lever thrown finishes sounding
   let watched = false;
   let touched = false; // the house waits for the first touch, though the files load before it
   let bed: { src: ReturnType<AudioContextLike['createBufferSource']>; gain: NodeLike & { gain: AudioParamLike } } | null = null;
@@ -171,7 +172,9 @@ export function makeClicks(env: ClickEnv) {
   }
 
   /** One recording from t; cut at dur with a fade over its last `fade` s where dur is given. */
-  function hit(a: AudioContextLike, f: FileName, t: number, gain: number, dur?: number, fade?: number) {
+  /** One recording from t; cut at dur with a fade over its last `fade` s where dur is given; and
+   *  faded in over `fadeIn` s where given. */
+  function hit(a: AudioContextLike, f: FileName, t: number, gain: number, dur?: number, fade?: number, fadeIn?: number) {
     const b = bufs.get(f);
     if (!b || !master) return false;
     const src = a.createBufferSource();
@@ -179,6 +182,10 @@ export function makeClicks(env: ClickEnv) {
     const g = a.createGain();
     g.gain.value = gain;
     const len = dur !== undefined ? Math.min(dur, b.duration) : b.duration;
+    if (fadeIn) {
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(gain, t + Math.min(fadeIn, len));
+    }
     if (dur !== undefined && dur < b.duration) {
       const f2 = Math.min(fade ?? 0, len);
       g.gain.setValueAtTime(gain, t + len - f2);
@@ -201,6 +208,7 @@ export function makeClicks(env: ClickEnv) {
         return hit(a, 'flaps-bell', t + num('--snd-flaps-bell-at'), num('--snd-flaps-bell-gain')) || run;
       }
       case 'double': {
+        leverEnds = t + (bufs.get('lever')?.duration ?? 0);
         const lever = hit(a, 'lever', t, num('--snd-lever-gain'));
         return hit(a, 'double-bell', t + num('--snd-double-bell-at'), num('--snd-double-bell-gain')) || lever;
       }
@@ -210,9 +218,14 @@ export function makeClicks(env: ClickEnv) {
         lastClock = t;
         return hit(a, 'clock', t, num('--snd-clock-gain'), num('--snd-clock-dur'), num('--snd-clock-fade'));
       case 'crowd': {
+        // after a lever, the crowd waits for the lever to finish landing (his ear, 29 Nov)
+        const from = Math.max(t, leverEnds + num('--snd-crowd-after-lever'));
         const c = crowdFor(n, num);
-        return hit(a, c.file, t, c.gain, c.dur, c.fade);
+        return hit(a, c.file, from, c.gain, c.dur, c.fade, num('--snd-crowd-in'));
       }
+      case 'lever':
+        leverEnds = t + (bufs.get('lever')?.duration ?? 0);
+        return hit(a, 'lever', t, num('--snd-lever-gain'));
       default:
         return hit(a, name, t, num(`--snd-${name}-gain`));
     }
