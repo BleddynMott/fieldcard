@@ -28,8 +28,8 @@ Size: project, and why: it is a scored step of the card (scoring is never trivia
 4. In the play test, the stored result (`data-result` on the screen, the object passed to `onresult`) equals `stepResult('jump', jumpScore(play.takeoff, field), { play })` recomputed in Node from the `play` record and the card's field, loaded from the same source files.
 5. `bash scripts/ci-checks.sh`, `bash scripts/design-check.sh` and `PLAY_PORT=5310 bash scripts/play-checks.sh` pass; the last line of each is cited.
 
-Signed:
-Merge:
+Signed: 29 Nov 2026, on pull request #2: his play test of the whole game ("I have tsted teh game and is good") and his "merge all".
+Merge: pull request #2 into `main`, 29 Nov 2026 (with G-02 to G-20).
 User can now: play Long jump in the look: start the light, tap to take off as late as he dares, and see his card planted among the crowd's with a score out of 100.
 
 ## Log

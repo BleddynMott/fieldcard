@@ -26,8 +26,8 @@ Size: project, and why: it is a whole screen of the card with its own timing loo
 4. The stored points equal `openStopPoints` recomputed in Node from the `play` record (`places`, and that card's fields), in the play test; each go's number over its bulb equals `openStopScore` rounded.
 5. `bash scripts/ci-checks.sh`, `bash scripts/design-check.sh` and `PLAY_PORT=5307 bash scripts/play-checks.sh` pass; last lines cited in the Log.
 
-Signed:
-Merge:
+Signed: 29 Nov 2026, on pull request #2: his play test of the whole game ("I have tsted teh game and is good") and his "merge all".
+Merge: pull request #2 into `main`, 29 Nov 2026 (with G-02 to G-20).
 User can now: play Stop on the open track in the look: take or refuse a free look at yesterday, stop the running bulb three times, and see where everyone stopped, what each go scored and the score out of 100.
 
 ## Log

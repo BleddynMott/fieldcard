@@ -27,8 +27,8 @@ Size: project, and why: it merges scoring rules and changes which field the grap
 5. One fresh-context review after spec 2 and 3, graded against this spec and `DESIGN.md`; CI first; told to report everything.
 6. He looks at it on a phone.
 
-Signed:
-Merge:
+Signed: 29 Nov 2026, on pull request #2: his play test of the whole game ("I have tsted teh game and is good") and his "merge all".
+Merge: pull request #2 into `main`, 29 Nov 2026 (with G-02 to G-20).
 User can now: play the card on the rules session's real rules, with the worktrees gone.
 
 ## Log

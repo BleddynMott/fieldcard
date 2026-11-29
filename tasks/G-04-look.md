@@ -114,7 +114,7 @@ Named check, fixed before work:
 8. He picks, in his words.
 
 Signed: him, 27 Nov ("signed"), on `2933fcf`: the picked set, `design/directions/look-g04-picked.html`.
-Merge: `g04-look` merged into `g02-card` at `053a1fb`, 27 Nov, on his "merge: g04-look into g02-card". Not pushed.
+Merge: pull request #2 into `main`, 29 Nov 2026 (with G-02 to G-20). Before it: `g04-look` merged into `g02-card` at `053a1fb`, 27 Nov, on his "merge: g04-look into g02-card". Not pushed.
 User can now: see the picked look for every game and step on one page (`design/directions/look-g04-picked.html`). Nothing in the app has the look yet.
 
 ## 1. What the look must do for this game

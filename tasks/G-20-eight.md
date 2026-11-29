@@ -3,7 +3,7 @@
 ## Restart point (update after every step)
 
 - **Done:** parts A to F built and committed on `g20-eight`; the K05 review of A to F (36 findings; taken and left in the Log); part G's listening page drawn and committed (`design/directions/sound-g20.html`).
-- **Next:** the merge (his word given 29 Nov; the scope is asked, see the Log). Rulings 192 and 193 and finding 16 settled by him. **Part G moved to `G-21-sound.md`** (G-21 ruling 194), after his words of 29 Nov: "I have tsted teh game and is good" and the sound is not bold enough.
+- **Done and merged:** pull request #2 into `main` on his "merge all" (29 Nov), with G-02 to G-19. **Next:** nothing in G-20; the next slice is G-21 Part C and G-22. **Part G moved to `G-21-sound.md`** (G-21 ruling 194), after his words of 29 Nov: "I have tsted teh game and is good" and the sound is not bold enough.
 - **Rulings:** 177 to 191, at the bottom. G-19's are 170 to 176.
 
 Size: project, and why: it removes two games (Sort, the graph read on Repeat) and builds a new one (INK) with three guess forms, moves the one lever, changes three signed parts of `config/games.json` on his word (Stop's goes, Count's and Pair's difficulty), reshapes the acts to eight games, and redesigns the sound. The interview is his words below; my readings are marked as mine.
@@ -66,7 +66,7 @@ Size: project, and why: it removes two games (Sort, the graph read on Repeat) an
 8. After A to F: `bash scripts/ci-checks.sh` → `ci-checks: all passed`; `bash scripts/design-check.sh` → `design-check: pass`; `bash scripts/play-checks.sh` → `play-checks: N passed` (say N: Sort's and the read's play tests leave, INK's comes). Each changed screen looked at, 390 by 720. One fresh-context review graded against this file and his words, told to report everything, CI first. Taken and left in the Log.
 
 Signed: 29 Nov 2026, on `g20-eight`; his words: "I have tsted teh game and is good" and, to my list (keep 192, the plate, colour only, sign G-20, merge G-20), "i accept all your recommendations".
-Merge:
+Merge: pull request #2 into `main`, 29 Nov 2026 (with G-02 to G-20).
 User can now: play eight games in acts of 3, 3 and 2, with INK (the Stroop game) in place of Sort and the graph read; throw the day's one lever on Pair; play Stop in one go; meet a harder Count and a much harder Pair; read Hide and Seek's title and plates as one story; see no stray bright seats beside the stage.
 
 ## Log
@@ -188,6 +188,7 @@ User can now: play eight games in acts of 3, 3 and 2, with INK (the Stroop game)
   - The plate: `HideSeek.svelte` and `hideseek.play.mjs`. Looked at, 390 by 720: card 46 ("0 IN 100 HID WHERE YOU LOOKED" beside "Your bush / drew the most: / 19 in 100.") and card 43 ("16 IN 100 HID WHERE YOU LOOKED"); both plates inside the screen.
   - Checks: `ci-checks: all passed` · `design-check: pass` · `play-checks: 12 passed`.
   - **The merge is asked before it is done:** `main` is still at G-01 (pull request #1). `g20-eight` carries G-02 to G-20, 174 commits, and of those tasks only G-04 is signed. Merging G-20 puts all of them on `main`.
+- 29 Nov. **His answer: "merge all".** `g20-eight` pushed; pull request #2 into `main`; the `Signed:` and `Merge:` lines of G-00b to G-20 name it (G-04's and G-02b's earlier merges kept after "Before it"). Merging publishes the game to GitHub Pages (`pages.yml`).
 
 ## Rulings
 

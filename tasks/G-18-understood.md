@@ -104,8 +104,8 @@ What that settles (my reading, for him to correct):
 15. Each built screen looked at, 390 by 720, beside its mock-up in `understood-g18.html`; the Log says what differs. Then `bash scripts/ci-checks.sh`, `bash scripts/design-check.sh`, `bash scripts/play-checks.sh`, last line of each; one fresh-context review after C1, graded against this spec and his words, told to report everything; CI first.
 16. C2: the page rendered in headless Chrome and read by me; the Log says what I saw.
 
-Signed:
-Merge:
+Signed: 29 Nov 2026, on pull request #2: his play test of the whole game ("I have tsted teh game and is good") and his "merge all".
+Merge: pull request #2 into `main`, 29 Nov 2026 (with G-02 to G-20).
 User can now: close the share text; play Repeat in rounds of 3, 6 and 9; sort closer pools; meet the lever once a day, on Sort, where only all five in order is right (Count pays its score as it is); double-tap without skipping a reveal on Count, Pair and Hide and Seek; open Stop on its sign with the peek asked second; read Hide and Seek's and Long jump's results on the picture with a dial for their place; play Long jump on an empty runway; say on Find yourself where they will finish and see the scorecard answer it; see faint cards under their line on Draw; see no personality word on the scorecard. On `g18-flow` also: meet every game on its sign with its act, see the nine footlights on every stage, and rest at an interval after each act.
 
 ## Log

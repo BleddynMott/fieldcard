@@ -27,8 +27,8 @@ Size: project, and why: it is a screen with scoring (never trivial), a rule on w
 5. `bash scripts/ci-checks.sh`, `bash scripts/design-check.sh` and `PLAY_PORT=5312 bash scripts/play-checks.sh` pass; last lines cited.
 6. One fresh-context review (CLAUDE.md line 4), graded against this spec, the recipe, the picked page and `DESIGN.md`; told to report everything; CI first.
 
-Signed:
-Merge:
+Signed: 29 Nov 2026, on pull request #2: his play test of the whole game ("I have tsted teh game and is good") and his "merge all".
+Merge: pull request #2 into `main`, 29 Nov 2026 (with G-02 to G-20).
 User can now: play Pair in the studio look: press Ready, tap the twin of the lit shadow and lock it in, see what four of the crowd tapped and keep or switch, throw the lever to bank or double, and see the twin ringed with the score.
 
 ## Log

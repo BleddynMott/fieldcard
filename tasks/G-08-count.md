@@ -25,8 +25,8 @@ Size: project, and why: it is a whole step of the card and stores a score (scori
 4. In the play test, the stored result is recomputed in Node from its `play` record with `countScore`, `rightFor`, `dared`, `meetHunch` and `stepResult` (loaded through Vite, not through the screen) and must be equal; the truth in the record must equal `generateCount(card).target` computed in Node.
 5. `bash scripts/ci-checks.sh`, `bash scripts/design-check.sh` and `PLAY_PORT=5308 bash scripts/play-checks.sh` pass; last lines cited in the Log.
 
-Signed:
-Merge:
+Signed: 29 Nov 2026, on pull request #2: his play test of the whole game ("I have tsted teh game and is good") and his "merge all".
+Merge: pull request #2 into `main`, 29 Nov 2026 (with G-02 to G-20).
 User can now: play Count in the look: watch the figures cross, slide the lamp to a number, keep or switch against the crowd, bank or double on the lever, and see the truth, the crowd's hill and what it paid.
 
 ## Log

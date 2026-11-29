@@ -26,8 +26,8 @@ Size: project, and why: it stores a step's result (Hunch) and is the screen that
 4. The play test recomputes `handsTruth`, `findYourself` and `stepResult` in Node from the stored `play` record and the same filled results (`stepResult(s, 50)` for the eight steps before Find) and finds the stored result equal: the screen did not compute the score.
 5. `bash scripts/ci-checks.sh`, `bash scripts/design-check.sh` and `PLAY_PORT=5315 bash scripts/play-checks.sh` pass; last lines cited.
 
-Signed:
-Merge:
+Signed: 29 Nov 2026, on pull request #2: his play test of the whole game ("I have tsted teh game and is good") and his "merge all".
+Merge: pull request #2 into `main`, 29 Nov 2026 (with G-02 to G-20).
 User can now: push the needle to where they think they finished today, lock it, and watch it fall back to where they really came, with everyone's guesses standing on the rim.
 
 ## Log

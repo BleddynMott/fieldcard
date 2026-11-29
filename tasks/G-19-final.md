@@ -56,8 +56,8 @@ Then stop for his pick.
 5. E: the page rendered in headless Chrome and read; the Log says what I saw.
 6. After A to D: `bash scripts/ci-checks.sh` → `ci-checks: all passed`; `bash scripts/design-check.sh` → `design-check: pass`; `bash scripts/play-checks.sh` → `play-checks: 13 passed`. Each changed screen looked at, 390 by 720. One fresh-context review, graded against this file and his words, told to report everything, CI first. Taken and left in the Log.
 
-Signed:
-Merge:
+Signed: 29 Nov 2026, on pull request #2: his play test of the whole game ("I have tsted teh game and is good") and his "merge all".
+Merge: pull request #2 into `main`, 29 Nov 2026 (with G-02 to G-20).
 User can now:
 
 ## Log

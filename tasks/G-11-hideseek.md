@@ -28,8 +28,8 @@ Size: project, and why: it stores a score (scoring is never trivial) and draws f
 4. The result the screen stores equals what the rules return for the same play: the play test recomputes `hideScore`, `seekScore`, `hideSeekPoints`, `rightFor`, `dared` and `stepResult` in Node from the stored `play` record and compares the whole result.
 5. `bash scripts/ci-checks.sh`, `bash scripts/design-check.sh` and `PLAY_PORT=5311 bash scripts/play-checks.sh` pass; the last line of each is cited in the Log.
 
-Signed:
-Merge:
+Signed: 29 Nov 2026, on pull request #2: his play test of the whole game ("I have tsted teh game and is good") and his "merge all".
+Merge: pull request #2 into `main`, 29 Nov 2026 (with G-02 to G-20).
 User can now: hide behind a piece of today's scenery, swing the follow spot to where he thinks everyone hid, double or bank, and see everyone's cards come up with what it paid.
 
 ## Log

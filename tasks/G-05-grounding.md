@@ -35,8 +35,8 @@ Not granted: push, pull request, merge into main; touching `../daily-game-rules`
 5. `bash scripts/ci-checks.sh` ends `ci-checks: all passed`.
 6. One fresh-context review, graded against this spec, the picked page and `DESIGN.md`; told to report everything; CI first.
 
-Signed:
-Merge:
+Signed: 29 Nov 2026, on pull request #2: his play test of the whole game ("I have tsted teh game and is good") and his "merge all".
+Merge: pull request #2 into `main`, 29 Nov 2026 (with G-02 to G-20).
 User can now: open `?bench` in a preview build and see every shared piece of the studio look drawn from tokens; read the look's rules in `design/DESIGN.md`.
 
 ## Log

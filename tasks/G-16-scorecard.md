@@ -109,8 +109,8 @@ Size: project, and why: it is the screen that shows how the day added up, and it
 4. What the screen shows equals what the rules return for the same results (check 2 asserts it for the filled day; a varied day stored on the device asserts the lamps' states, the minus signs and the personality line).
 5. `bash scripts/ci-checks.sh`, `bash scripts/design-check.sh` and `PLAY_PORT=5316 bash scripts/play-checks.sh` pass; last lines cited in the Log.
 
-Signed:
-Merge:
+Signed: 29 Nov 2026, on pull request #2: his play test of the whole game ("I have tsted teh game and is good") and his "merge all".
+Merge: pull request #2 into `main`, 29 Nov 2026 (with G-02 to G-20).
 User can now: finish the card and see the curtain come down on one number, one sentence and nine footlights, one a game, each with what it paid; and share the day as four plain lines.
 
 ## Log

@@ -27,8 +27,8 @@ Size: project, and why: it scores a step of the card (scoring is never trivial) 
 5. `bash scripts/ci-checks.sh`, `bash scripts/design-check.sh` and `PLAY_PORT=5314 bash scripts/play-checks.sh` pass; last lines cited.
 6. One fresh-context review, graded against this spec, the picked page and `DESIGN.md`; told to report everything; CI first.
 
-Signed:
-Merge:
+Signed: 29 Nov 2026, on pull request #2: his play test of the whole game ("I have tsted teh game and is good") and his "merge all".
+Merge: pull request #2 into `main`, 29 Nov 2026 (with G-02 to G-20).
 User can now: play the day's graph read in the look: draw the crowd across the dark seats, or pick the real crowd of two, or slide the crowd into place; then see the truth go up in the house with a score that says what it is.
 
 ## Log

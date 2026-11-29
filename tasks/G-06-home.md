@@ -68,8 +68,8 @@ Read first: `CLAUDE.md`, `.claude/rules/design.md`, `design/DESIGN.md`, this fil
 5. `bash scripts/ci-checks.sh`, `bash scripts/design-check.sh` and `bash scripts/play-checks.sh` pass; last lines cited.
 6. One fresh-context review, graded against this spec, the picked page and `DESIGN.md`; told to report everything; CI first.
 
-Signed:
-Merge:
+Signed: 29 Nov 2026, on pull request #2: his play test of the whole game ("I have tsted teh game and is good") and his "merge all".
+Merge: pull request #2 into `main`, 29 Nov 2026 (with G-02 to G-20).
 User can now: open the game on the lit sign, press Play, and go through the card's nine steps in order to a scorecard that adds up; only Home has the look so far, the rest are one-button stand-ins until their own tasks.
 
 ## Log

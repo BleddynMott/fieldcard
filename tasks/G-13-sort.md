@@ -27,8 +27,8 @@ Size: project, and why: it is a whole step of the card with a score and a double
 4. The play test recomputes in Node, from the stored `play` record alone, `pairsOut`, `sortScore`, `rightFor` and `dared`, and they equal the stored result and the number on screen. It also measures the drawn pools' areas in the page against the blobs' areas.
 5. `bash scripts/ci-checks.sh`, `bash scripts/design-check.sh` and `PLAY_PORT=5313 bash scripts/play-checks.sh` pass; last lines cited in the Log.
 
-Signed:
-Merge:
+Signed: 29 Nov 2026, on pull request #2: his play test of the whole game ("I have tsted teh game and is good") and his "merge all".
+Merge: pull request #2 into `main`, 29 Nov 2026 (with G-02 to G-20).
 User can now: play Sort in the look: drag five pools of light into order on the curtain, press Done, throw the lever to bank or double, and see which pools were out of place and what it paid.
 
 ## Log

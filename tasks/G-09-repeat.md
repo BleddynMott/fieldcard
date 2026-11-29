@@ -26,8 +26,8 @@ Size: project, and why: it sets what a Repeat round pays on the 0-to-100 scale, 
 4. The stored points equal `repeatScore` recomputed in Node from the stored `play` record alone (in the play test), so the screen did not compute the score.
 5. `bash scripts/ci-checks.sh`, `bash scripts/design-check.sh` and `PLAY_PORT=5309 bash scripts/play-checks.sh` pass; last lines cited in the Log.
 
-Signed:
-Merge:
+Signed: 29 Nov 2026, on pull request #2: his play test of the whole game ("I have tsted teh game and is good") and his "merge all".
+Merge: pull request #2 into `main`, 29 Nov 2026 (with G-02 to G-20).
 User can now: play Repeat on the wall of nine lamps, bank what he holds or go on after each round, and see what it paid against the simulated crowd.
 
 ## Log
