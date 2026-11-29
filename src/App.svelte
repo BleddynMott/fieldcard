@@ -27,7 +27,7 @@
   import Stop from './screens/Stop.svelte';
   import { boardDate, cardNumber, dayOfCard, localDay, parseDay } from './lib/card';
   import { config } from './lib/config';
-  import { dayRecord, stepResult, type DayRecord } from './lib/rules/for-day';
+  import { dayRecord, stepBetter, stepResult, type DayRecord } from './lib/rules/for-day';
   import { nextMove, resultsOf, STEPS, type StepId, type StepResult } from './lib/run';
   import { AttemptStore, deviceStore, MemoryKV } from './lib/store';
   import { streak } from './lib/streak';
@@ -124,11 +124,10 @@
 
   const start = (s: StepId) => () => save(`${s}:started`, true);
   // every result brings the crowd in as it is decided, on the touch that ended the play: the more
-  // you beat, the longer and louder (G-21 R10); Find's scores run -100 to 0, 0 the best
+  // of everyone you beat (the reveal's own "better than" number), the longer and louder (G-21 R10)
   const result = (s: StepId) => (r: StepResult) => {
     save(s, r);
-    const pts = r.hands + r.hunch;
-    click('crowd', s === 'find' ? 100 + pts : pts);
+    click('crowd', card === null ? 0 : stepBetter(card, s, r.hands + r.hunch));
     clicks.house('reveal');
   };
   // the house drops away once a game's play begins, swells on its result, and is back as it was

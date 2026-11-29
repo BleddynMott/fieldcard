@@ -131,13 +131,19 @@
   <Bulb x={195 - pr} y={py} r={6} kind={chosen === 'bank' ? 'you' : 'off'} />
   <Bulb x={195 + pr} y={py} r={6} kind={chosen === 'double' ? 'you' : 'off'} />
   <g class="recoil" class:kick={!!chosen} style="--dir: {chosen === 'bank' ? 1 : -1}; transform-origin: 195px {py}px">
-    <g transform="rotate({angle} 195 {py})" class:slide={!dragging && !chosen} class:throw={!!chosen}>
+    <!-- the shaft turns by style, so the slam animates in every browser; the knob rides its tip and
+         turns back on itself as it goes, so its light stays where the lamp is -->
+    <g style="transform: rotate({angle}deg); transform-origin: 195px {py}px" class:slide={!dragging && !chosen} class:throw={!!chosen}>
       <path d="M190 {py + 4} L191.5 {py - pr + 8} H198.5 L200 {py + 4}Z" fill="url(#fc-brass)" />
       <path d="M190 {py + 4} L191.5 {py - pr + 8} H194 L193 {py + 4}Z" opacity=".3" style="fill:var(--white)" />
     </g>
     <circle cx="195" cy={py + 2} r="15" fill="url(#fc-brass)" />
     <circle cx="195" cy={py + 2} r="6" style="fill:var(--brass-dark)" />
-    <Knob x={kx} y={ky} r={22} />
+    <g style="transform: rotate({angle}deg); transform-origin: 195px {py}px" class:slide={!dragging && !chosen} class:throw={!!chosen}>
+      <g style="transform: rotate({-angle}deg); transform-origin: 195px {py - pr}px" class:slide={!dragging && !chosen} class:throw={!!chosen}>
+        <Knob x={195} y={py - pr} r={22} />
+      </g>
+    </g>
   </g>
   {#if !chosen && Math.abs(angle) < 5}
     <path d="M{195 - 34} {py - pr + 6} q-18 4 -30 20 m0 0 l2 -11 m-2 11 l11 -1 M{195 + 34} {py - pr + 6} q18 4 30 20 m0 0 l-2 -11 m2 11 l-11 -1" fill="none" stroke-width="2.4" stroke-linecap="round" opacity=".6" style="stroke:var(--cream)" />

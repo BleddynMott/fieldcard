@@ -254,7 +254,7 @@
           <text x="24" y="162" class="t-dots dots-xs cap" style="fill:var(--crowd)" data-sim>SIMULATED CROWD</text>
         {/if}
         {#if phase === 'guess'}
-          <FlapNumber cx={195} y={500} value={form === 'slower' ? pct : dial} w={60} h={66} digits={2} window />
+          <FlapNumber cx={195} y={500} value={form === 'slower' ? pct : dial} w={60} h={66} digits={2} window step="clock" />
           <Shade y={596} />
           <Button y={634} label={!moved ? 'Push the needle' : form === 'slower' ? `${pct}% slower` : `${dial} in 100`} disabled={!moved} onclick={lock} id="lock" />
         {:else}

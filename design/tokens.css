@@ -288,16 +288,17 @@
   --snd-lamp-fade: 300ms;    /* its fade before the cut */
   --snd-tick-gain: 1;        /* a flap turns, a slide steps: one flap */
   --snd-flaps-gain: 1;       /* a flap number turns over: the board's run */
-  --snd-flaps-bell-at: 820ms; /* the small bell as the run lands */
+  --snd-flaps-bell-at: 910ms; /* the small bell as the run lands (as on round 4's page) */
   --snd-flaps-bell-gain: 0.8;
   --snd-right-gain: 1;       /* right, known at once: a bell */
   --snd-wrong-gain: 1;       /* wrong, known at once: a buzzer */
   --snd-lever-gain: 1;       /* the lever to Bank: a steel lever */
-  --snd-double-bell-at: 370ms; /* to Double: the boxing-ring bell after the lever */
+  --snd-double-bell-at: 430ms; /* to Double: the boxing-ring bell after the lever (as on round 4's page) */
   --snd-double-bell-gain: 1;
   --snd-sign-gain: 1;        /* a game's sign comes down: a snare roll */
   --snd-curtain-gain: 1;     /* the curtain comes down */
   --snd-needle-gain: 1;      /* Find's needle runs to its place: clockwork and a chime */
+  --snd-clock-gain: 1;       /* a needle pushed a step by finger: a clockwork tick */
   --snd-crowd-mid: 40;       /* beat fewer than this: a few hands; from here, a theatre's applause */
   --snd-crowd-high: 80;      /* from here: a standing ovation */
   --snd-crowd-dur-min: 1500ms; /* the crowd's length at 0 beaten ... */
@@ -323,9 +324,11 @@
   --buzz-sign: 15ms;
   --buzz-curtain: 20ms;
   --buzz-needle: 10ms;
+  --buzz-clock: 5ms;
   --buzz-crowd: 15ms;
   --snd-touch-window: 1000ms; /* a sound a screen makes as it opens plays only this soon after a touch */
   --lever-throw: 70ms;       /* the lever, let go past its catch, slams to its stop in this */
   --lever-recoil: 6deg;      /* and kicks back this far off the stop */
   --lever-recoil-dur: 220ms; /* and settles in this */
+  --ease-throw: cubic-bezier(.5, 0, 1, 1); /* the slam: it speeds up into the stop */
 }

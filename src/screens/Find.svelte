@@ -150,7 +150,7 @@
 
     {#if !play}
       <rect x={CX - windowW / 2} y="492" width={windowW} height="82" rx="12" class="window" />
-      <FlapNumber cx={CX} y={500} value={guess} w={60} h={66} digits={2} />
+      <FlapNumber cx={CX} y={500} value={guess} w={60} h={66} digits={2} step="clock" />
     {/if}
     {#if play && phase >= 2}
       <text x={CX} y="552" class="t-body line you mid lamp-on" data-line="you">You said {play.guess}, came {play.truth}.</text>

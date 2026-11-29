@@ -11,6 +11,11 @@
   import StepSign from '../components/understood/StepSign.svelte';
   import type { StepId, StepResult } from '../lib/rules/for-day';
   import { ACT_NAME, interval, LIGHT, signed } from '../lib/rules/for-scorecard';
+  import { onMount } from 'svelte';
+  import { clicks } from '../lib/click';
+  // the interval is the curtain's: heard as the act ends, on the touch that brought it on (G-21 C9,
+  // as round 4's page had it); the act's sign rolls in over it
+  onMount(() => void clicks.afterTouch('curtain'));
 
   let { act, results, ongo }: { act: 0 | 1; results: Partial<Record<StepId, StepResult>>; ongo: () => void } = $props();
 

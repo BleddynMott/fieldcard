@@ -21,6 +21,7 @@ const lengthOf = (f: string) => (f === 'house' ? 24 : f.startsWith('crowd') ? 6 
 function standIn(state = 'running') {
   const played: Played[] = [];
   let resumed = 0;
+  let suspended = 0;
   const node = () => ({ connect: () => undefined });
   const param = (ramps: number[]) => ({
     value: 0,
@@ -30,12 +31,14 @@ function standIn(state = 'running') {
     cancelScheduledValues() {},
   });
   const gains: { gain: ReturnType<typeof param>; ramps: number[] }[] = [];
-  const ctx: AudioContextLike & { resumed: () => number } = {
+  const ctx: AudioContextLike & { resumed: () => number; suspended: () => number } = {
     state,
     currentTime: 2,
     destination: node(),
     resume: async () => { resumed++; },
+    suspend: async () => { suspended++; },
     resumed: () => resumed,
+    suspended: () => suspended,
     createGain: () => { const ramps: number[] = []; const g = { ...node(), gain: param(ramps) }; gains.push({ gain: g.gain, ramps }); return g; },
     createBufferSource: () => {
       const src = {
@@ -63,11 +66,12 @@ async function setUp(o: { muted?: boolean; audio?: () => AudioContextLike | null
   const a = standIn();
   const buzz: (number | number[])[] = [];
   const heard: Sound[] = [];
+  const started: boolean[] = [];
   const house: string[] = [];
   const kv = o.kv === undefined ? new MemoryKV() : o.kv;
   if (o.muted && kv) kv.setItem(MUTE_KEY, 'off');
-  const c = makeClicks({ audio: o.audio ?? (() => a.ctx), load: o.load ?? load, vibrate: 'vibrate' in o ? o.vibrate : (p) => buzz.push(p), kv, tok, onplay: (s) => heard.push(s), onhouse: (m, on) => house.push(`${m}:${on}`) });
-  return { c, ...a, buzz, heard, house, kv };
+  const c = makeClicks({ audio: o.audio ?? (() => a.ctx), load: o.load ?? load, vibrate: 'vibrate' in o ? o.vibrate : (p) => buzz.push(p), kv, tok, onplay: (s, st) => (heard.push(s), started.push(st)), onhouse: (m, on) => house.push(`${m}:${on}`) });
+  return { c, ...a, buzz, heard, started, house, kv };
 }
 /** Plays once to make the context and load the files, waits for them, and forgets that play. */
 async function warm(s: Awaited<ReturnType<typeof setUp>>) {
@@ -103,8 +107,8 @@ describe('every sound is made from tokens (design/tokens.css) and recordings (sr
 });
 
 describe('the right recording by name, on the touch itself', () => {
-  it('one file each: press, tick, right, wrong, lever, sign, curtain, needle', async () => {
-    for (const s of ['press', 'tick', 'right', 'wrong', 'lever', 'sign', 'curtain', 'needle'] as const) {
+  it('one file each: press, tick, right, wrong, lever, sign, curtain, needle, clock', async () => {
+    for (const s of ['press', 'tick', 'right', 'wrong', 'lever', 'sign', 'curtain', 'needle', 'clock'] as const) {
       const t = await setUp();
       await warm(t);
       expect(t.c.play(s)).toBe(true);
@@ -177,6 +181,38 @@ describe('the right recording by name, on the touch itself', () => {
   it('refuses a name it has no sound for', async () => {
     const { c } = await setUp();
     expect(() => c.play('bang' as Sound)).toThrow();
+  });
+});
+
+describe('heard from the first touch (G-21 review B3, B4, B5)', () => {
+  it('primed at page load, the files are in before any touch, and the first touch starts its recording', async () => {
+    const t = await setUp();
+    t.c.prime();
+    await t.c.loaded();
+    expect(t.played).toEqual([]); // nothing plays, not even the house, before a touch
+    t.c.play('press');
+    expect(sounds(t.played).map((x) => x.file)).toEqual(['press']);
+    expect(t.started).toEqual([true]);
+    expect(t.played.filter((x) => x.file === 'house')).toHaveLength(1); // the house comes in on that touch
+  });
+  it('a sound before its file is in is told as not started', async () => {
+    const t = await setUp();
+    t.c.play('press'); // makes the context; nothing decoded yet
+    expect(t.started).toEqual([false]);
+  });
+  it('a gesture that counts wakes a sleeping context; a hidden page puts it to sleep and wakes it on its return', async () => {
+    const a = standIn('suspended');
+    const c = makeClicks({ audio: () => a.ctx, load, kv: null, tok });
+    c.wake(); // no context yet: nothing to wake
+    expect(a.ctx.resumed()).toBe(0);
+    c.prime();
+    const r = a.ctx.resumed();
+    c.wake();
+    expect(a.ctx.resumed()).toBe(r + 1);
+    c.hidden(true);
+    expect(a.ctx.suspended()).toBe(1);
+    c.hidden(false);
+    expect(a.ctx.resumed()).toBe(r + 2);
   });
 });
 

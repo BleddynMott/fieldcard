@@ -43,12 +43,17 @@ try {
   // a test link again, sound on: Play is heard
   await b.goto(`${process.env.BASE}/?card=43`);
   await b.waitFor('document.querySelector("[data-btn=sound]")', 4000, 'Home again');
+  await b.waitFor('document.documentElement.dataset.soundLoaded === "true"', 8000, 'the recordings to be in at page load');
+  const startedBefore = Number(await b.eval('document.documentElement.dataset.soundsStarted ?? 0'));
   const [, before] = await sounds();
   await b.press('play');
   await b.waitFor('document.querySelector("[data-screen]").dataset.screen === "stop"', 4000, 'Stop to be the first step');
   // Play's press, then Stop's sign dropping in to its snare roll: both on the tap itself (G-21)
   const [last, after] = await sounds();
   expect(after === before + 2 && last === 'sign', `Play to sound its press and the sign its roll, got ${after - before} sounds, the last ${last}`);
+  // the very first touch is heard, not only named: both recordings started (G-21 review B3)
+  const startedAfter = Number(await b.eval('document.documentElement.dataset.soundsStarted ?? 0'));
+  expect(startedAfter - startedBefore === 2, `the first touch's press and sign to start their recordings, ${startedAfter - startedBefore} did`);
   // the house came in on that first touch, and is back as it was on the game's opening (G-21 A6)
   await b.waitFor('document.documentElement.dataset.houseOn === "true"', 6000, 'the house to start on the first touch');
   expect((await b.eval('document.documentElement.dataset.house')) === 'rest', 'the house at rest on the opening, got ' + (await b.eval('document.documentElement.dataset.house')));
@@ -63,7 +68,7 @@ try {
   expect(/HUNCH 90/.test(card), 'Hunch to be Stop and Hide and Seek at 50 and Find at -10 (eight games since G-20)');
   expect(/Better than \d+ in 100 today/.test(card), 'the sentence under the score');
   expect(b.errors.length === 0, 'no page errors, got: ' + b.errors.join('; '));
-  console.log('home: the sign, the mute lamp (on, muted, silent, memory only on a test link, kept over a reload on the real page, back on), Play to the first step with its press and the sign\'s thud, and a filled card adds up to 390');
+  console.log('home: the sign, the mute lamp (on, muted, silent, memory only on a test link, kept over a reload on the real page, back on), Play to the first step with its press and the sign\'s roll, both heard on the first touch, the house in on it, and a filled card adds up to 390');
 } finally {
   await b.close();
 }

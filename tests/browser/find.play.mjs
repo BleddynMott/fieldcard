@@ -93,7 +93,7 @@ async function playCard(card, guess, { keys = false, motion = false } = {}) {
       await follows(b, 40, 'a tap on the dial');
       at = 40;
     }
-    await heard(b, 'Find', ['tick'], () => dragTo(b, at, guess)); // the needle's flap ticks as it turns
+    await heard(b, 'Find', ['clock'], () => dragTo(b, at, guess)); // the needle ticks its clockwork as it turns (G-21 N6)
     await follows(b, guess, 'a drag');
 
     await heard(b, 'Find, Lock', ['needle', 'crowd'], () => b.press('lock')); // the needle runs to its place; the crowd answers (G-21 N6, R10)

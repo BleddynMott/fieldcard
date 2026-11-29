@@ -56,7 +56,7 @@ Made by the scratchpad scripts `clips.py` and `fs_get.py` from this chat; the cu
 
 ## In the card (G-21 Part B, his picks of 29 Nov)
 
-Copied unchanged from `r4/` into `src/assets/sound/`, played by `src/lib/click.ts`. 396 KB in all.
+Copied unchanged from `r4/` into `src/assets/sound/`, played by `src/lib/click.ts`. 400 KB in all.
 
 | file in `src/assets/sound/` | from `r4/` | source |
 |---|---|---|
@@ -75,4 +75,5 @@ Copied unchanged from `r4/` into `src/assets/sound/`, played by `src/lib/click.t
 | `right.mp3` | `r2-w3-right.mp3` | round 2's W3, rendered from `sound-g21.html` (our own) |
 | `wrong.mp3` | `r2-w3-wrong.mp3` | round 2's W3 (our own) |
 | `needle.mp3` | `r2-n6-run.mp3` | round 2's N6 (our own) |
+| `clock.mp3` | `r2-n6-tick.mp3` | round 2's N6 tick (our own) |
 | `house.mp3` | `r2-a6-bed.mp3` | round 2's A6, 24 s looped (our own) |

@@ -57,8 +57,12 @@ try {
       await b.waitFor(`${at('state')} === 'turn'`, 30000, 'your turn');
       await focusIsWhite(b, 'Repeat', '[data-btn=lamp-0]', 'circle');
     }
-    await pressBack(b, seq, 1, lengths[0]);
-    await b.waitFor(`${at('state')} === 'bank'`, 4000, 'bank or go on after round 1');
+    // the whole run right rings the bell; the hold's flap number comes up turning over, landing on
+    // the small bell (G-21 W3, F11)
+    await heard(b, 'Repeat, round 1', ['right', 'flaps'], async () => {
+      await pressBack(b, seq, 1, lengths[0]);
+      await b.waitFor(`${at('state')} === 'bank'`, 4000, 'bank or go on after round 1');
+    });
     const hold1 = R.repeatScore(lengths[0], 'banked', field);
     expect((await b.eval(at('hold'))) === String(hold1), `card ${card}: the flap number after round 1 to be ${hold1}`);
     expect((await b.text()).includes(`Bank ${hold1}`), `a button that says Bank ${hold1}`);
@@ -78,7 +82,7 @@ try {
     await pressBack(b, seq, 2, lengths[1], 1);
     // the wrong lamp decides the result: it is stored, and heard, on that press, while the pause
     // still shows the lamps (G-19 part D), not when the end comes up
-    await heard(b, 'Repeat', ['lamp', 'crowd'], () => b.press(`lamp-${(seq[1] + 1) % 9}`));
+    await heard(b, 'Repeat', ['lamp', 'wrong', 'crowd'], () => b.press(`lamp-${(seq[1] + 1) % 9}`)); // the miss buzzes (G-21 W3)
     expect((await b.eval(at('state'))) === 'pause' && (await b.eval(`${at('result')} !== undefined`)), 'the result to be stored on the deciding press, during the pause');
     const f = await ended(card, { play: { cleared: 1, clearedLen: lengths[0], outcome: 'failed' }, dares: { taken: 1, offered: 1, cameOff: 0 } });
     expect(f.hands === 0, 'a missed round to pay 0');

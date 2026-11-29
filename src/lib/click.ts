@@ -12,6 +12,7 @@
 //   sign     a game's sign comes down            a snare roll ending on a rimshot (C9)
 //   curtain  the curtain comes down              a theatre's stage curtain (C9)
 //   needle   Find's needle runs to its place     round 2's clockwork and chime (N6)
+//   clock    a needle pushed a step by finger    round 2's clockwork tick (N6)
 //   crowd    the crowd on a result               applause, from a few hands to an ovation by how many you beat (R10)
 // Under every screen the house plays: round 2's pit band waiting (A6), a loop. It starts on the
 // first touch, drops away while a game is played, swells on a result, and follows the mute lamp.
@@ -22,11 +23,11 @@
 // vibration or a locked store are all silent.
 import type { KeyValue } from './store';
 
-export type Sound = 'press' | 'lamp' | 'tick' | 'flaps' | 'right' | 'wrong' | 'lever' | 'double' | 'sign' | 'curtain' | 'needle' | 'crowd';
-export const SOUNDS: readonly Sound[] = ['press', 'lamp', 'tick', 'flaps', 'right', 'wrong', 'lever', 'double', 'sign', 'curtain', 'needle', 'crowd'];
+export type Sound = 'press' | 'lamp' | 'tick' | 'flaps' | 'right' | 'wrong' | 'lever' | 'double' | 'sign' | 'curtain' | 'needle' | 'clock' | 'crowd';
+export const SOUNDS: readonly Sound[] = ['press', 'lamp', 'tick', 'flaps', 'right', 'wrong', 'lever', 'double', 'sign', 'curtain', 'needle', 'clock', 'crowd'];
 /** The recordings, by file name in src/assets/sound/ (without .mp3). */
-export type FileName = 'press' | 'lamp' | 'tick' | 'flaps' | 'flaps-bell' | 'right' | 'wrong' | 'lever' | 'double-bell' | 'sign' | 'curtain' | 'needle' | 'crowd-small' | 'crowd-theatre' | 'crowd-ovation' | 'house';
-export const FILES: readonly FileName[] = ['press', 'lamp', 'tick', 'flaps', 'flaps-bell', 'right', 'wrong', 'lever', 'double-bell', 'sign', 'curtain', 'needle', 'crowd-small', 'crowd-theatre', 'crowd-ovation', 'house'];
+export type FileName = 'press' | 'lamp' | 'tick' | 'flaps' | 'flaps-bell' | 'right' | 'wrong' | 'lever' | 'double-bell' | 'sign' | 'curtain' | 'needle' | 'clock' | 'crowd-small' | 'crowd-theatre' | 'crowd-ovation' | 'house';
+export const FILES: readonly FileName[] = ['press', 'lamp', 'tick', 'flaps', 'flaps-bell', 'right', 'wrong', 'lever', 'double-bell', 'sign', 'curtain', 'needle', 'clock', 'crowd-small', 'crowd-theatre', 'crowd-ovation', 'house'];
 /** How the house sits: between games, under a game being played, or on a result. */
 export type House = 'rest' | 'play' | 'reveal';
 /** Where the mute choice is kept on the device. */
@@ -51,6 +52,7 @@ export interface AudioContextLike {
   currentTime: number;
   destination: NodeLike;
   resume?(): Promise<unknown>;
+  suspend?(): Promise<unknown>;
   createGain(): NodeLike & { gain: AudioParamLike };
   createBufferSource(): NodeLike & { buffer: unknown; loop: boolean; start(t: number): unknown; stop(t?: number): unknown };
   decodeAudioData(data: ArrayBuffer): Promise<BufferLike>;
@@ -67,8 +69,9 @@ export interface ClickEnv {
   kv: KeyValue | null;
   /** A token's value as written in design/tokens.css, e.g. "45ms" or "0.55". */
   tok: (name: string) => string;
-  /** Told the name of each sound played (a play test reads it off the page). */
-  onplay?: (name: Sound) => void;
+  /** Told the name of each sound played, and whether a recording actually started (its file was
+   *  in and the audio there): a play test reads both off the page. */
+  onplay?: (name: Sound, started: boolean) => void;
   /** Told how the house sits each time it changes, and whether it is sounding. */
   onhouse?: (mode: House, on: boolean) => void;
   /** ms since the last touch or key press on the page; Infinity if none yet. */
@@ -101,6 +104,7 @@ export function makeClicks(env: ClickEnv) {
   let loading: Promise<unknown> | null = null;
   let muted = false;
   let mode: House = 'rest';
+  let touched = false; // the house waits for the first touch, though the files load before it
   let bed: { src: ReturnType<AudioContextLike['createBufferSource']>; gain: NodeLike & { gain: AudioParamLike } } | null = null;
   const readMuted = (from: KeyValue | null): boolean => {
     try {
@@ -142,7 +146,7 @@ export function makeClicks(env: ClickEnv) {
               .then((b) => a.decodeAudioData(b))
               .then((b) => {
                 bufs.set(f, b);
-                if (f === 'house') houseOn();
+                if (f === 'house') houseOn(); // only once a touch has come
               })
               .catch(() => undefined),
           ),
@@ -157,7 +161,7 @@ export function makeClicks(env: ClickEnv) {
   /** One recording from t; cut at dur with a fade over its last `fade` s where dur is given. */
   function hit(a: AudioContextLike, f: FileName, t: number, gain: number, dur?: number, fade?: number) {
     const b = bufs.get(f);
-    if (!b || !master) return;
+    if (!b || !master) return false;
     const src = a.createBufferSource();
     src.buffer = b;
     const g = a.createGain();
@@ -172,19 +176,18 @@ export function makeClicks(env: ClickEnv) {
     g.connect(master);
     src.start(t);
     src.stop(t + len);
+    return true;
   }
 
-  function voice(a: AudioContextLike, name: Sound, n: number) {
+  function voice(a: AudioContextLike, name: Sound, n: number): boolean {
     const t = a.currentTime;
     switch (name) {
       case 'lamp':
         return hit(a, 'lamp', t, num('--snd-lamp-gain'), num('--snd-lamp-dur'), num('--snd-lamp-fade'));
       case 'flaps':
-        hit(a, 'flaps', t, num('--snd-flaps-gain'));
-        return hit(a, 'flaps-bell', t + num('--snd-flaps-bell-at'), num('--snd-flaps-bell-gain'));
+        return hit(a, 'flaps', t, num('--snd-flaps-gain')) && hit(a, 'flaps-bell', t + num('--snd-flaps-bell-at'), num('--snd-flaps-bell-gain'));
       case 'double':
-        hit(a, 'lever', t, num('--snd-lever-gain'));
-        return hit(a, 'double-bell', t + num('--snd-double-bell-at'), num('--snd-double-bell-gain'));
+        return hit(a, 'lever', t, num('--snd-lever-gain')) && hit(a, 'double-bell', t + num('--snd-double-bell-at'), num('--snd-double-bell-gain'));
       case 'crowd': {
         const c = crowdFor(n, num);
         return hit(a, c.file, t, c.gain, c.dur, c.fade);
@@ -201,7 +204,7 @@ export function makeClicks(env: ClickEnv) {
   function houseOn() {
     const a = ctx;
     const b = bufs.get('house');
-    if (muted || bed || !a || !b || !master) return;
+    if (muted || bed || !touched || !a || !b || !master) return;
     const src = a.createBufferSource();
     src.buffer = b;
     src.loop = true;
@@ -237,20 +240,50 @@ export function makeClicks(env: ClickEnv) {
     } catch {
       /* no vibration here */
     }
+    let started = false;
     try {
       const a = context();
       if (a) {
+        touched = true;
         houseOn(); // the house starts on the first touch, once its loop is in
-        voice(a, name, n);
+        started = voice(a, name, n);
       }
     } catch {
       /* no sound here */
     }
-    env.onplay?.(name);
+    env.onplay?.(name, started);
     return true;
   }
 
   return {
+    /** Makes the audio context and loads every recording now, before any touch, so the first
+     *  touch is heard (a context made before a gesture starts asleep; the touch wakes it). */
+    prime(): void {
+      try {
+        context();
+      } catch {
+        /* no sound here */
+      }
+    },
+    /** Wakes the context on a gesture that counts as one (a finger lifted, a click, a key), so
+     *  sounds made on a finger landing are heard after a call or an app switch. */
+    wake(): void {
+      try {
+        if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume?.().catch(() => undefined);
+      } catch {
+        /* no sound here */
+      }
+    },
+    /** The page is hidden or shown again: the house and every sound sleep with it. */
+    hidden(h: boolean): void {
+      try {
+        if (!ctx) return;
+        if (h) ctx.suspend?.().catch(() => undefined);
+        else ctx.resume?.().catch(() => undefined);
+      } catch {
+        /* no sound here */
+      }
+    },
     /** Plays a sound by name, and buzzes beside it. False when muted (nothing is made). For
      *  'crowd', n is how many in 100 the result beat. */
     play(name: Sound, n = 0): boolean {
@@ -348,12 +381,13 @@ function browserClicks(): Clicks {
     sinceTouch: () => (lastTouch < 0 ? Infinity : performance.now() - lastTouch),
     // the last sound's name, how many have played and how the house sits, on the page, so a play
     // test can see a touch was heard
-    onplay: (name) => {
+    onplay: (name, started) => {
       if (typeof document === 'undefined') return;
       const d = document.documentElement.dataset;
       d.sound = name;
       d.sounds = String(Number(d.sounds ?? 0) + 1);
       d.soundLog = `${d.soundLog ?? ''} ${name}`.trim().split(' ').slice(-24).join(' ');
+      if (started) d.soundsStarted = String(Number(d.soundsStarted ?? 0) + 1);
     },
     onhouse: (mode, on) => {
       if (typeof document === 'undefined') return;
@@ -366,6 +400,15 @@ function browserClicks(): Clicks {
 
 /** The card's one set of clicks. */
 export const clicks: Clicks = browserClicks();
+if (typeof window !== 'undefined') {
+  clicks.prime();
+  // the page says when every recording is in (a play test waits on it before the first touch)
+  void clicks.loaded().then(() => {
+    if (typeof document !== 'undefined') document.documentElement.dataset.soundLoaded = 'true';
+  });
+  for (const t of ['pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(t, () => clicks.wake(), { capture: true, passive: true });
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => clicks.hidden(document.visibilityState === 'hidden'));
+}
 /** Plays a sound by name (see the list at the top). Safe to call anywhere. For 'crowd', n is how
  *  many in 100 the result beat. */
 export const click = (name: Sound, n = 0): boolean => clicks.play(name, n);

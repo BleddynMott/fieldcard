@@ -115,6 +115,7 @@ try {
 
     await b.press('next');
     await b.waitFor('document.querySelector("[data-screen]").dataset.screen === "count"', 4000, 'the card to move on to Count');
+    expect((await b.eval('document.documentElement.dataset.house')) === 'rest', 'the house back at rest on the next game\'s opening (G-21 A6)');
     return { points, columns: places.map((x) => stopColumn(x)) };
   }
 
