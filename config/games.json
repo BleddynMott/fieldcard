@@ -1,0 +1,635 @@
+{
+  "_about": "Every number in Fieldcard lives here (G-02 R2). Colours, sizes and look durations live in design/tokens.css. Game timings that set difficulty live here (G-02 R10). Labels and fact wording for each event sit beside its numbers.",
+  "launch": "2026-11-26",
+  "seedName": "fieldcard",
+  "games": [
+    {
+      "id": "stop",
+      "name": "Stop",
+      "mark": "notch on a line",
+      "colour": "var(--stop)",
+      "how": "Press Stop when the marker is on the notch. Three goes.",
+      "params": {
+        "goes": 1,
+        "notchFrom": 0.2,
+        "notchTo": 0.8,
+        "notchApartMin": 0.15,
+        "sweepMsMonday": 1100,
+        "sweepMsStepPerDay": -60,
+        "sweepMsJitter": 0.1,
+        "goSpeedUp": 0.88,
+        "turnSpeedUp": 0.85,
+        "sweepMsFloor": 420,
+        "easeFrom": 0.3,
+        "easeTo": 0.7,
+        "pauseBetweenGoesMs": 900,
+        "notchWidthMonday": 0.07,
+        "notchWidthStepPerDay": -0.007,
+        "resultDecimals": 1
+      }
+    },
+    {
+      "id": "count",
+      "name": "Count",
+      "mark": "three dots",
+      "colour": "var(--count)",
+      "how": "Count the figures in today's colour. They cross once.",
+      "params": {
+        "showMs": 4000,
+        "crossMsMonday": 2400,
+        "crossMsStepPerDay": -150,
+        "totalMonday": 18,
+        "totalStepPerDay": 4,
+        "targetShareFrom": 0.3,
+        "targetShareTo": 0.6,
+        "targetMin": 3,
+        "targetMax": 30,
+        "lanes": 4,
+        "guessMax": 60,
+        "holdRepeatMs": 110,
+        "holdDelayMs": 380,
+        "laneSpeedJitter": 0.1,
+        "minLaneGapMs": 150
+      }
+    },
+    {
+      "id": "repeat",
+      "name": "Repeat",
+      "mark": "looped arrow",
+      "colour": "var(--repeat)",
+      "how": "Watch the squares light up, then tap them back in order.",
+      "params": {
+        "grid": 3,
+        "startLength": 4,
+        "maxLength": 10,
+        "lengthStep": 2,
+        "flashMsMonday": 520,
+        "flashMsStepPerDay": -30,
+        "gapMs": 160,
+        "pauseBeforeMs": 700,
+        "betweenRoundsMs": 700
+      }
+    },
+    {
+      "id": "pair",
+      "name": "Pair",
+      "mark": "two rings",
+      "colour": "var(--pair)",
+      "how": "Two of these are exactly the same. Tap both.",
+      "params": {
+        "shapes": 16,
+        "forms": 4,
+        "styles": 3,
+        "nearShareMonday": 0.43,
+        "nearShareStepPerDay": 0.07,
+        "wrongPenaltyMs": 3000,
+        "columns": 4,
+        "label": "16 shapes",
+        "formNames": [
+          "circle",
+          "square",
+          "triangle",
+          "diamond"
+        ],
+        "styleNames": [
+          "solid",
+          "outline",
+          "with a hole"
+        ]
+      }
+    },
+    {
+      "id": "sort",
+      "name": "Sort",
+      "mark": "rising bars",
+      "colour": "var(--sort)",
+      "how": "Drag the blobs into order, smallest to largest. Then press Done.",
+      "params": {
+        "blobs": 5,
+        "gapMonday": 0.08,
+        "gapStepPerDay": -0.008,
+        "gapMin": 0.03,
+        "wobbleFrom": 0.05,
+        "wobbleTo": 0.13,
+        "lobesFrom": 3,
+        "lobesTo": 6,
+        "areaLargest": 0.55,
+        "label": "5 blobs"
+      }
+    }
+  ],
+  "kits": [
+    "var(--kit-1)",
+    "var(--kit-2)",
+    "var(--kit-3)",
+    "var(--kit-4)"
+  ],
+  "week": {
+    "doors": [
+      "stop",
+      "repeat",
+      "count",
+      "stop",
+      "sort",
+      "pair",
+      "count"
+    ],
+    "read": [
+      {
+        "form": "pour",
+        "event": "count"
+      },
+      {
+        "form": "pick",
+        "event": "count"
+      },
+      {
+        "form": "fix",
+        "event": "stop"
+      },
+      {
+        "form": "pour",
+        "event": "count"
+      },
+      {
+        "form": "find",
+        "event": "repeat"
+      },
+      {
+        "form": "pick",
+        "event": "sort"
+      },
+      {
+        "form": "fix",
+        "event": "pair"
+      }
+    ],
+    "_order": "index 0 is Sunday, 1 Monday ... 6 Saturday (spec, Spot it and the Read of the day table)",
+    "readNames": {
+      "pick": "Pick the crowd",
+      "fix": "Fix the crowd",
+      "pour": "Pour the sand",
+      "find": "Find yourself"
+    },
+    "readShort": {
+      "pick": "Pick",
+      "fix": "Fix",
+      "pour": "Pour",
+      "find": "Find"
+    }
+  },
+  "doors": {
+    "stop": {
+      "metric": "signedMean",
+      "below": -2,
+      "above": 2,
+      "labels": [
+        "Early",
+        "On it",
+        "Late"
+      ],
+      "facts": [
+        "stopped early",
+        "stopped on the notch",
+        "stopped late"
+      ],
+      "ask": "Everyone had the same sweep you just had. Where did the biggest share stop: early, on the notch, or late?"
+    },
+    "count": {
+      "metric": "signedError",
+      "below": 0,
+      "above": 0,
+      "labels": [
+        "Too few",
+        "Spot on",
+        "Too many"
+      ],
+      "facts": [
+        "counted too few",
+        "counted exactly right",
+        "counted too many"
+      ],
+      "ask": "Everyone saw the same crowd you just counted. Did the biggest share say too few, spot on, or too many?"
+    },
+    "repeat": {
+      "metric": "longest",
+      "below": 5,
+      "above": 6,
+      "labels": [
+        "Under 5",
+        "5 or 6",
+        "7 or more"
+      ],
+      "facts": [
+        "repeated fewer than 5",
+        "repeated 5 or 6",
+        "repeated 7 or more"
+      ],
+      "ask": "Everyone had the same squares you just had. How far did the biggest share get?"
+    },
+    "pair": {
+      "metric": "seconds",
+      "below": 5,
+      "above": 10,
+      "labels": [
+        "Under 5 s",
+        "5 to 10 s",
+        "Over 10 s"
+      ],
+      "facts": [
+        "found the pair in under 5 seconds",
+        "found it in 5 to 10 seconds",
+        "took over 10 seconds"
+      ],
+      "ask": "Everyone had the same twelve shapes you just had. How long did the biggest share take?"
+    },
+    "sort": {
+      "metric": "pairsOut",
+      "below": 1,
+      "above": 1,
+      "labels": [
+        "Perfect",
+        "One pair out",
+        "More"
+      ],
+      "facts": [
+        "sorted them perfectly",
+        "had one pair out",
+        "had more than one pair out"
+      ],
+      "ask": "Everyone had the same five blobs you just had. How did the biggest share do?"
+    }
+  },
+  "boxes": {
+    "_rule": "a result goes in the first box whose cut it is below; the last box takes the rest",
+    "stop": {
+      "metric": "signedMean",
+      "cuts": [
+        -6,
+        -2,
+        2,
+        6
+      ],
+      "labels": [
+        "very early",
+        "early",
+        "on it",
+        "late",
+        "very late"
+      ],
+      "ask": "Where did everyone stop, on average?"
+    },
+    "count": {
+      "metric": "signedError",
+      "cuts": [
+        -2.5,
+        -0.5,
+        0.5,
+        2.5
+      ],
+      "labels": [
+        "3+ under",
+        "1–2 under",
+        "spot on",
+        "1–2 over",
+        "3+ over"
+      ],
+      "ask": "Where did the crowd's guesses land?"
+    },
+    "repeat": {
+      "metric": "longest",
+      "cuts": [
+        3.5,
+        5.5,
+        6.5,
+        7.5
+      ],
+      "labels": [
+        "0–3",
+        "4–5",
+        "6",
+        "7",
+        "8–9"
+      ],
+      "ask": "How far did the crowd get?"
+    },
+    "pair": {
+      "metric": "seconds",
+      "cuts": [
+        4,
+        6,
+        9,
+        14
+      ],
+      "labels": [
+        "under 4 s",
+        "4–6 s",
+        "6–9 s",
+        "9–14 s",
+        "over 14 s"
+      ],
+      "ask": "How long did the crowd take?"
+    },
+    "sort": {
+      "metric": "pairsOut",
+      "cuts": [
+        0.5,
+        1.5,
+        2.5,
+        4.5
+      ],
+      "labels": [
+        "0 out",
+        "1 out",
+        "2 out",
+        "3–4 out",
+        "5+ out"
+      ],
+      "ask": "How many pairs did the crowd get out of order?"
+    }
+  },
+  "pour": {
+    "bucket": 100,
+    "pourPerSecond": 45,
+    "matchTick": 70,
+    "pointsPerOverlap": 0.8,
+    "scaleFloor": 40,
+    "keyStep": 10
+  },
+  "scoring": {
+    "spotPoints": 10,
+    "readPoints": 80,
+    "flagShortMultiplier": 2,
+    "beadsPer": 5
+  },
+  "crowd": {
+    "_about": "The simulated crowd, used until 200 real finishers (spec). Every reveal says so.",
+    "size": 400,
+    "skillShare": 0.6,
+    "stop": {
+      "sdBase": 4.5,
+      "skillEffect": 0.35,
+      "refSweepMs": 900,
+      "biasSd": 2.5,
+      "offClamp": 100
+    },
+    "count": {
+      "biasMean": -0.06,
+      "biasSd": 0.08,
+      "sd": 0.16,
+      "skillEffect": 0.3
+    },
+    "repeat": {
+      "mean": 5.6,
+      "skillEffect": 1.4,
+      "stepPenalty": 0.12,
+      "noise": 0.8,
+      "timeNoise": 0.2,
+      "msPerTap": 650
+    },
+    "pair": {
+      "medianMs": 5200,
+      "nearEffect": 1.2,
+      "skillEffect": 0.3,
+      "noise": 0.35,
+      "wrongChance": 0.25,
+      "wrongCap": 5
+    },
+    "sort": {
+      "perceptionSd": 0.06,
+      "skillEffect": 0.3,
+      "medianMs": 7000,
+      "timeNoise": 0.3
+    },
+    "spot": {
+      "rightBase": 0.45,
+      "skillEffect": 0.12,
+      "rightMin": 0.05,
+      "rightMax": 0.95
+    },
+    "read": {
+      "weightBase": 0.5,
+      "weightSkill": 0.15,
+      "noise": 0.08
+    },
+    "flag": {
+      "bias": 8,
+      "sd": 15
+    }
+  },
+  "streak": {
+    "repairsPerWeek": 1
+  },
+  "kitNames": [
+    "navy",
+    "clay",
+    "teal",
+    "plum"
+  ],
+  "abandoned": {
+    "_about": "An event left after Ready counts as played with these results (G-02 R11).",
+    "ms": 99000,
+    "stopOff": 100
+  },
+  "claim": {
+    "bins": 10,
+    "startFlag": 50
+  },
+  "store": {
+    "lookBackCards": 3660
+  },
+  "rules": {
+    "_about": "The Dare and Read rules (G-02b; spec G-00c round 4 and G-00d). Points are each rule's own unit until the screen task adds them into Hands and Hunch.",
+    "field": {
+      "size": 500
+    },
+    "stopPrice": {
+      "window": 0.15,
+      "rareRatio": 0.25,
+      "crowdedRatio": 1.5,
+      "minPrice": 1,
+      "maxPrice": 5
+    },
+    "dareStop": {
+      "_about": "R-14 and R-15 (his reply, 28 Nov). mode 'notch': Stop's goes with a notch notchWidth of the track all week (plain Stop's is 7% narrowing to 2.8%). mode 'open': no notch; a stop anywhere pays by how few of the field stopped within openWindow of it, on the same go.",
+      "_mode": "R-17 (28 Nov, his 'open track replaces the rope thing'): 'open' is the default; 'notch' (12%) stays as a switch. Notch mode still prices 1 to 5 (stopPrice), not on R-20's 0 to 100: switching back needs a rescale first.",
+      "mode": "open",
+      "notchWidth": 0.12,
+      "openWindow": 0.03
+    },
+    "peek": {
+      "_about": "R-21 (his rulings 40 to 42, 27 Nov): the free peek at yesterday's open track. The reveal's line (peekers' average v the rest's) shows only if both groups have at least minGroup players.",
+      "minGroup": 5
+    },
+    "countLook": {
+      "_about": "R-23 (his reply, 27 Nov): on a seeded share of days Count offers a free look at `others` random players' answers; you may then change your number. Count has no double or bank on those days. The reveal line's percents need at least minGroup players. Probe F: a free look always helps; his to rule (look or dare).",
+      "share": 0.5,
+      "others": 5,
+      "minGroup": 5
+    },
+    "repeatBank": {
+      "maxPrice": 10,
+      "decimals": 1
+    },
+    "double": {
+      "bankRight": 1,
+      "doubleRight": 2,
+      "doubleWrong": -1
+    },
+    "rope": {
+      "_about": "V4. step 0.5 as signed ('x1, x1.5, x2 and on'). snapped: 'above' records a snapped player one step above the snap (R-8), because recording them at the snap makes the snap a one-way ratchet (K05 finding 1); 'at' is the signed wording.",
+      "step": 0.5,
+      "max": 10,
+      "snapKeep": 0.5,
+      "emptySnap": 2,
+      "decimals": 1,
+      "snapped": "above",
+      "_snapRule": "R-13 (his 'rethink rope', 28 Nov), OPEN: not sound yet (K05 round 3; probe A3: 'always x3' beats every crowd-reading strategy, x1.5 is risk-free). 'load': it snaps at the first rung where more of the field is still on than it holds there, min(1, capacity / multiple), or at the ceiling, one rung past the record where the bravest ceilingShare start, whichever is lower. 'median': the signed rule, which slides (probe A). 'medianPlus': one rung past the median; steady, but the same best release every day.",
+      "_replaced": "R-17 (28 Nov): the rope (V4) is off the card, replaced by the open track (dareStop.mode 'open'). Every rope rule below stays as a switch; none is sound against a crowd with fixed habits (G-02b, K05 rounds 3 and 4).",
+      "_rarest": "R-16, his rope (28 Nov, 'do mine'): no snap; you're paid by how few of the field let go at your rung, x rarestScale per price point (1 to 5, as Stop's), so x0.5 to x2.5.",
+      "snapRule": "rarest",
+      "rarestScale": 0.5,
+      "capacity": 1.5,
+      "ceilingShare": 0.1
+    },
+    "hideSeek": {
+      "spots": 12,
+      "minGap": 0.14,
+      "seekRadius": 0.16,
+      "edge": 0.08,
+      "placeTries": 200,
+      "kinds": [
+        "shed",
+        "tree",
+        "bench",
+        "bin",
+        "hedge",
+        "goal",
+        "slide",
+        "wall",
+        "bush",
+        "cones",
+        "van",
+        "steps",
+        "tyres",
+        "nets",
+        "hut",
+        "log",
+        "trolley",
+        "flowerbed",
+        "sandpit",
+        "fence"
+      ],
+      "habit": [
+        3,
+        3,
+        1,
+        2,
+        3,
+        1,
+        1,
+        2,
+        3,
+        1,
+        2,
+        1,
+        2,
+        1,
+        2,
+        2,
+        1,
+        1,
+        1,
+        2
+      ]
+    },
+    "meet": {
+      "_about": "Hunch when you and the crowd disagree. R-7: keep +2 if closer / -1 if further, switch 0. G-00d is split: Read 2, Read 4 and ruling 2 say going with the crowd is safe and earns no Hunch; Read 3 says both score +1/-1. Probe B (tasks/G-02b.md): with +1/-1 either way nobody should ever keep, so this is the only setting where the choice is real. His call. R-23 (27 Nov): on Count this is replaced by the look at five; it stays on Pair.",
+      "keepCloser": 2,
+      "keepFurther": -1,
+      "switchCloser": 0,
+      "switchFurther": 0,
+      "four": 4
+    },
+    "draw": {
+      "bins": 12,
+      "minPoints": 2
+    },
+    "select": {
+      "recipes": [
+        "tidy",
+        "spread",
+        "shift",
+        "skew"
+      ],
+      "spreadFactor": 1.7,
+      "shiftBins": 2,
+      "skew": 0.12,
+      "noise": 0.25,
+      "minSd": 0.35,
+      "maxOverlap": 85
+    },
+    "adjust": {
+      "maxShift": 3
+    },
+    "find": {
+      "middle": 50
+    },
+    "traps": {
+      "share": 0.3,
+      "strengthFrom": 0.4,
+      "strengthTo": 1,
+      "thirds": 3,
+      "earlyAt": -1,
+      "_about": "Z1. R-5 (revised after K05 22): the notch goes in the part where yesterday's field was most often early; a tie goes to the tied part nearest the middle, then the lower; no early stops, the middle."
+    },
+    "personality": {
+      "_about": "Z4. minChances: the fewest dares (or breaks) before a word shows; a card has 3 or 4, so a daily word needs 3 (R-12).",
+      "minChances": 3,
+      "dare": [
+        "Bold",
+        "Careful"
+      ],
+      "read": [
+        "Loner",
+        "Joiner"
+      ]
+    },
+    "sim": {
+      "_about": "The simulated fields for the new rules, until G-03 brings real players. Every reveal that uses them says 'simulated crowd'. Made-up numbers, set by the agent (G-02b R-6).",
+      "rope": {
+        "mean": 2.2,
+        "sd": 0.6,
+        "min": 1.1
+      },
+      "longJump": {
+        "mean": 3,
+        "sd": 2.5,
+        "decimals": 1
+      },
+      "seekJitter": 0.05,
+      "openStop": {
+        "_about": "R-15, made up: where players aim on the open track, % of the track (probe E's 'centre-heavy' mix). sd is a stop's spread, share of the track, at the marker's average speed.",
+        "sd": 0.02,
+        "mix": [
+          { "share": 0.4, "mean": 50, "sd": 8 },
+          { "share": 0.15, "mean": 6, "sd": 3 },
+          { "share": 0.15, "mean": 94, "sd": 3 },
+          { "share": 0.3, "mean": 50, "sd": 30 }
+        ]
+      },
+      "peek": {
+        "_about": "R-21, made up: the share of simulated players who peek; of them, `follow` aim at one of the `thinnest` emptiest of `spots` even spots in what the peek shows (yesterday, peekers and all), chosen at random; the rest play their habit.",
+        "share": 0.4,
+        "follow": 0.5,
+        "thinnest": 3,
+        "spots": 21
+      },
+      "drawing": {
+        "weightFrom": 0.3,
+        "weightTo": 0.9,
+        "noise": 0.04
+      }
+    }
+  }
+}

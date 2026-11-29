@@ -1,0 +1,53 @@
+<script lang="ts">
+  // G-18 FL3: the interval after act I or act II (three games each; act III has two since G-20). The curtain is down; the act's sign hangs
+  // on it; the act's lamps stand in their lights with what each paid; under them the points
+  // so far (never your place: Find yourself asks for that) and the next act's games. One
+  // button goes on. It is not a step: it stores nothing, and leaving here loses nothing.
+  import Button from '../components/stage/Button.svelte';
+  import Dots from '../components/stage/Dots.svelte';
+  import Stage from '../components/stage/Stage.svelte';
+  import Footlight from '../components/scorecard/Footlight.svelte';
+  import Footlights from '../components/understood/Footlights.svelte';
+  import StepSign from '../components/understood/StepSign.svelte';
+  import type { StepId, StepResult } from '../lib/rules/for-day';
+  import { ACT_NAME, interval, LIGHT, signed } from '../lib/rules/for-scorecard';
+
+  let { act, results, ongo }: { act: 0 | 1; results: Partial<Record<StepId, StepResult>>; ongo: () => void } = $props();
+
+  const HEM = 500; // where the curtain meets the stage front
+  const folds = Array.from({ length: 12 }, (_, i) => i * 34);
+  const xs = [105, 195, 285];
+  const shown = $derived(interval(results, act));
+</script>
+
+<Stage label="The interval: act {ACT_NAME[act]} done; act {ACT_NAME[act + 1]} next">
+  <!-- the act's lamps click on at once: no curtain falls here, as it does before the scorecard -->
+  <g data-interval={act} data-so-far-points={shown.points} style="--curtain-fall: var(--dur-click)">
+    <rect width="390" height={HEM} fill="url(#fc-curt)" />
+    <rect width="390" height={HEM} fill="url(#fc-shade)" opacity=".8" />
+    {#each folds as x (x)}
+      <path d="M{x} {HEM - 3} q17 8 34 0 v6 h-34Z" opacity=".8" style="fill:var(--dark)" />
+    {/each}
+    <path d="M120 -10 L270 -10 L330 {HEM} L60 {HEM}Z" fill="url(#fc-beam)" filter="url(#fc-blur14)" opacity=".7" />
+    <StepSign y={34} h={98} name="INTERVAL" sub="END OF ACT {ACT_NAME[act]}" />
+
+    <Dots x={195} y={196} text="POINTS SO FAR" size="s" wide />
+    <text x="195" y="250" class="t-dots dots-2xl mid" filter="url(#fc-blur6)" opacity=".8" aria-hidden="true" style="fill:var(--you)">{signed(shown.points)}</text>
+    <text x="195" y="250" class="t-dots dots-2xl mid" style="fill:var(--you)" data-so-far>{signed(shown.points)}</text>
+    <Dots x={195} y={300} text="NEXT, ACT {ACT_NAME[act + 1]}: {shown.next.join(' · ')}" paint="var(--cream)" />
+    <!-- the whole day, small, at the curtain's hem -->
+    <Footlights y={HEM - 30} {results} at={null} />
+
+    <!-- the stage front, and on its edge the act's games as the scorecard will show them -->
+    <rect x="0" y={HEM} width="390" height="40" style="fill:var(--balcony)" />
+    <rect x="0" y={HEM} width="390" height="10" opacity=".5" filter="url(#fc-blur3)" style="fill:var(--black)" />
+    <rect x="0" y={HEM + 40} width="390" height={720 - HEM - 40} style="fill:var(--apron)" />
+    <rect x="0" y={HEM + 40} width="390" height={720 - HEM - 40} fill="url(#fc-shade)" />
+    {#each shown.lamps as l, k (l.step)}
+      <g data-act-lamp={l.step} data-paid={l.paid}>
+        <Footlight x={xs[k]} by={HEM + 38} gel={`var(--${LIGHT[l.step]})`} lamp={l} k={k} />
+      </g>
+    {/each}
+    <Button y={630} label="Go on to act {ACT_NAME[act + 1]}" onclick={ongo} id="go-on" />
+  </g>
+</Stage>

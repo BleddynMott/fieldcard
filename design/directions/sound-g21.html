@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fieldcard · the sound, round 2: bold (G-21)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Doto:wght@900&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* Mock-up page: values are written literally here (design/directions/ is exempt). */
+*{box-sizing:border-box}
+body{margin:0;background:#14070f;color:#ffe9cf;font:400 16px/1.45 Outfit,system-ui,sans-serif;padding:24px 22px 90px}
+h1{font:400 30px/1.05 Bungee,sans-serif;margin:0 0 10px;color:#ffd23f}
+h2{font:400 20px/1.15 Bungee,sans-serif;margin:44px 0 4px;padding-top:14px;border-top:2px solid #4a2436;color:#ffb884}
+h3{font:800 17px/1.2 Outfit,sans-serif;margin:2px 0 4px}
+h3 i{font:900 15px Doto,monospace;font-style:normal;background:#ffd23f;color:#14070f;border-radius:6px;padding:1px 8px;margin-right:8px}
+p{max-width:900px;margin:6px 0}
+.lead{font-size:17px}
+.box{background:#22101a;border:2px solid #4a2436;border-radius:12px;padding:12px 16px;max-width:900px;margin-top:14px}
+.rec{background:#2a1a08;border:2px solid #ffd23f;border-radius:12px;padding:14px 18px;max-width:900px;margin-top:30px}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;max-width:1040px;margin-top:10px}
+.opt{background:#22101a;border:1px solid #4a2436;border-radius:12px;padding:10px 14px 12px}
+.opt p{font-size:14px;line-height:1.35;color:#e6c9b4;margin:4px 0}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+button{font:400 13px Bungee,sans-serif;background:#ffd23f;color:#14070f;border:0;border-radius:10px;padding:10px 14px;cursor:pointer;box-shadow:0 4px 0 #8a6a00;touch-action:manipulation}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #8a6a00}
+button.soft{background:#3a1a26;color:#ffe9cf;box-shadow:0 4px 0 #000}
+button.on{background:#5fd4c4;box-shadow:0 4px 0 #1f6e64}
+.slider{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#22101a;border:2px solid #4a2436;border-radius:12px;padding:12px 16px;max-width:1040px;margin-top:12px}
+.slider input{width:300px;max-width:100%;accent-color:#ffd23f}
+.slider .n{font:900 34px Doto,monospace;color:#ffd23f;min-width:64px;text-align:right}
+.slider .w{font:800 14px Outfit;text-transform:uppercase;letter-spacing:.06em}
+table{border-collapse:collapse;margin:8px 0;font-size:14px}
+td,th{border:1px solid #4a2436;padding:4px 10px;text-align:left;vertical-align:top}
+th{background:#22101a}
+select{font:600 14px Outfit;padding:4px 6px;border-radius:6px;border:1px solid #4a2436;background:#22101a;color:#ffe9cf}
+.scene{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+code{font-size:14px;background:#22101a;padding:0 4px;border-radius:4px;color:#ffd23f}
+.k{font:800 12px Outfit;color:#b08f7c;text-transform:uppercase;letter-spacing:.07em;margin-top:6px}
+</style>
+</head>
+<body>
+<h1>The sound, round 2: bold</h1>
+<p class="lead">His words: <i>“the tactile sounds aren't quite there ... especially the ambience is pretty poor, the crowd and applause sounds like white noise. Get some bolder sounds like krillion does.”</i></p>
+<div class="box">
+<p><b>What Krillion does</b> (read from its own script, 29 Nov): no sound files, no library. Two makers only: a tone with a pitch sweep, and a short burst of filtered noise. Fourteen sounds, each two or three layers: a 1150 Hz ping on submit, a pitch dropping 150 → 62 Hz on a wrong answer, a low boom and a four-note arpeggio on the best result. Real notes in one key, big pitch sweeps (up is good, down is bad), loud and clean. <b>No ambience and no crowd at all.</b></p>
+<p><b>So round 2 goes the other way from round 1.</b> Round 1 tried to sound real (relays, cloth, a murmur made of shaped noise), and the noise is what you heard. Here every machine keeps its object but is <b>played as a tuned toy in D major</b>: a knock you can feel, a click on top so a phone speaker carries it, and a note. Right climbs, wrong falls, more is more notes. The house and the crowd use <b>no noise beds</b>: the pit band plays them.</p>
+</div>
+<p style="margin-top:12px"><b>Pick one id from each section.</b> Listen on the phone (silent switch off: on an iPhone it mutes web audio) and once on headphones. Round 1 is still at <code>sound-g20.html</code>.</p>
+
+<h2>0 · Today, as built</h2>
+<p>The five sounds in the app now, for comparison.</p>
+<div class="btns" id="now"></div>
+
+<h2>1 · The button (P4 to P6)</h2>
+<p>Ready, Lock in, Next, Keep, Switch: the commonest touch.</p>
+<div class="opts" id="sec-P"></div>
+
+<h2>2 · The lamp (L4 to L6)</h2>
+<p>A lamp clicks on: INK's four lamps, Repeat's wall, Stop's bulb, the footlights. <b>Five</b> plays a run, which climbs the scale.</p>
+<div class="opts" id="sec-L"></div>
+
+<h2>3 · Right and wrong (W1 to W3)</h2>
+<p>An answer known at once: INK's word, Repeat's lamp, the twin on Pair.</p>
+<div class="opts" id="sec-W"></div>
+
+<h2>4 · The flap number (F4 to F6)</h2>
+<p>Count's and Repeat's flaps turning seven steps and landing.</p>
+<div class="opts" id="sec-F"></div>
+
+<h2>5 · The lever (V4 to V6)</h2>
+<p>Pair's double or bank. <b>Bank</b> is a short pull; <b>Double</b> the full throw.</p>
+<div class="opts" id="sec-V"></div>
+
+<h2>6 · The sign and the curtain (C4 to C6)</h2>
+<p>Every game opens on its sign coming down on chains (eight a day); the curtain comes down at the intervals. The sign's note climbs one step a game, so the card rises from game 1 to game 8 and you can hear where you are.</p>
+<div class="opts" id="sec-C"></div>
+
+<h2>7 · The needle (N4 to N6)</h2>
+<p>Find yourself's dial: the needle running to its place.</p>
+<div class="opts" id="sec-N"></div>
+
+<h2>8 · The crowd on a reveal (R4 to R6)</h2>
+<p>Each reads the slider; try 20, 60, 80 and 95.</p>
+<div class="slider"><span class="w">You beat</span><span class="n" id="nOut">80</span><span class="w">in 100</span><input type="range" min="0" max="100" value="80" id="nIn" aria-label="you beat N in 100">
+<button class="soft" data-n="20">20</button><button class="soft" data-n="60">60</button><button class="soft" data-n="80">80</button><button class="soft" data-n="95">95</button></div>
+<div class="opts" id="sec-R"></div>
+
+<h2>9 · The house (A4 to A6): under every screen</h2>
+<p>None of these is noise. Each plays until Stop. <b>Play</b> is how the house sits while you look at a screen; <b>Settle</b> is a game being played (the house drops away for 6 s, then comes back); <b>Lift</b> is a reveal.</p>
+<div class="opts" id="sec-A"></div>
+
+<h2>10 · Together: one game, mixed</h2>
+<p>The sign comes down, you press Ready, the house settles, you light three lamps (two right, one wrong), the lever, the flap number lands, the crowd answers at the slider's N, and the house lifts. Set to my picks; change any id.</p>
+<div class="scene" id="scene"></div>
+
+<h2>11 · Levels</h2>
+<p>Each sound rendered once offline and its loudest sample measured, after one master gain of 0.8 and a compressor (threshold −6 dB, ratio 4) so a mix cannot clip. Krillion's sounds are set at peaks of 0.1 to 0.38 under a master of 0.75. The second column, the loudest 50 ms, is nearer what the ear hears; a click's single loudest sample overstates it. Press <b>Measure</b> to fill it in this browser.</p>
+<div class="btns"><button class="soft" id="measure">Measure</button></div>
+<div id="levels"></div>
+
+<h2>12 · What recordings would add</h2>
+<div class="box">
+<p>These are all made live, as Krillion's are. <b>The one thing synthesis cannot make is people's voices</b>: a cheer, a laugh, a gasp. Round 2 gets round it by letting the pit band and real-sounding claps carry the crowd, and one fingers-in-mouth whistle (a whistle is a pure tone, so it can be made). If you want a crowd that cheers with voices, that needs <b>recorded sound files</b>: a cheer, an applause swell and a gasp, a few hundred kilobytes, from a free library with a CC0 licence (no credit owed), their source written down in the repo. Not granted yet (ruling 196).</p>
+</div>
+
+<div class="rec"><b>My pick: <span id="pickLine"></span></b>
+<ul id="pickWhy" style="margin:8px 0 6px;padding-left:20px"></ul>
+</div>
+
+<script>
+// =====================================================================================
+// The engine. One AudioContext, made on the first tap. Every sound is a function of a start
+// time t that schedules nodes and returns its end time. D major throughout.
+// =====================================================================================
+const MASTER = 0.8;
+let A = null, M = null, REV = null, NZ = null;
+const R = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const hz = n => 440 * Math.pow(2, (n - 69) / 12);         // MIDI note to Hz
+// D major from D3 (50) up; deg(k) is the k-th note of the scale above D3
+const SCALE = [0, 2, 4, 5, 7, 9, 11];
+const deg = (k, base = 50) => hz(base + 12 * Math.floor(k / 7) + SCALE[((k % 7) + 7) % 7]);
+const PENT = [0, 2, 4, 7, 9];                                // D E F# A B
+const pent = (k, base = 74) => hz(base + 12 * Math.floor(k / 5) + PENT[((k % 5) + 5) % 5]);
+
+function ac() {
+  if (!A) { const C = window.AudioContext || window.webkitAudioContext; setup(new C({ latencyHint: 'interactive' })); }
+  if (A.state === 'suspended') A.resume().catch(() => {});
+  return A;
+}
+function setup(ctx) {
+  A = ctx;
+  const comp = A.createDynamicsCompressor();
+  comp.threshold.value = -6; comp.knee.value = 4; comp.ratio.value = 4; comp.attack.value = .002; comp.release.value = .12;
+  comp.connect(A.destination);
+  M = A.createGain(); M.gain.value = MASTER; M.connect(comp);
+  const n = Math.round(A.sampleRate * 1.5); NZ = A.createBuffer(1, n, A.sampleRate);
+  const d = NZ.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  // a small theatre: a short stereo room, a fifth of the level
+  const len = Math.round(A.sampleRate * 1.3), ir = A.createBuffer(2, len, A.sampleRate);
+  for (let c = 0; c < 2; c++) { const x = ir.getChannelData(c); for (let i = 0; i < len; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 4); }
+  REV = A.createConvolver(); REV.buffer = ir; const rg = A.createGain(); rg.gain.value = .2; REV.connect(rg); rg.connect(M);
+}
+function filt(type, f, q = .7) { const x = A.createBiquadFilter(); x.type = type; x.frequency.value = f; x.Q.value = q; return x; }
+function env(g, t, a, peak, d) { const p = g.gain; p.setValueAtTime(0, t); p.linearRampToValueAtTime(peak, t + a); p.exponentialRampToValueAtTime(1e-4, t + a + d); }
+function send(node, wet = .15, pan = 0, out = M) {
+  let n = node;
+  if (pan && A.createStereoPanner) { const p = A.createStereoPanner(); p.pan.value = pan; n.connect(p); n = p; }
+  n.connect(out); if (wet > 0) { const w = A.createGain(); w.gain.value = wet; n.connect(w); w.connect(REV); }
+}
+// one oscillator; `to` sweeps the pitch over `glide` (default the whole sound); `vib` is [rate, depth Hz]
+function tone(t, o) {
+  const { type = 'sine', f, to, glide, d = .2, a = .004, peak = .2, lp, q = .7, wet = .15, pan = 0, vib, out } = o;
+  const s = A.createOscillator(); s.type = type; s.frequency.setValueAtTime(f, t);
+  if (to) s.frequency.exponentialRampToValueAtTime(Math.max(to, 1), t + (glide ?? (a + d)));
+  if (vib) { const l = A.createOscillator(), lg = A.createGain(); l.frequency.value = vib[0]; lg.gain.value = vib[1]; l.connect(lg); lg.connect(s.frequency); l.start(t); l.stop(t + a + d + .05); }
+  const g = A.createGain(); env(g, t, a, peak, d);
+  let n = s; if (lp) { const x = filt('lowpass', lp, q); s.connect(x); n = x; }
+  n.connect(g); send(g, wet, pan, out); s.start(t); s.stop(t + a + d + .05); return t + a + d;
+}
+// a short burst of noise through one filter (and an optional high-pass); `to` sweeps the filter
+function noise(t, o) {
+  const { d = .05, a = .001, peak = .2, type = 'bandpass', f = 2000, q = 1, to, hp, wet = .1, pan = 0, out } = o;
+  const s = A.createBufferSource(); s.buffer = NZ;
+  const x = filt(type, f, q); if (to) { x.frequency.setValueAtTime(f, t); x.frequency.exponentialRampToValueAtTime(to, t + a + d); }
+  s.connect(x); let n = x; if (hp) { const h = filt('highpass', hp); x.connect(h); n = h; }
+  const g = A.createGain(); env(g, t, a, peak, d); n.connect(g); send(g, wet, pan, out);
+  s.start(t, R(0, Math.max(0, NZ.duration - a - d - .1))); s.stop(t + a + d + .05); return t + a + d;
+}
+
+// ---- the instruments ----
+const click = (t, peak = .25, f = 3500, pan = 0) => noise(t, { type: 'highpass', f, d: .006, a: .0005, peak, wet: .04, pan });
+function wood(t, f, peak = .35, d = .07, pan = 0) {       // a woodblock: a knock that drops a little in pitch, a bright edge
+  tone(t, { type: 'triangle', f: f * 1.3, to: f, glide: .012, d, a: .001, peak, pan });
+  tone(t, { f: f * 2.7, d: d * .35, a: .0005, peak: peak * .25, pan });
+  click(t, peak * .45, 3500, pan); return t + d;
+}
+function marimba(t, f, peak = .3, d = .4, pan = 0) {
+  tone(t, { f, d, a: .002, peak, pan, wet: .2 }); tone(t, { f: f * 4, d: d * .18, a: .001, peak: peak * .3, pan }); tone(t, { f: f * 10, d: .015, a: .0005, peak: peak * .08, pan }); return t + d;
+}
+function ping(t, f, peak = .2, d = .3, pan = 0) { tone(t, { f, d, a: .003, peak, pan, wet: .22 }); tone(t, { f: f * 3, d: d * .25, a: .002, peak: peak * .14, pan }); return t + d; }
+function bell(t, f, peak = .18, d = 1.4, pan = 0) {        // a small brass bell: four partials, the high ones die first
+  [[1, 1], [2.76, .45], [5.4, .22], [8.93, .1]].forEach(([m, k]) => tone(t, { f: f * m, d: d / Math.sqrt(m), a: .001, peak: peak * k, wet: .32, pan }));
+  click(t, peak * .5, 5000, pan); return t + d;
+}
+function boom(t, peak = .35, f = 80, to = 45, d = .55) {    // a low boom, and a mid knock so a phone speaker plays it
+  tone(t, { f, to, d, a: .003, peak, wet: .08 });
+  tone(t, { type: 'triangle', f: f * 3.2, to: f * 2.2, d: .1, a: .002, peak: peak * .55 });
+  noise(t, { type: 'lowpass', f: 1000, to: 220, d: .16, peak: peak * .45 }); return t + d;
+}
+function timp(t, f = 73.4, peak = .3, d = 1.0, out) {      // a timpani: a drum tuned to D
+  tone(t, { f: f * 1.04, to: f, glide: .05, d, a: .003, peak, wet: .25, out }); tone(t, { f: f * 1.5, d: d * .6, a: .003, peak: peak * .45, wet: .25, out });
+  tone(t, { f: f * 2, d: d * .4, a: .003, peak: peak * .35, wet: .25, out }); tone(t, { type: 'triangle', f: f * 4, d: .07, a: .002, peak: peak * .4, out });
+  noise(t, { type: 'lowpass', f: 600, d: .04, peak: peak * .5, out }); return t + d;
+}
+function roll(t, len, peak = .2, f = 73.4, from = .3, out) {   // a timpani roll that swells
+  const n = Math.round(len / .045); for (let i = 0; i < n; i++) { const u = i / (n - 1); timp(t + i * .045 + R(-.004, .004), f, peak * (from + (1 - from) * u * u) * R(.8, 1), .35, out); } return t + len;
+}
+// the pit band's brass: two detuned saws and a square through a filter that opens on the note
+function brass(t, f, d = .4, peak = .14, o = {}) {
+  const g = A.createGain(), x = A.createBiquadFilter(); x.type = 'lowpass'; x.Q.value = 1.4;
+  const open = o.open ?? Math.min(f * 7, 5200);
+  x.frequency.setValueAtTime(f * 1.1, t); x.frequency.exponentialRampToValueAtTime(open, t + .035); x.frequency.exponentialRampToValueAtTime(Math.max(f * 2, open * .45), t + .035 + d * .7);
+  [[-8, 'sawtooth', .5], [8, 'sawtooth', .5], [0, 'square', .18]].forEach(([c, type, k]) => {
+    const s = A.createOscillator(); s.type = type; s.frequency.setValueAtTime(f, t); s.detune.value = c + R(-3, 3);
+    if (o.to) { s.frequency.setValueAtTime(f, t + d * .25); s.frequency.exponentialRampToValueAtTime(o.to, t + d); }
+    if (o.vib) { const l = A.createOscillator(), lg = A.createGain(); l.frequency.value = o.vib[0]; lg.gain.value = o.vib[1]; l.connect(lg); lg.connect(s.frequency); l.start(t + d * .3); l.stop(t + d + .3); }
+    const k2 = A.createGain(); k2.gain.value = k; s.connect(k2); k2.connect(x); s.start(t); s.stop(t + d + .3);
+  });
+  const p = g.gain; p.setValueAtTime(0, t); p.linearRampToValueAtTime(peak, t + .02); p.linearRampToValueAtTime(peak * .75, t + .09); p.setValueAtTime(peak * .7, t + d); p.exponentialRampToValueAtTime(1e-4, t + d + .18);
+  x.connect(g); send(g, o.wet ?? .28, o.pan ?? 0, o.out); return t + d + .18;
+}
+const chord = (t, fs, d, peak, o) => fs.forEach((f, i) => brass(t, f, d, peak, { ...o, pan: (i - (fs.length - 1) / 2) * .25 }));
+// a hand clap, made the way a drum machine makes one: three quick slaps and a short tail, in the clapper's own band
+function clap(t, f, peak, pan) {
+  for (let i = 0; i < 3; i++) noise(t + i * .009, { f, q: 1.3, d: .007, a: .0005, peak, wet: .25, pan });
+  noise(t + .026, { f, q: 1.1, d: .07, a: .001, peak: peak * .7, wet: .3, pan }); click(t, peak * .4, 4000, pan);
+}
+function clapper(t, len, rate, f, peak, pan) { let x = t; while (x < t + len) { clap(x, f * R(.96, 1.04), peak * R(.75, 1), pan); x += 1 / rate * R(.9, 1.1); } }
+function whistle(t, peak = .1, pan = 0) {                  // fingers in the mouth: wheee-oo
+  tone(t, { f: 1900, to: 2900, glide: .14, d: .5, a: .03, peak, vib: [7, 25], pan, wet: .35 });
+  tone(t + .55, { f: 2700, to: 1800, glide: .3, d: .35, a: .02, peak: peak * .9, vib: [7, 25], pan, wet: .35 });
+}
+
+// =====================================================================================
+// 0 · today, as built (design/tokens.css --snd-*, times --snd-level 0.6)
+// =====================================================================================
+const old = (t, f, peak, d) => noise(t, { f, q: 4, d, a: .0008, peak: peak * .6, wet: 0 });
+const NOW = {
+  press: ['Press', t => old(t, 2600, .35, .028)],
+  lamp: ['Lamp', t => old(t, 1700, .55, .045)],
+  tick: ['Tick', t => old(t, 4200, .22, .014)],
+  thud: ['Thud', t => tone(t, { f: 120, to: 60, peak: .54, d: .16, wet: 0 })],
+  result: ['Result', t => { tone(t, { type: 'triangle', f: 660, peak: .18, d: .14, wet: 0 }); return tone(t + .11, { type: 'triangle', f: 990, peak: .18, d: .14, wet: 0 }); }],
+};
+
+// =====================================================================================
+// The options. Each: id, name, what it is, and its actions [label, fn(t) -> end].
+// =====================================================================================
+const nIn = document.getElementById('nIn'), nOut = document.getElementById('nOut');
+const N = () => Number(nIn.value);
+nIn.addEventListener('input', () => { nOut.textContent = nIn.value; });
+document.querySelectorAll('[data-n]').forEach(b => b.addEventListener('click', () => { nIn.value = b.dataset.n; nOut.textContent = b.dataset.n; }));
+
+const P = {
+  P4: { name: 'A chunky key', how: 'A low thock you can feel (180 Hz falling), a mid knock and a click on top, like a heavy typewriter key.',
+    act: { Press: t => { tone(t, { f: 190, to: 120, d: .07, a: .002, peak: .4, wet: .05 }); tone(t, { type: 'triangle', f: 950, to: 700, d: .025, a: .001, peak: .22 }); return click(t, .3, 3000); } } },
+  P5: { name: 'A woodblock tap', how: 'One tuned woodblock (A5). Dry and bright, the sports-day starter\'s block.',
+    act: { Press: t => wood(t, 880, .6, .06) } },
+  P6: { name: 'A brass push', how: 'A knock and a short bright ping at D6, like Krillion\'s submit, warmer.',
+    act: { Press: t => { tone(t, { f: 220, to: 150, d: .05, a: .002, peak: .3, wet: .05 }); click(t, .25); return ping(t + .004, hz(86), .16, .16); } } },
+};
+const L = {
+  L4: { name: 'A bell lamp', how: 'A click and a ping at a note; a run climbs D E F♯ A B. Bright, like a shop-door bell lighting up.',
+    act: { Once: t => { click(t, .28); return ping(t, pent(5), .22, .32); }, Five: t => { for (let i = 0; i < 5; i++) { click(t + i * .13, .22); ping(t + i * .13, pent(i + 3), .14, .3); } return t + 1; } } },
+  L5: { name: 'A woodblock lamp', how: 'Each lamp a tuned woodblock; a run plays up the scale. Dry and quick.',
+    act: { Once: t => wood(t, pent(3), .6, .07), Five: t => { for (let i = 0; i < 5; i++) wood(t + i * .12, pent(i), .3, .07); return t + .7; } } },
+  L6: { name: 'Snap and glow', how: 'A hard snap of a switch, then the bulb\'s glow: a note that swells up to its pitch in 80 ms. Says "on".',
+    act: { Once: t => { click(t, .35, 2500); click(t + .011, .2, 3000); wood(t, 420, .25, .04); return tone(t + .01, { type: 'triangle', f: pent(5) * .7, to: pent(5), glide: .08, d: .3, a: .03, peak: .17, wet: .25 }); },
+      Five: t => { for (let i = 0; i < 5; i++) { const x = t + i * .14, f = pent(i + 3); click(x, .25, 2500); click(x + .011, .14, 3000); wood(x, 420, .15, .04); tone(x + .01, { type: 'triangle', f: f * .7, to: f, glide: .08, d: .28, a: .03, peak: .08, wet: .2 }); } return t + 1; } } },
+};
+const right1 = t => { tone(t, { type: 'triangle', f: hz(74), d: .14, a: .004, peak: .2, lp: 3000 }); return tone(t + .09, { type: 'triangle', f: hz(81), d: .26, a: .004, peak: .2, lp: 3000 }); };
+const W = {
+  W1: { name: 'Up and down', how: 'Krillion\'s way. Right: two notes up (D5, A5). Wrong: a tone falling from 220 to 52 Hz with a dull thump.',
+    act: { Right: right1, Wrong: t => { tone(t, { f: 220, to: 52, d: .5, a: .004, peak: .3, wet: .05 }); tone(t, { type: 'triangle', f: 330, to: 110, d: .2, a: .003, peak: .12 }); return noise(t + .02, { type: 'lowpass', f: 420, d: .3, peak: .2 }); } } },
+  W2: { name: 'The band: ta-da and wah-wah', how: 'The pit band answers. Right: a trumpet "ta-DA" (A4, D5). Wrong: a trombone sliding down, "wah-wahh". Sports-day comic.',
+    act: { Right: t => { brass(t, hz(69), .07, .16); return brass(t + .11, hz(74), .32, .17, { vib: [5.5, 4] }); },
+      Wrong: t => { brass(t, hz(58), .2, .15, { open: 900 }); return brass(t + .26, hz(57), .55, .15, { open: 800, to: hz(54), vib: [5, 5] }); } } },
+  W3: { name: 'Bell and buzzer', how: 'A game show. Right: a little bell, A5 then D6. Wrong: a short buzz (two square waves, 98 and 104 Hz).',
+    act: { Right: t => { bell(t, hz(81), .14, .8); return bell(t + .1, hz(86), .14, 1); },
+      Wrong: t => { [98, 104].forEach(f => tone(t, { type: 'square', f, d: .32, a: .005, peak: .17, lp: 1400, wet: .05 })); return t + .35; } } },
+};
+// a flap run: n flaps, gap(i) apart, one(t, i, last)
+function run(t, n, gap, one) { let x = t; for (let i = 0; i < n; i++) { one(x, i, i === n - 1); x += gap(i, n); } return x + .5; }
+const slowing = (i, n) => .05 + .07 * Math.pow(i / (n - 1), 2);
+const F = {
+  F4: { name: 'Marimba count', how: 'Each flap a wood tick a step up the scale, slowing as it settles; the last lands on a marimba chord (D, F♯, A).',
+    act: { Once: t => wood(t, pent(2), .5, .05), 'Seven steps': t => run(t, 7, slowing, (x, i, last) => { if (!last) wood(x, pent(i), .22, .05); else { marimba(x, hz(74), .16); marimba(x, hz(78), .12); marimba(x, hz(81), .12); boom(x, .12, 110, 70, .2); } }) } },
+  F5: { name: 'A clacker board', how: 'Each flap a hard double clack of a card hitting its stop, an even run; the last lands with a low clunk and a ping.',
+    act: { Once: t => { wood(t, 2000, .45, .02); return wood(t + .012, 1500, .27, .03); }, 'Seven steps': t => run(t, 7, () => .065, (x, i, last) => { wood(x, 2000, .2, .02); wood(x + .012, 1500, .12, .03); if (last) { wood(x + .02, 380, .25, .1); boom(x + .02, .12, 120, 80, .2); ping(x + .05, hz(86), .12, .4); } }) } },
+  F6: { name: 'Slot reels', how: 'Each flap a short chirp climbing (Krillion\'s tier chirp), faster and higher, landing on a bell.',
+    act: { Once: t => { click(t, .15); return tone(t, { type: 'triangle', f: 700, to: 1050, d: .05, a: .002, peak: .4, lp: 3500 }); }, 'Seven steps': t => run(t, 7, slowing, (x, i, last) => { if (!last) { const f = pent(i, 62); tone(x, { type: 'triangle', f, to: f * 1.5, d: .05, a: .002, peak: .17, lp: 3500 }); click(x, .15); } else bell(x, hz(86), .2, 1.2); }) } },
+};
+// a lever: n teeth, closer together as it falls, then its landing
+function teeth(t, n, len, one) { for (let i = 0; i < n; i++) one(t + len * (1 - Math.sqrt(1 - i / n)), i / n); return t + len; }
+const V = {
+  V4: { name: 'Ratchet and boom', how: 'Teeth that climb in pitch as the lever falls (the tension), then a deep boom and the latch\'s double clack.',
+    act: { Bank: t => { const e = teeth(t, 3, .14, (x, u) => wood(x, 1200 + 600 * u, .25, .025)); boom(e, .26, 110, 70, .3); return click(e + .08, .3, 2500); },
+      Double: t => { const e = teeth(t, 8, .34, (x, u) => wood(x, 1100 + 900 * u, .27, .025)); boom(e, .3, 80, 42, .6); wood(e, 260, .2, .1); click(e + .11, .35, 2500); return click(e + .13, .25, 3000); } } },
+  V5: { name: 'The comic slide', how: 'The teeth under a slide whistle rising, then a "ka-CHUNK" and a short band stab (D and A). Funny and big.',
+    act: { Bank: t => { const e = teeth(t, 3, .16, (x, u) => wood(x, 1300 + 400 * u, .22, .02)); tone(t, { f: 500, to: 800, glide: .16, d: .16, a: .02, peak: .08, vib: [9, 15] }); wood(e, 300, .35, .08); return boom(e + .05, .25, 120, 75, .25); },
+      Double: t => { const e = teeth(t, 8, .4, (x, u) => wood(x, 1200 + 700 * u, .22, .02)); tone(t, { f: 400, to: 1400, glide: .4, d: .4, a: .03, peak: .1, vib: [9, 20] }); wood(e, 300, .38, .08); boom(e + .06, .38, 85, 45, .5); chord(e + .1, [hz(62), hz(69), hz(74)], .25, .09); return e + .6; } } },
+  V6: { name: 'Signal lever and bell', how: 'Heavier teeth, a deep thunk, then a bell rings over the stake (D5), as on a signal box.',
+    act: { Bank: t => { const e = teeth(t, 4, .2, (x, u) => wood(x, 800 + 300 * u, .3, .035)); boom(e, .28, 100, 60, .35); return bell(e + .05, hz(81), .1, .8); },
+      Double: t => { const e = teeth(t, 10, .45, (x, u) => wood(x, 750 + 450 * u, .3, .035)); boom(e, .3, 75, 40, .7); wood(e, 220, .2, .12); return bell(e + .06, hz(74), .17, 1.6); } } },
+};
+// the sign on its chains: links ringing down, a landing, then the game's note
+function links(t, n, gap, lo, hi, peak) { for (let i = 0; i < n; i++) { const f = hi - (hi - lo) * i / (n - 1); tone(t + i * gap + R(-.004, .004), { f: f * R(.97, 1.03), d: .05, a: .0008, peak: peak * R(.7, 1), wet: .2, pan: R(-.3, .3) }); } return t + n * gap; }
+const C = {
+  C4: { name: 'Chains and a ta-DA', how: 'The chains ring down (tiny bells falling), the sign lands with a wood knock, and the band plays two notes; the second climbs a step each game (game 1 on D, game 8 an octave up).',
+    act: { 'Game 1': t => signC4(t, 0), 'Game 4': t => signC4(t, 3), 'Game 8': t => signC4(t, 7),
+      Interval: t => { links(t, 10, .03, 2400, 4200, .05); const e = t + .35; boom(e, .2); timp(e, 73.4, .2); chord(e + .05, [hz(62), hz(66), hz(69), hz(74)], .9, .05); return e + 1.2; } } },
+  C5: { name: 'A swoop and a timpani', how: 'A short swoop of air as the sign drops, a timpani on the game\'s note and one brass note over it. The interval: a long swoop, a roll and the chord.',
+    act: { 'Game 1': t => signC5(t, 0), 'Game 4': t => signC5(t, 3), 'Game 8': t => signC5(t, 7),
+      Interval: t => { noise(t, { f: 400, to: 2400, q: 1.5, d: .5, a: .25, peak: .1, wet: .3 }); roll(t + .3, 1, .1); const e = t + 1.3; timp(e, 73.4, .24, 1.2); chord(e, [hz(62), hz(66), hz(69), hz(74)], 1, .055); return e + 1.3; } } },
+  C6: { name: 'A drum roll', how: 'A quick snare roll as the sign comes down, a bass drum as it lands, and the game\'s note on a bell. Sports-day presentation.',
+    act: { 'Game 1': t => signC6(t, 0), 'Game 4': t => signC6(t, 3), 'Game 8': t => signC6(t, 7),
+      Interval: t => { snare(t, 1, .12); const e = t + 1; boom(e, .25, 70, 40, .7); chord(e, [hz(62), hz(66), hz(69), hz(74)], 1, .055); return bell(e + .02, hz(86), .14, 1.4); } } },
+};
+function signC4(t, g) { links(t, 7, .028, 2600, 4400, .05); const e = t + .22; wood(e, 330, .25, .1); boom(e, .12, 110, 70, .2); brass(e + .08, hz(69), .08, .1); return brass(e + .2, deg(g + 7), .3, .1, { vib: [5.5, 3] }); }
+function signC5(t, g) { noise(t, { f: 2600, to: 500, q: 1.4, d: .26, a: .06, peak: .12, wet: .25 }); const e = t + .3; timp(e, deg(g, 38), .22, 1); click(e, .3, 2500); return brass(e + .04, deg(g + 7), .4, .12); }
+function snare(t, len, peak) { const n = Math.round(len / .032); for (let i = 0; i < n; i++) { const u = i / (n - 1); noise(t + i * .032, { f: 3200, q: .8, d: .03, a: .001, peak: peak * (.3 + .7 * u) * R(.8, 1), wet: .2 }); tone(t + i * .032, { type: 'triangle', f: 190, d: .03, a: .001, peak: peak * .5 * (.3 + .7 * u) }); } return t + len; }
+function signC6(t, g) { snare(t, .3, .1); const e = t + .32; boom(e, .2, 90, 50, .4); return bell(e + .01, deg(g + 14), .12, 1); }
+// the needle: n steps on a fast-then-slow curve, then its landing
+function sweep(t, n, len, one, land) { for (let i = 0; i < n; i++) one(t + len * (1 - Math.sqrt(1 - i / (n - 1))), i / (n - 1)); return land(t + len + .02); }
+const Nd = {
+  N4: { name: 'Up the scale and a boing', how: 'Each tick a wood note a step higher as the needle climbs; it lands with a spring\'s "boing" (a note that wobbles and dies).',
+    act: { Tick: t => wood(t, pent(4), .5, .04), 'To its place': t => sweep(t, 10, 1, (x, u) => wood(x, pent(Math.round(u * 7)), .18, .04), x => tone(x, { f: 330, d: .55, a: .003, peak: .16, vib: [13, 45], wet: .15 })) } },
+  N5: { name: 'A meter whirr and a ping', how: 'A whirr that rises as the needle runs (Krillion\'s surfacing sound, short), then two pings where it rests.',
+    act: { Tick: t => { click(t, .15); return ping(t, hz(81), .25, .15); }, 'To its place': t => { const s = A.createOscillator(), g = A.createGain(); s.type = 'triangle'; s.frequency.setValueAtTime(220, t); s.frequency.setTargetAtTime(900, t, .35); env(g, t, .05, .09, 1.05); const x = filt('lowpass', 2500); s.connect(x); x.connect(g); send(g, .1); s.start(t); s.stop(t + 1.2); ping(t + 1.1, hz(81), .18, .3); return ping(t + 1.2, hz(86), .18, .5); } } },
+  N6: { name: 'Clockwork and a chime', how: 'Tick and tock (two woodblocks) as it runs, slowing; it lands on a two-note chime, A5 then D6.',
+    act: { Tick: t => wood(t, 1800, .5, .03), 'To its place': t => sweep(t, 10, 1, (x, u) => wood(x, Math.round(u * 9) % 2 ? 1300 : 1800, .26, .03), x => { bell(x, hz(81), .12, .9); return bell(x + .14, hz(86), .14, 1.2); }) } },
+};
+// the crowd: what N in 100 earns
+function sting(t, n) {   // the pit band, more notes the more you beat (each note's level times K)
+  const brass = (t, f, d, pk, o) => brassK(t, f, d, pk * K, o), chord = (t, fs, d, pk, o) => chordK(t, fs, d, pk * K, o), timp = (t, f, pk, d) => timpK(t, f, pk * K, d);
+  if (n < 30) { timp(t, 73.4, .2, .8); return brass(t, hz(62), .45, .1, { open: 1200 }); }
+  if (n < 60) { brass(t, hz(62), .16, .12); return brass(t + .2, hz(69), .5, .13); }
+  if (n < 80) { [62, 66, 69].forEach((m, i) => brass(t + i * .12, hz(m), .12, .12)); chord(t + .36, [hz(62), hz(66), hz(69)], .6, .09); return timp(t + .36, 73.4, .28); }
+  if (n < 90) { [62, 66, 69, 74].forEach((m, i) => brass(t + i * .11, hz(m), .1, .13)); chord(t + .44, [hz(62), hz(66), hz(69), hz(74)], .8, .08); return timp(t + .44, 73.4, .34, 1.2); }
+  // 90 and over: a fanfare, ta-ta-ta-DAAA, with a roll and a bell on top
+  [0, .12, .24].forEach(d => brass(t + d, hz(69), .07, .14)); roll(t, .45, .08);
+  chord(t + .38, [hz(74), hz(78), hz(81), hz(86)], 1.1, .08, { vib: [5.5, 3] }); timp(t + .38, 73.4, .38, 1.4); return bell(t + .4, hz(98), .1, 1.6);
+}
+const K = .6, brassK = (...a) => brass(...a), chordK = (...a) => chord(...a), timpK = (...a) => timp(...a);
+function hands(t, n) {   // claps, one person at a time; whistles from 85
+  if (n < 20) return t;
+  const people = n < 40 ? 1 : Math.round(2 + (n - 40) / 60 * 14), len = .9 + 1.4 * n / 100;
+  const pk = (.6 + .5 * n / 100) / Math.max(1, Math.sqrt(people / 3));   // each person a little quieter as more join
+  for (let p = 0; p < people; p++) clapper(t + R(0, .25), len * R(.75, 1.1), R(3.6, 5.6), R(950, 2100), pk, R(-.75, .75));
+  if (n >= 85) whistle(t + .3, .09, -.4);
+  if (n >= 95) whistle(t + .75, .08, .5);
+  return t + len + .3;
+}
+const Rc = {
+  R4: { name: 'The pit band', how: 'Under 30 one low note and a soft drum; 30 to 59 two notes; 60 to 79 three up and a chord; 80 to 89 four; 90 and over a fanfare (ta-ta-ta-DAAA) with a roll and a bell.',
+    act: { Play: t => sting(t, N()) } },
+  R5: { name: 'Claps and a whistle', how: 'Real claps, each person made one at a time with their own pace and pitch, placed left to right: one person from 20, up to sixteen at 100. A whistle from 85, two from 95. No noise wash.',
+    act: { Play: t => hands(t, N()) } },
+  R6: { name: 'Both', how: 'The pit band, then the claps come in under it a quarter of a second later.',
+    act: { Play: t => { const e = sting(t, N()); return Math.max(e, hands(t + .25, N())); } } },
+};
+
+// =====================================================================================
+// 9 · the house. A bed is a scheduler: every 50 ms it lays down the notes of the next 0.3 s.
+// Settle and Lift move one gain (`bed.g`), so they work the same for both beds.
+// =====================================================================================
+let bed = null;
+const BPM = 76, BEAT = 60 / BPM;
+const CHORDS = [[50, 54, 57], [47, 50, 54], [43, 47, 50], [45, 49, 52]];   // D, Bm, G, A
+function celeste(t, f, peak, out) { tone(t, { f, d: 1.1, a: .006, peak, out, wet: .35 }); tone(t, { f: f * 4, d: .2, a: .003, peak: peak * .2, out, wet: .35 }); }
+const BEDS = {
+  A5: { name: 'A soft band organ', how: 'A slow music-box tune in D (76 beats a minute) that never quite repeats: a bass note each bar, a note of the chord each beat. Drops right away while you play.',
+    level: .055, tick(b, out) {   // one beat
+      const t = b.t, ch = CHORDS[Math.floor(b.n / 8) % 4], beat = b.n % 4;
+      if (beat === 0) { tone(t, { f: hz(ch[0] - 12), d: 1.6, a: .01, peak: .9, out, wet: .2 }); tone(t, { f: hz(ch[0]), d: .8, a: .01, peak: .3, out }); }
+      if (beat !== 3 || Math.random() < .5) celeste(t + (beat === 2 && Math.random() < .3 ? BEAT / 2 : 0), hz(pick(ch) + 24), .55, out);
+      return BEAT;
+    } },
+  A6: { name: 'The pit band waiting', how: 'A soft held chord from the band (D, G, Bm, A, one each 6 s), breathing slowly, and now and then a far timpani roll. Theatre before the show.',
+    level: .1, tick(b, out) {     // one chord
+      const t = b.t, ch = CHORDS[[0, 2, 1, 3][b.n % 4]], d = 6;
+      ch.forEach((m, i) => [m + 12, m + 24].forEach((mm, j) => {
+        const s = A.createOscillator(), s2 = A.createOscillator(), g = A.createGain(), x = filt('lowpass', 900, .5), l = A.createOscillator(), lg = A.createGain();
+        s.type = s2.type = 'sawtooth'; s.frequency.value = s2.frequency.value = hz(mm); s.detune.value = -6; s2.detune.value = 6;
+        l.frequency.value = R(.15, .3); lg.gain.value = 300; l.connect(lg); lg.connect(x.frequency);
+        const pk = (j ? .1 : .16) / (1 + i * .2), p = g.gain; p.setValueAtTime(0, t); p.linearRampToValueAtTime(pk, t + 1.5); p.setValueAtTime(pk, t + d - .5); p.linearRampToValueAtTime(0, t + d + 1.5);
+        s.connect(x); s2.connect(x); x.connect(g); send(g, .4, (i - 1) * .4, out); [s, s2, l].forEach(o => { o.start(t); o.stop(t + d + 1.6); });
+      }));
+      if (b.n % 2 === 1) roll(t + R(1.5, 3.5), 1.4, .7, 73.4, .1, out);   // a far roll, through the bed so Settle hushes it
+      return d;
+    } },
+};
+function startBed(id) {
+  stopBed(); ac();
+  const def = BEDS[id], g = A.createGain(); g.gain.value = 1; const lv = A.createGain(); lv.gain.value = def.level; g.connect(lv); lv.connect(M);
+  const b = { id, g, lv, n: 0, t: A.currentTime + .08 };
+  b.timer = setInterval(() => { while (b.t < A.currentTime + .3) { b.t += def.tick(b, g); b.n++; } }, 50);
+  bed = b; mark(); return b;
+}
+function stopBed() { if (!bed) return; clearInterval(bed.timer); const p = bed.lv.gain, t = A.currentTime; p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(0, t + .4); const old = bed; setTimeout(() => old.lv.disconnect(), 600); bed = null; mark(); }
+function moveBed(to, tau, hold, back) { const p = bed.g.gain, t = A.currentTime + .02; p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.setTargetAtTime(to, t, tau); p.setTargetAtTime(1, t + hold, back); }
+const settle = id => { if (!bed || bed.id !== id) startBed(id); moveBed(.08, .25, 6, .8); };
+const lift = id => { if (!bed || bed.id !== id) startBed(id); moveBed(2.2, .1, 1.8, 1); };
+const AH = {
+  A4: { name: 'Silence', how: 'Krillion\'s way: no bed at all, so every machine stands out. The card is quiet between touches.', act: {} },
+  A5: { ...BEDS.A5, act: { Play: () => startBed('A5'), Settle: () => settle('A5'), Lift: () => lift('A5'), Stop: () => stopBed() } },
+  A6: { ...BEDS.A6, act: { Play: () => startBed('A6'), Settle: () => settle('A6'), Lift: () => lift('A6'), Stop: () => stopBed() } },
+};
+function mark() { document.querySelectorAll('[data-snd$=":Play"]').forEach(b => { const id = b.dataset.snd.split(':')[0]; if (id[0] === 'A') b.classList.toggle('on', !!bed && bed.id === id); }); }
+
+// =====================================================================================
+// The page: draw each section's options and wire the buttons.
+// =====================================================================================
+const SECS = { P, L, W, F, V, C, N: Nd, R: Rc, A: AH };
+const ALL = {}; Object.values(SECS).forEach(s => Object.assign(ALL, s));
+function play(fn) { ac(); fn(A.currentTime + .03); }
+// iPhone Safari wakes audio most reliably on touchend or click, so wake it there too
+['touchend', 'click'].forEach(e => document.addEventListener(e, () => { if (A) ac(); }, { passive: true }));
+document.getElementById('now').innerHTML = Object.entries(NOW).map(([k, [label]]) => `<button class="soft" data-now="${k}">${label}</button>`).join('');
+document.querySelectorAll('[data-now]').forEach(b => b.addEventListener('pointerdown', () => play(NOW[b.dataset.now][1])));
+for (const [sec, list] of Object.entries(SECS)) {
+  document.getElementById('sec-' + sec).innerHTML = Object.entries(list).map(([id, o]) => `<div class="opt"><h3><i>${id}</i>${o.name}</h3><p>${o.how}</p><div class="btns">${Object.keys(o.act).map((k, i) => `<button class="${i ? 'soft' : ''}" data-snd="${id}:${k}">${k}</button>`).join('')}</div></div>`).join('');
+}
+// a sound fires on the touch itself (pointerdown), as it will in the card
+document.querySelectorAll('[data-snd]').forEach(b => b.addEventListener('pointerdown', () => {
+  const [id, k] = b.dataset.snd.split(':'); ac();
+  if (id[0] === 'A') ALL[id].act[k](); else play(ALL[id].act[k]);
+}));
+
+// ---- 10 · together ----
+const PICK = { P: 'P4', L: 'L6', W: 'W2', F: 'F4', V: 'V4', C: 'C4', N: 'N4', R: 'R6', A: 'A6' };
+const WHY = {
+  P: 'P4: the commonest touch should be felt more than heard; a deep thock is what today\'s press lacks.',
+  L: 'L6: the snap says a switch was thrown and the glow says the lamp is on; L4 is the brightest if you want more ring.',
+  W: 'W2: the band carries right and wrong, so the pit band is the voice of the whole card; W1 is the plainest.',
+  F: 'F4: the climbing ticks tell you the number is still moving, the chord that it has landed.',
+  V: 'V4: the climbing teeth build the stake and the boom lands it; V5 is funnier but may tire on the eighth day.',
+  C: 'C4: the note that climbs a step a game tells you where you are in the card without a word.',
+  N: 'N4: the boing is where the needle rests.',
+  R: 'R6: the band and the claps together sound like a crowd answering; at 20 it is nearly silent, at 95 a fanfare.',
+  A: 'A6: a held chord, not a tune, so it does not tire over five minutes; it drops away while you play. A4 (silence) is the safe one.',
+};
+const LABEL = { P: 'button', L: 'lamp', W: 'right/wrong', F: 'flap', V: 'lever', C: 'sign', N: 'needle', R: 'crowd', A: 'house' };
+document.getElementById('scene').innerHTML = Object.keys(PICK).map(s => `<label>${LABEL[s]} <select id="sc-${s}">${Object.keys(SECS[s]).map(id => `<option${id === PICK[s] ? ' selected' : ''}>${id}</option>`).join('')}</select></label>`).join('') + '<button data-scene="1">Play the game</button><button class="soft" data-scene="0">Stop</button>';
+function key(id, k) { const a = ALL[id].act; return a[k] || Object.values(a)[0]; }
+function scene() {
+  ac(); const g = s => document.getElementById('sc-' + s).value, t = A.currentTime + .05, h = g('A');
+  if (h !== 'A4') { if (!bed || bed.id !== h) startBed(h); }
+  key(g('C'), 'Game 4')(t);
+  key(g('P'), 'Press')(t + 1.6);
+  if (h !== 'A4') setTimeout(() => settle(h), 1600);
+  const lamp = key(g('L'), 'Once');
+  [2.4, 2.9, 3.4].forEach((d, i) => { lamp(t + d); key(g('W'), i === 2 ? 'Wrong' : 'Right')(t + d + .08); });
+  key(g('V'), 'Double')(t + 4.6);
+  key(g('F'), 'Seven steps')(t + 5.6);
+  key(g('R'), 'Play')(t + 6.8);
+  if (h !== 'A4') setTimeout(() => lift(h), 6800);
+}
+document.querySelector('[data-scene="1"]').addEventListener('pointerdown', scene);
+document.querySelector('[data-scene="0"]').addEventListener('pointerdown', () => stopBed());
+document.getElementById('pickLine').textContent = Object.values(PICK).join(' ');
+document.getElementById('pickWhy').innerHTML = Object.values(WHY).map(w => `<li>${w}</li>`).join('');
+
+// ---- 11 · levels: render each sound offline and read its loudest sample ----
+async function peakOf(fn, sec) {
+  const live = { A, M, REV, NZ }, off = new OfflineAudioContext(2, Math.round(44100 * sec), 44100);
+  setup(off);
+  try { fn(.02); } finally { A = live.A; M = live.M; REV = live.REV; NZ = live.NZ; }
+  // the nodes were made on `off` while it was A; rendering it does not need A
+  const buf = await off.startRendering();
+  return levelsOf(buf);
+}
+// the loudest sample, and the loudest 50 ms (its RMS), which is nearer what the ear hears
+function levelsOf(buf) {
+  const L = buf.getChannelData(0), Rr = buf.getChannelData(1), w = Math.round(buf.sampleRate * .05);
+  let m = 0, best = 0, acc = 0;
+  for (let i = 0; i < L.length; i++) {
+    const v = (L[i] * L[i] + Rr[i] * Rr[i]) / 2; acc += v; if (i >= w) acc -= (L[i - w] * L[i - w] + Rr[i - w] * Rr[i - w]) / 2;
+    m = Math.max(m, Math.abs(L[i]), Math.abs(Rr[i])); if (i >= w) best = Math.max(best, Math.sqrt(Math.max(0, acc) / w));
+  }
+  return [m, best];
+}
+async function bedRms(id, sec = 8) {
+  const live = { A, M, REV, NZ }, off = new OfflineAudioContext(2, Math.round(44100 * sec), 44100); setup(off);
+  const def = BEDS[id], g = A.createGain(), lv = A.createGain(); lv.gain.value = def.level; g.connect(lv); lv.connect(M);
+  const b = { n: 0, t: .05 }; while (b.t < sec) { b.t += def.tick(b, g); b.n++; }
+  A = live.A; M = live.M; REV = live.REV; NZ = live.NZ;
+  const buf = await off.startRendering();
+  let s = 0, n = 0; for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < d.length; i++) { s += d[i] * d[i]; n++; } }
+  const [m, best] = levelsOf(buf); return [Math.sqrt(s / n), m, best];
+}
+async function measure() {
+  const rows = [];
+  for (const [k, [label, fn]] of Object.entries(NOW)) rows.push(['0 ' + label, await peakOf(fn, .5)]);
+  for (const [sec, list] of Object.entries(SECS)) for (const [id, o] of Object.entries(list)) for (const [k, fn] of Object.entries(o.act)) {
+    if (sec === 'A') continue;
+    if (sec === 'R') { for (const n of [20, 60, 95]) { const keep = nIn.value; nIn.value = n; rows.push([`${id} at ${n}`, await peakOf(fn, 4)]); nIn.value = keep; } continue; }
+    rows.push([`${id} ${k}`, await peakOf(fn, 2.5)]);
+  }
+  for (const id of ['A5', 'A6']) { const [rms, m, best] = await bedRms(id); rows.push([`${id} (8 s; RMS over all ${rms.toFixed(3)})`, [m, best]]); }
+  document.getElementById('levels').innerHTML = '<table><tr><th>sound</th><th>loudest sample</th><th>loudest 50 ms (RMS)</th></tr>' + rows.map(([a, [m, l]]) => `<tr><td>${a}</td><td>${m.toFixed(3)}</td><td>${l.toFixed(3)}</td></tr>`).join('') + '</table>';
+  window.__levels = rows; return rows;
+}
+document.getElementById('measure').addEventListener('click', () => { if (!bed) measure(); });
+window.__fc = { ALL, NOW, scene, measure, startBed, stopBed, settle, lift, ac: () => ac() };
+</script>
+</body>
+</html>

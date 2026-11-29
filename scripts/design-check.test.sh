@@ -71,5 +71,25 @@ expect fail "a PNG signature followed by junk" "$d"
 d=$(fresh); mkdir -p "$d/src"; printf '#add-button { font: var(--size-m) var(--font-body); color: var(--ink); }\n' > "$d/src/ok.css"
 expect pass "an id selector and token-only font shorthand" "$d"
 
+# G-02 R9: built output in dist/ is skipped; the same value in src/ is still refused
+d=$(fresh); mkdir -p "$d/dist/assets"; printf '.x { color: #%s; }\n' "ff0000" > "$d/dist/assets/index.css"
+expect pass "a colour in built output (dist/) is skipped" "$d"
+d=$(fresh); mkdir -p "$d/dist" "$d/src/dist"; printf '.x { color: #%s; }\n' "ff0000" > "$d/src/dist/a.css"
+expect fail "a colour in src/dist/ is still refused (only the root dist/ is skipped)" "$d"
+
+d=$(fresh); mkdir -p "$d/src"; printf 'button { font: inherit; }\n' > "$d/src/reset.css"
+expect pass "a CSS-wide keyword (font: inherit) names no typeface" "$d"
+plant "a keyword followed by a typeface"  "src/a.css"        ".x { font-family: inherit, Arial; }"
+
+# G-02 review 19: raw sizes and durations in styles
+plant "a raw px size in a Svelte style block" "src/A.svelte" $'<div class="x"></div>\n<style>\n  .x { width: 56px; }\n</style>'
+plant "a raw duration in a stylesheet"       "src/a.css"    ".x { transition: opacity 200ms; }"
+plant "a raw rem margin"                     "src/a.css"    ".x { margin: 1.5rem 0; }"
+plant "a raw deg rotation"                   "src/a.css"    ".x { transform: rotate(-2deg); }"
+d=$(fresh); mkdir -p "$d/src"; printf '/* a note across lines:\n   the old value was 1.5s and 12px\n*/\n.x { width: var(--chip); }\n' > "$d/src/c.css"
+expect pass "values inside a multi-line comment are not refused" "$d"
+d=$(fresh); mkdir -p "$d/src"; printf '<svg viewBox="0 0 100 100"><circle r="6" cx="50" cy="50"/></svg>\n<p style="width: 12px">x</p>\n<style>\n  .x { width: var(--chip); margin: 0 var(--space-2); left: 50%%; height: 100dvh; z-index: 1; }\n</style>\n' > "$d/src/B.svelte"
+expect pass "tokens, percentages, unitless numbers and markup outside <style> pass" "$d"
+
 printf '\n  passed: %d   failed: %d\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

@@ -1,0 +1,25 @@
+<svelte:options namespace="svg" />
+
+<script lang="ts">
+  // A number on split flaps, centred on cx, with your light behind it. digits pads with spaces.
+  import Flap from './Flap.svelte';
+  import { click } from '../../lib/click';
+
+  let { cx, y, value, w = 80, h = 80, gap = 6, digits = 2, window = false }: { cx: number; y: number; value: number | string; w?: number; h?: number; gap?: number; digits?: number; window?: boolean } = $props();
+  const chars = $derived(String(value).padStart(digits, ' ').split(''));
+  const total = $derived(chars.length * w + (chars.length - 1) * gap);
+  const x0 = $derived(cx - total / 2);
+  // a flap that turns ticks (G-19 part D): on each change of the number, not when it first shows
+  let shown: string | null = null;
+  $effect(() => {
+    const now = String(value);
+    if (shown !== null && now !== shown) click('tick');
+    shown = now;
+  });
+</script>
+
+{#if window}<rect x={x0 - 14} y={y - 14} width={total + 28} height={h + 28} rx="18" class="window" />{/if}
+<rect x={x0 - 6} y={y - 2} width={total + 12} height={h + 4} opacity=".22" filter="url(#fc-blur14)" style="fill:var(--you)" />
+{#each chars as ch, i (i)}
+  <Flap x={x0 + i * (w + gap)} {y} {w} {h} char={ch} />
+{/each}

@@ -8,9 +8,13 @@
 #   2. a reference screenshot in design/reference/ is missing, not a PNG, or not 390 px wide;
 #   3. config/games.json (once G-02 adds it) is unreadable, has no games, or has a game without a
 #      non-blank name, a non-blank mark, and a colour that is a token defined in tokens.css;
-#   4. design/DESIGN.md is over 60 lines, or design/tokens.css is missing or holds no tokens.
+#   4. design/DESIGN.md is over 60 lines, or design/tokens.css is missing or holds no tokens;
+#   5. a raw size, length or duration (px, rem, em, pt, vw, vh, vmin, vmax, deg, ms, s) is written in a
+#      stylesheet or a Svelte <style> block outside tokens.css (G-02 review 19). Percentages, unitless
+#      numbers and whole-screen units (dvh, cqw) are layout, not design values. Markup, SVG geometry
+#      and game timings from config/games.json are not scanned (G-02 R7, R10).
 # Not scanned (not build code): design/directions/ (mock-ups), design/references/, design/reference/,
-# tasks/, scripts/, .method/, .claude/, .githooks/, .git/, node_modules/.
+# tasks/, scripts/, .method/, .claude/, .githooks/, .git/, node_modules/, dist/ (built output, G-02 R9).
 # Usage: bash scripts/design-check.sh [repo-root]
 set -uo pipefail
 root="${1:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
@@ -35,7 +39,7 @@ while IFS= read -r -d '' f; do
   # a typeface value: any font declaration whose value names something other than var(--...) tokens
   fonts=$(grep -noiE "$font" "$f" 2>/dev/null | while IFS= read -r line; do
             val=$(printf '%s' "$line" | sed -E 's/^[0-9]+://; s/^[^:=]*[:=][[:space:]]*//; s/var\(--[a-z0-9-]+\)//g; s/[[:space:],;"'"'"'`]//g; s/!important//')
-            [ -n "$val" ] && printf '%s\n' "$line"
+            case "$val" in (''|inherit|initial|unset|revert|revert-layer) ;; (*) printf '%s\n' "$line" ;; esac  # CSS-wide keywords name no typeface
           done | head -3)
   [ -n "$fonts" ] && { say "FAIL typeface value outside tokens.css in $f:"; say "$fonts"; fail=1; }
 done < <(find . \( -type f -o -type l \) \( -iname '*.css' -o -iname '*.scss' -o -iname '*.sass' -o -iname '*.less' -o -iname '*.pcss' \
@@ -44,8 +48,23 @@ done < <(find . \( -type f -o -type l \) \( -iname '*.css' -o -iname '*.scss' -o
           -o -iname '*.json' -o -iname '*.webmanifest' \) \
         -not -path './design/tokens.css' -not -path './design/directions/*' -not -path './design/references/*' \
         -not -path './design/reference/*' -not -path './tasks/*' -not -path './.method/*' -not -path './.claude/*' \
-        -not -path './.githooks/*' -not -path './.github/*' -not -path './scripts/*' -not -path './.git/*' -not -path '*/node_modules/*' \
+        -not -path './.githooks/*' -not -path './.github/*' -not -path './scripts/*' -not -path './.git/*' -not -path '*/node_modules/*' -not -path './dist/*' \
         -not -name 'package.json' -not -name 'package-lock.json' -not -name 'tsconfig*.json' -print0 2>/dev/null)
+
+# 5. raw sizes and durations in styles
+unit='(^|[^a-zA-Z0-9_.#])[0-9]*\.?[0-9]+(px|rem|em|pt|vw|vh|vmin|vmax|deg|ms|s)([^-a-zA-Z0-9_]|$)'
+while IFS= read -r -d '' f; do
+  # comments are blanked first, across lines, keeping the line count (round-2 a6)
+  nocomment=$(perl -0pe 's{/\*.*?\*/}{ (my $c = $&) =~ s/[^\n]//g; $c }gse' "$f")
+  case "$f" in
+    *.svelte) body=$(printf '%s\n' "$nocomment" | awk '/<style/{f=1} f{print NR": "$0} /<\/style>/{f=0}') ;;
+    *) body=$(printf '%s\n' "$nocomment" | awk '{print NR": "$0}') ;;
+  esac
+  hits=$(printf '%s\n' "$body" | sed -E 's#/\*[^*]*\*/##g; s/var\(--[a-z0-9-]+\)/var()/g' | grep -E "^[0-9]+: .*$unit" | grep -vE '^[0-9]+: *(/\*|\*)' | head -3)
+  [ -n "$hits" ] && { say "FAIL raw size or duration outside tokens.css in $f:"; say "$hits"; fail=1; }
+done < <(find . -type f \( -iname '*.css' -o -iname '*.scss' -o -iname '*.svelte' -o -iname '*.vue' \) \
+        -not -path './design/*' -not -path './tasks/*' -not -path './.method/*' -not -path './.claude/*' \
+        -not -path './scripts/*' -not -path './.git/*' -not -path '*/node_modules/*' -not -path './dist/*' -print0 2>/dev/null)
 
 # 2. reference screenshots: present, PNG, 390 px wide
 for shot in 1-event-stop-mid-play 2-after-fifth-event-spot-it 3-scorecard; do

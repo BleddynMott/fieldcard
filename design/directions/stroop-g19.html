@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fieldcard · a Stroop game, drawn (G-19 E)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Doto:wght@900&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* Mock-up page: values are written literally here (design/directions/ is exempt). */
+*{box-sizing:border-box}
+body{margin:0;background:#e9e6df;color:#22201c;font:400 16px/1.45 Outfit,system-ui,sans-serif;padding:28px 28px 80px}
+h1{font:800 28px/1.1 Outfit,sans-serif;margin:0 0 8px}
+h2{font:800 22px/1.15 Outfit,sans-serif;margin:46px 0 4px;padding-top:14px;border-top:2px solid #22201c}
+h3{font:800 18px/1.2 Outfit,sans-serif;margin:26px 0 2px}
+h3 i{font-style:normal;background:#22201c;color:#fff;border-radius:6px;padding:1px 9px;margin-right:8px}
+p{max-width:920px;margin:6px 0}
+.cost{font:800 13px Outfit;color:#8a4a2a;text-transform:uppercase;letter-spacing:.06em}
+.row{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start;margin-top:10px}
+.step{flex:none;width:200px}
+.step .ph{width:200px;height:369px;border-radius:16px;overflow:hidden;box-shadow:0 6px 18px #0003}
+.step .ph svg{display:block;width:200px;height:369px}
+.step .cap{font:800 11px Outfit;color:#8a857c;text-transform:uppercase;letter-spacing:.07em;margin:0 0 4px;height:15px;white-space:nowrap}
+.step .say{font-size:13px;line-height:1.32;color:#4a443c;margin-top:6px}
+.strip{border-radius:14px;overflow:hidden;box-shadow:0 6px 18px #0003;max-width:980px}
+.strip svg{display:block;width:100%;height:auto}
+.rec{background:#fff8e6;border:2px solid #22201c;border-radius:12px;padding:14px 18px;max-width:920px;margin-top:30px}
+.crowd{background:#fff;border:2px solid #22201c;border-radius:12px;padding:12px 18px;max-width:920px;margin-top:14px}
+table{border-collapse:collapse;margin:8px 0;font-size:14px}
+td,th{border:1px solid #b8b2a6;padding:4px 10px;text-align:left}
+th{background:#f3efe6}
+.tag{font:800 12px Outfit;background:#22201c;color:#fff;border-radius:5px;padding:1px 7px;margin-right:6px}
+</style>
+</head>
+<body>
+<h1>A Stroop game, drawn: where it sits, how you play, what you guess</h1>
+<p>Nothing here is built. His words: <i>“We could add a stroop effect game and guess people's reaction times/changes due to colour thing.”</i> A colour word is shown in an ink that clashes with it or matches it; you tap the <b>ink</b>, not the word. Everyone is slower when the word and the ink clash: that slow-down is the thing the crowd is guessed on. The game's working name is <b>INK</b>. Every reveal says <b>SIMULATED CROWD</b>: there are no real players yet.</p>
+<p>The four inks are four event colours (Long jump's red, Count's blue, Repeat's green, Pair's orange), used here as the paint of a word, not as a state. Your yellow is never an ink, so yellow still only ever means you.</p>
+<p>The shared screen (the opening) is drawn once; then each choice is a row of options with ids. <b>Pick one id from each of 1, 2 and 3.</b></p>
+
+<h2>Drawn once: the opening, as every game opens since G-18</h2>
+<div class="row" id="shared"></div>
+
+<h2>1 · Where it sits in the card</h2>
+<p>Today's card is three acts of three. The graph read is game 8 and asks about Repeat's crowd.</p>
+<h3><i>E1</i>It takes the graph read's place: act III, game 8</h3>
+<p>Nine games, three acts, kept. You play INK, then guess the crowd's slow-down before you see your own result, so the read comes straight after your own play (the read note: a read on the game you just played). The graph read leaves Repeat, which ends ruling 162's known cost (Repeat's bank screens telling you the read's answers first). <span class="cost">Games: 9 · Taps a day: about the same (12 words, one dial)</span></p>
+<div class="strip" id="e1"></div>
+<h3><i>E2</i>A tenth game</h3>
+<p>INK is added after Sort and before the graph read. Ten games do not split into three acts of three: act III becomes four, or the acts go. <span class="cost">Games: 10 · About 25 s more a day · breaks FL3's three acts</span></p>
+<div class="strip" id="e2"></div>
+<h3><i>E3</i>It replaces Long jump: act II, game 4</h3>
+<p>Long jump and INK are both reaction games; keeping one keeps the card from having two. The graph read stays on Repeat (and ruling 162's cost stays). <span class="cost">Games: 9 · loses the one game with a cliff edge</span></p>
+<div class="strip" id="e3"></div>
+
+<h2>2 · The play</h2>
+<p>About a dozen words, under 20 seconds. Half clash, half match, in an order fixed for the day, so everyone meets the same twelve. Your score (Hands): your time per right answer, a wrong tap costing a fixed time, against the simulated crowd's: <b>better than N in 100</b>, as every result reads since H2.</p>
+<h3><i>P1</i>Four ink lamps under your thumb</h3>
+<p>Tap the lamp that is the word's ink. One tap a word; the next word clicks on as the finger lands. Four choices, so a guess is right one time in four. <span class="cost">The classic task · needs the four inks told apart at a glance</span></p>
+<div class="row" id="p1"></div>
+<h3><i>P2</i>Same or clash: two buttons</h3>
+<p>Say whether the word names its own ink. Two big buttons, one thumb; easier to learn, but a guess is right half the time and the slow-down is smaller, so the guess in part 3 has less to find. <span class="cost">Simplest · weaker effect</span></p>
+<div class="row" id="p2"></div>
+
+<h2>3 · The guess (one gut question, asked before your own result)</h2>
+<p>Each passes the read filters: <b>doable</b> (you have just felt it), <b>grounds</b> (it is about the twelve words you met), <b>seconds</b> (one gesture), <b>one question</b>, and the reveal is on the same picture you answered on.</p>
+<h3><i>G1</i>“How much slower was everyone when it clashed?” on a dial</h3>
+<p>A dial from SAME SPEED to 60 % SLOWER (the crowd's slow-downs sit well inside it). You push the needle; the reveal drops the crowd's needle beside yours, and your own slow-down as a small yellow mark, so you see where you sit. <span class="cost">One number, one push · Hunch by how near</span></p>
+<div class="row" id="g1"></div>
+<h3><i>G2</i>Draw the crowd's times (the graph read's Draw, on INK)</h3>
+<p>The house is the graph: the crowd's time per clashing word, quick to slow, left to right. You draw where most people were; the reveal raises the cards. It reuses the read's Draw as built. <span class="cost">Reuses Draw · a shape, not a number: harder to judge in seconds</span></p>
+<div class="row" id="g2"></div>
+<h3><i>G3</i>“How many in 100 got all twelve right?” on Find's dial</h3>
+<p>About accuracy, not speed. Easy to grasp, but it leaves out the colour clash, which is the point of the game. <span class="cost">Simple · misses the slow-down</span></p>
+<div class="row" id="g3"></div>
+
+<h2>4 · The crowd it would be guessed against</h2>
+<div class="crowd">
+<p><b>Simulated, and said on every reveal.</b> Until there are real players, each simulated player's twelve answers are drawn from these numbers. They are my estimate of a typical phone version of the classic task, <b>not measured and not checked against a source in this pass</b>: made up until real players replace them.</p>
+<table>
+<tr><th>per simulated player</th><th>middle</th><th>spread</th></tr>
+<tr><td>time for a matching word</td><td>0.75 s</td><td>0.60 to 0.95 s</td></tr>
+<tr><td>slow-down when it clashes</td><td>+15 %</td><td>+0 to +35 % (a few are no slower)</td></tr>
+<tr><td>wrong taps in twelve</td><td>0 or 1</td><td>most none; one in ten makes 2 or more</td></tr>
+</table>
+<p>Faster through the week, like every game: Monday's words stay up as long as you need; by Sunday the next word comes on sooner and more of them clash.</p>
+</div>
+
+<div class="rec"><b>My picks: E1, P1, G1.</b> E1 keeps nine games and his three acts, and puts the read straight after the game it asks about. P1 is the classic task and gives the biggest slow-down for the dial to find. G1 asks the thing he named (“changes due to colour”) as one number, with the crowd's needle landing beside yours on the same dial. Ask me for “E1 P1 G1” to build it; the graph read on Repeat stays until then.</div>
+
+<script>
+// ---- drawing: the studio look, as the flow page draws it (flow-g18.html), at full detail ----
+const S=[['STOP','#e8557a'],['COUNT','#5a7cf0'],['REPEAT','#49c28a'],['JUMP','#e04a3a'],['HIDE','#7a6af0'],['PAIR','#f08a3c'],['SORT','#b06ae0'],['GRAPH','#49c28a'],['FIND','#9fb0c8']];
+const YOU='#f5c518',CREAM='#ffe9cf',AMBER='#ffb884',MUTE='#b9929f',CROWD='#73e0e6',WHITE='#ffffff',INKG='#e9e2ff';
+const INK={RED:'#e04a3a',BLUE:'#5a7cf0',GREEN:'#49c28a',ORANGE:'#f08a3c'};
+const T=(x,y,s,st)=>`<text x="${x}" y="${y}" style="${st}">${s}</text>`;
+const dots=(x,y,s,sz,col,anc='middle',ls=1.5)=>T(x,y,s,`font:900 ${sz}px Doto,monospace;fill:${col};text-anchor:${anc};letter-spacing:${ls}px`);
+const body=(x,y,s,sz,col,anc='middle',w=800)=>T(x,y,s,`font:${w} ${sz}px Outfit;fill:${col};text-anchor:${anc}`);
+const bung=(x,y,s,sz,col,anc='middle')=>T(x,y,s,`font:400 ${sz}px Bungee;fill:${col};text-anchor:${anc}`);
+const defs=`<defs><radialGradient id="g" cx=".5" cy="0" r=".9"><stop offset="0" stop-color="#5a2040"/><stop offset="1" stop-color="#14070f"/></radialGradient>
+<linearGradient id="br" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#e6c079"/><stop offset="1" stop-color="#5a3c18"/></linearGradient>
+<linearGradient id="cu" x1="0" x2="1"><stop offset="0" stop-color="#5a0d1e"/><stop offset=".5" stop-color="#d23a4c"/><stop offset="1" stop-color="#5a0d1e"/></linearGradient>
+<filter id="b3"><feGaussianBlur stdDeviation="3"/></filter><filter id="b6"><feGaussianBlur stdDeviation="6"/></filter><filter id="b14"><feGaussianBlur stdDeviation="14"/></filter></defs>`;
+const wrap=(inner)=>`<svg viewBox="0 0 390 720">${defs}<rect width="390" height="720" fill="#0d050c"/>${inner}</svg>`;
+// the nine (or ten) small footlights, three acts with gaps; at: the game you are in; played: how many before it
+function rail(y,names,at,acts=[3,3,3],cols=null){let h='',x=0;const total=names.length,step=total>9?32:36,gapW=24;let i=0,xs=[];
+  acts.forEach((n,a)=>{for(let k=0;k<n;k++){xs.push(x);x+=step}x+=gapW});const w=x-gapW-step,x0=195-w/2;
+  names.forEach(([nm,g],i)=>{const cx=x0+xs[i],done=i<at,cur=i===at;
+    h+=`<ellipse cx="${cx}" cy="${y+2}" rx="12" ry="3" fill="#07020a"/>`;
+    if(done||cur)h+=`<circle cx="${cx}" cy="${y-4}" r="${cur?20:13}" fill="${g}" opacity="${cur?.8:.5}" filter="url(#b6)"/>`;
+    h+=`<path d="M${cx-9} ${y} A9 9 0 0 1 ${cx+9} ${y}Z" fill="${done||cur?g:'#3a2232'}" stroke="${done||cur?'none':'#6a4a58'}" stroke-width="1.4"/>`;
+    if(cur)h+=`<path d="M${cx-13} ${y+1} A13 13 0 0 1 ${cx+13} ${y+1}" fill="none" stroke="#fff" stroke-width="2.4"/>`;
+  });return h}
+function sign(y,hh,name,sub){let h=`<path d="M104 -6 V${y+4} M286 -6 V${y+4}" stroke="#e6c079" stroke-width="3" stroke-dasharray="4 3"/><rect x="71" y="${y+11}" width="266" height="${hh}" rx="14" fill="#000" opacity=".6" filter="url(#b6)"/><rect x="62" y="${y}" width="266" height="${hh}" rx="14" fill="#12070f" stroke="url(#br)" stroke-width="3"/>`;
+  for(let x=78;x<=312;x+=18)h+=`<circle cx="${x}" cy="${y+9}" r="3" fill="#ffd9b0"/><circle cx="${x}" cy="${y+hh-9}" r="3" fill="#ffd9b0"/>`;
+  return h+T(195,y+hh*.6,name,`font:900 44px Doto,monospace;fill:${CREAM};text-anchor:middle;letter-spacing:6px`)+dots(195,y+hh-20,sub,14,AMBER,'middle',2.5)}
+const button=(y,label,yel=false,x=45,w=300)=>`<rect x="${x}" y="${y+7}" width="${w}" height="56" rx="28" fill="#3a1a26"/><rect x="${x}" y="${y}" width="${w}" height="56" rx="28" fill="${yel?YOU:CREAM}"/>`+bung(x+w/2,y+37,label,20,'#2a1220');
+const next=()=>button(604,'Next',false,206,160);
+const CARD8=[...S.slice(0,7),['INK',INKG],S[8]];
+// the stage INK plays on: a board in its own pale light, the house dark under it
+function stage(){let h=`<rect width="390" height="720" fill="url(#g)"/><ellipse cx="195" cy="260" rx="250" ry="210" fill="${INKG}" opacity=".12" filter="url(#b14)"/>`;
+  h+=`<rect x="28" y="150" width="334" height="210" rx="18" fill="#0a0408" stroke="url(#br)" stroke-width="3"/><rect x="40" y="162" width="310" height="186" rx="12" fill="#140a12"/>`;
+  for(let r=0;r<3;r++)for(let c=0;c<12;c++)h+=`<rect x="${12+c*32}" y="${612+r*30}" width="22" height="16" rx="5" fill="#5a1424" opacity="${.7-r*.15}"/>`;return h}
+const word=(w,ink,dim=false)=>`<text x="195" y="282" style="font:400 62px Bungee;fill:${ink};text-anchor:middle;opacity:${dim?.35:1}" filter="url(#b3)">${w}</text><text x="195" y="282" style="font:400 62px Bungee;fill:${ink};text-anchor:middle;opacity:${dim?.35:1}">${w}</text>`;
+function pips(k,n=12){let h='';for(let i=0;i<n;i++){const x=195+(i-(n-1)/2)*22;h+=`<circle cx="${x}" cy="130" r="6" fill="${i<k?CREAM:'#3a2232'}"/>`}return h+dots(195,112,`${k+1} OF ${n}`,13,MUTE,'middle',2)}
+function lamps(y,lit=null){let h='';Object.entries(INK).forEach(([n,c],i)=>{const x=60+i*90;
+  h+=`<circle cx="${x}" cy="${y}" r="52" fill="${c}" opacity="${lit===n?.75:.28}" filter="url(#b14)"/><circle cx="${x}" cy="${y}" r="34" fill="#12070f" stroke="url(#br)" stroke-width="2.4"/><circle cx="${x}" cy="${y}" r="29" fill="${c}"/><ellipse cx="${x-9}" cy="${y-11}" rx="8" ry="5" fill="#fff" opacity=".55"/>`;
+  if(lit===n)h+=`<circle cx="${x}" cy="${y}" r="40" fill="none" stroke="${YOU}" stroke-width="3"/>`});return h}
+function dial(cx,cy,r,needles,labels=['SAME SPEED','60 % SLOWER']){let h=`<path d="M${cx-r} ${cy} A${r} ${r} 0 0 1 ${cx+r} ${cy}" fill="none" stroke="#3a1a2a" stroke-width="30"/>`;
+  for(let k=0;k<=10;k++){const a=Math.PI*(1-k/10);h+=`<path d="M${cx+(r-22)*Math.cos(a)} ${cy-(r-22)*Math.sin(a)} L${cx+(r-10)*Math.cos(a)} ${cy-(r-10)*Math.sin(a)}" stroke="${k%5?'#6a4a58':AMBER}" stroke-width="${k%5?2:3}"/>`}
+  needles.forEach(([at,col,w,lab])=>{const a=Math.PI*(1-at/100);h+=`<path d="M${cx} ${cy} L${cx+(r-30)*Math.cos(a)} ${cy-(r-30)*Math.sin(a)}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`;
+    if(lab)h+=dots(cx+(r+16)*Math.cos(a),cy-(r+16)*Math.sin(a)-4,lab,12,col,'middle',1)});
+  return h+`<circle cx="${cx}" cy="${cy}" r="12" fill="#a87c3a"/>`+dots(cx-r,cy+30,labels[0],11,MUTE,'start',1)+dots(cx+r,cy+30,labels[1],11,MUTE,'end',1)}
+
+// ---- the shared screens ----
+const opening=()=>wrap(stage()+word('RED','#5a7cf0',true)+sign(30,96,'INK','ACT III · 2 OF 3')+rail(560,CARD8,7)+body(195,604,'Tap the ink, not the word.',19,CREAM)+bung(195,668,'Tap to start',26,CREAM));
+// ---- part 1 strips: the day's rail, named ----
+function strip(names,at,acts,note){const n=names.length;let h=`<svg viewBox="0 0 980 150"><rect width="980" height="150" fill="#14070f"/>`;let x=60,xs=[];acts.forEach((k,a)=>{for(let i=0;i<k;i++){xs.push(x);x+=86}x+=50});
+  let i0=0;acts.forEach((k,a)=>{const x1=xs[i0],x2=xs[i0+k-1];h+=dots((x1+x2)/2,30,'ACT '+['I','II','III','IV'][a],13,MUTE,'middle',2);i0+=k});
+  names.forEach(([nm,g],i)=>{const cx=xs[i],cur=i===at;h+=`<circle cx="${cx}" cy="78" r="${cur?30:20}" fill="${g}" opacity="${cur?.75:.4}" filter="url(#b6)"/><path d="M${cx-16} 86 A16 16 0 0 1 ${cx+16} 86Z" fill="${g}"/>`+(cur?`<path d="M${cx-22} 87 A22 22 0 0 1 ${cx+22} 87" fill="none" stroke="#fff" stroke-width="3"/>`:'')+dots(cx,114,nm,13,cur?WHITE:CREAM,'middle',1)});
+  return h+body(970,140,note,13,MUTE,'end',600)+`</svg>`}
+const E1=[...S.slice(0,7),['INK',INKG],S[8]];
+const E2=[...S.slice(0,7),['INK',INKG],S[7],S[8]];
+const E3=[...S.slice(0,3),['INK',INKG],...S.slice(4)];
+// ---- part 2 ----
+const playP1=(k,w,ink,lit)=>wrap(stage()+pips(k)+word(w,INK[ink])+lamps(470,lit)+body(195,566,'Tap the ink.',18,CREAM)+rail(600,CARD8,7));
+const playP2=(k,w,ink)=>wrap(stage()+pips(k)+word(w,INK[ink])+body(195,440,'Does the word name its ink?',18,CREAM)+button(470,'Same',true,24,164)+button(470,'Clash',false,202,164)+rail(600,CARD8,7));
+// ---- part 3 ----
+const g1Ask=()=>wrap(`<rect width="390" height="720" fill="url(#g)"/>`+dots(24,40,'INK',14,CREAM,'start',3)+bung(24,92,'How much slower',25,CREAM,'start')+bung(24,124,'was everyone?',25,CREAM,'start')+body(24,154,'When the word and the ink clashed.',16,MUTE,'start',600)+dial(195,420,150,[[22/60*100,YOU,7,'']])+dots(195,480,'+22 %',38,YOU,'middle',2)+button(604,'Lock in +22 %'));
+const g1Reveal=()=>wrap(`<rect width="390" height="720" fill="url(#g)"/>`+dots(24,40,'INK',14,CREAM,'start',3)+bung(24,92,'Everyone was',25,CREAM,'start')+bung(24,124,'15 % slower.',25,CREAM,'start')+body(24,154,'You said 22 %. You were 31 % slower.',16,YOU,'start',600)+dial(195,420,150,[[15/60*100,CROWD,7,'EVERYONE'],[22/60*100,YOU,5,'SAID'],[31/60*100,'#ffd86a',3,'YOU']])+dots(28,660,'71',46,YOU,'start',0)+dots(30,690,'BETTER THAN 71 IN 100 AT INK',11,AMBER,'start',1)+dots(30,708,'SIMULATED CROWD',11,MUTE,'start',1)+next());
+function house(drawn){let h=`<rect width="390" height="720" fill="url(#g)"/>`+dots(24,40,'INK',14,CREAM,'start',3)+bung(24,92,"Draw everyone's",25,CREAM,'start')+bung(24,124,'clash times.',25,CREAM,'start')+dots(195,190,'QUICK  ·  TIME PER CLASHING WORD  ·  SLOW',11,MUTE,'middle',1);
+  for(let r=0;r<9;r++)for(let c=0;c<10;c++)h+=`<rect x="${22+c*36}" y="${240+r*37}" width="22" height="16" rx="5" fill="#5a1424" opacity="${.85-r*.05}"/>`;
+  ['0.6','0.8','1.0','1.2','1.4'].forEach((t,k)=>{h+=dots(40+k*80,222,t+' S',11,'#8a6a76','middle',0)});
+  if(drawn)h+=`<path d="M20 262 Q80 262 110 420 T200 560 T300 330 T372 262" fill="none" stroke="${YOU}" stroke-width="6" stroke-linecap="round"/>`;
+  return h+button(620,'Done')}
+const g3Ask=()=>wrap(`<rect width="390" height="720" fill="url(#g)"/>`+dots(24,40,'INK',14,CREAM,'start',3)+bung(24,92,'How many got',25,CREAM,'start')+bung(24,124,'all twelve right?',25,CREAM,'start')+body(24,154,'In 100 of everyone.',16,MUTE,'start',600)+dial(195,420,150,[[60,YOU,7,'']],['NOBODY','EVERYONE'])+dots(195,480,'60 IN 100',34,YOU,'middle',2)+button(604,'Lock in 60'));
+
+// ---- the rows ----
+const step=(cap,svg,say)=>`<div class="step"><div class="cap">${cap}</div><div class="ph">${svg}</div><div class="say">${say}</div></div>`;
+const put=(id,parts)=>{document.getElementById(id).innerHTML=parts.join('')};
+put('shared',[step('INK opens',opening(),'Its sign comes down: INK, ACT III · 2 OF 3 (in E1). A faint word behind it shows what the game is. One line by the thumb.')]);
+document.getElementById('e1').innerHTML=strip(E1,7,[3,3,3],'Nine games, three acts. The graph read on Repeat goes.');
+document.getElementById('e2').innerHTML=strip(E2,7,[3,3,4],'Ten games: act III is four. The read stays on Repeat.');
+document.getElementById('e3').innerHTML=strip(E3,3,[3,3,3],'Nine games. Long jump goes; the read stays on Repeat.');
+put('p1',[step('word 3 of 12 · clash',playP1(2,'GREEN','RED','RED'),'GREEN in red ink: the right lamp is RED. Your tap rings it.'),step('word 4 of 12 · match',playP1(3,'BLUE','BLUE',null),'BLUE in blue: no clash. The next word is on as your finger lands.')]);
+put('p2',[step('word 3 of 12 · clash',playP2(2,'GREEN','RED'),'GREEN in red: Clash.'),step('word 4 of 12 · match',playP2(3,'BLUE','BLUE'),'BLUE in blue: Same.')]);
+put('g1',[step('the guess',g1Ask(),'Push the needle: how much slower everyone was on a clashing word.'),step('the reveal, same dial',g1Reveal(),'The crowd’s needle lands (teal) by yours (SAID); your own slow-down is a small mark. Under it, your result in H2’s form.')]);
+put('g2',[step('the guess',wrap(house(true)),'Draw where most people were. The reveal raises the cards and draws everyone’s average.')]);
+put('g3',[step('the guess',g3Ask(),'A share, on Find’s dial. Nothing about the colour.')]);
+</script>
+</body>
+</html>
