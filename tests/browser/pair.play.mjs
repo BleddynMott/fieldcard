@@ -91,14 +91,14 @@ try {
     const said = await b.text();
     const t = P.fourTally(meet.four, tap);
     expect(t.others === 0 ? /All four chose \| yours\./.test(said) : t.others === 4 ? /All four chose \| another one\./.test(said) : said.includes(`${t.others} of 4 chose | another one.`), 'the title to be a fact from the four, got: ' + said.slice(0, 160));
-    expect((await out('result')) === '', 'nothing stored before keep or switch is settled');
+    expect((await out('result')) === '', 'nothing stored before Carry on');
     // G-23 ruling 245 (revised): the four are shown, never offered; Carry on, double-tapped where
     // Next will be (G-18: Next is deaf for a moment)
     expect((await b.eval('!!document.querySelector("[data-btn=a]") || !!document.querySelector("[data-btn=b]")')) === false, 'no keep or switch: your own tap is your answer');
     await doubleTapStays(b, 284, 645, 'pair', 'Pair, Carry on');
-    // the lever follows keep or switch (G-20 ruling 178)
+    // the lever follows the four (G-20 ruling 178)
     await b.waitFor('document.querySelector("output").dataset.state !== "four"', 4000, 'the four to be left');
-    expect((await out('state')) === 'lever', 'the lever straight after keep or switch, got ' + (await out('state')));
+    expect((await out('state')) === 'lever', 'the lever straight after the four, got ' + (await out('state')));
     expect((await b.text()).includes('PAIR'), 'the lever to carry Pair\'s tag');
     await leverAsks(b, 'Pair', D.leverAsk('pair'));
     const odds = await b.eval(`['bank', 'double'].map((c) => [document.querySelector('[data-odds-right=' + c + ']')?.textContent, document.querySelector('[data-odds-wrong=' + c + ']')?.textContent])`);

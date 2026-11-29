@@ -136,6 +136,7 @@ describe('a play adds up from the rules (worked by hand; G-23 ruling 245, revise
       const o = pairOutcome(21, { blind: wrong, ms: 600, meet, kept }, 'double');
       expect([o.base, o.place, o.right, o.paid]).toEqual([0, 0, false, -o.stake]);
       expect(o.stake).toBe(pairStake(21, 600));
+      expect(o.stake).toBeGreaterThan(0);
     }
   });
 });

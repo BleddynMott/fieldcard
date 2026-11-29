@@ -366,7 +366,7 @@ describe('the day adds up (R-20)', () => {
     }
   }, 60_000);
 
-  it('over 10 cards: a player with a crowd member\'s base gets that member\'s number, within 1 (you are scored as the crowd is)', () => {
+  it('over 10 cards: placeOf of a crowd member\'s base is its own number within 1 (the ranked games; on the rest the number is the base)', () => {
     for (const c of cards.slice(0, 10)) {
       const F = fieldDay(c);
       for (const s of STEPS) {
@@ -401,6 +401,10 @@ describe('the day adds up (R-20)', () => {
     expect(dayBeforeFind({ ...day, find: stepResult('find', 60) })).toBe(43);
     expect(dayBeforeFind(Object.fromEntries(BEFORE_FIND.map((s) => [s, stepResult(s, 80)])))).toBe(80);
     expect(dayBeforeFind({})).toBe(0);
+    // held to 0 to 100: six games at 100 and a doubled Pair at 200 is 800 / 7 = 114, so 100; a lost
+    // double alone is below 0, so 0
+    expect(dayBeforeFind({ ...Object.fromEntries(BEFORE_FIND.map((s) => [s, stepResult(s, 100)])), pair: stepResult('pair', 200) })).toBe(100);
+    expect(dayBeforeFind({ pair: stepResult('pair', -90) })).toBe(0);
     expect(findBaseOf(70, 55)).toBe(85);
     expect(findBaseOf(40, 55)).toBe(85);
     expect(findBaseOf(55, 55)).toBe(100);

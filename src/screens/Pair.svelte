@@ -1,8 +1,8 @@
 <script lang="ts">
   // Pair as one pick (G-12; picked screens 10 and 11, and the lever of screen 6). A shadow screen
   // of twenty cut-outs (G-23 ruling 238; sixteen in G-20, twelve before): one is lit, and you tap its twin. That tap, locked in, is your blind
-  // answer and its time is the score. Then four of the crowd show what they tapped and you keep
-  // yours or switch; then double or bank (the one lever, on Pair since G-20 ruling 178: it stakes what finding the twin pays at your time); then the twin is ringed on
+  // answer and its time is the score. Then four of the crowd show what they tapped (shown, not
+  // offered: G-23 ruling 245, revised); then double or bank (the one lever, on Pair since G-20 ruling 178: it stakes what finding the twin pays at your time); then the twin is ringed on
   // the same screen.
   // Every number here comes from src/lib/rules/: this file only asks and shows.
   import { click } from '../lib/click';
@@ -38,11 +38,10 @@
 
   type Phase = 'ready' | 'play' | 'four' | 'lever' | 'reveal';
   let phase: Phase = $state('ready');
-  let pick = $state(-1); // the shape lit yellow: your tap, or the crowd's after a switch
+  let pick = $state(-1); // the shape lit yellow: your tap
   let blind = $state(-1); // your tap as locked in, before you met anyone
   let ms = $state(0);
   let meet = $state<PairMeet | null>(null);
-  let kept = $state(true);
   let choice = $state<DareChoice | null>(null);
   let stored = $state<StepResult | null>(null);
   let right = $state(false); // what the rules said of your blind tap
@@ -93,10 +92,8 @@
     else choose(null);
   }
 
-  function settle(keep: boolean) {
+  function settle() {
     if (phase !== 'four') return;
-    kept = keep;
-    if (!keep) pick = crowd;
     toLever();
   }
 
@@ -104,8 +101,9 @@
   function choose(c: DareChoice | null) {
     if (stored || !meet) return;
     choice = c;
-    // the rules put the result together (pairOutcome): the score, right, the stake, keep or switch
-    const out = pairOutcome(card, { blind, ms, meet, kept }, c);
+    // the rules put the result together (pairOutcome): the score, right, the stake; your own tap
+    // is your answer, so kept is always true (ruling 245, revised)
+    const out = pairOutcome(card, { blind, ms, meet, kept: true }, c);
     ({ base, right, stake } = out);
     stored = out.result;
     onresult(stored);
@@ -113,7 +111,7 @@
     timer = setTimeout(reveal, tokenMs('--dur-step'));
   }
 
-  // Next is deaf for a moment after the reveal: a double tap on Switch or Lock in lands on it
+  // Next is deaf for a moment after the reveal: a double tap on Carry on or Lock in lands on it
   const held = heldNext(() => onnext(), () => tokenMs('--dur-step'));
   function reveal() {
     held.open();
@@ -150,7 +148,6 @@
       four={phase === 'four' ? (meet?.four ?? []) : []}
       crowd={phase === 'four' ? crowd : -1}
       truth={phase === 'reveal' ? board.twin : -1}
-      said={phase === 'reveal' && !kept ? blind : -1}
       ontap={phase === 'play' ? tap : undefined}
     />
     <Curtains w={38} y2={484} />
@@ -165,7 +162,7 @@
       <Shade y={590} />
       <!-- G-23 ruling 245, as revised after review: your own tap is your answer, so the four are
            shown, not offered; switching to them would hand over their answer at your time -->
-      <Button y={630} label="Carry on" onclick={() => settle(true)} id="on" />
+      <Button y={630} label="Carry on" onclick={settle} id="on" />
     {:else if phase === 'reveal' && stored}
       <Title lines={[found === null ? 'The twin.' : `${found} in 100 found it.`]} sub={told} />
       <Heads rows={[[560, 1.7, 13], [610, 2.2, 10], [676, 2.8, 8]]} rim="var(--pair-rim)" seed={191} />

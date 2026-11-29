@@ -234,8 +234,8 @@ try {
       // the four are shown, not offered (G-23 ruling 245, revised): Carry on
       await b.press('on');
     }
-    await b.waitFor('!["play", "four"].includes(document.querySelector("output[data-key]").dataset.state)', 4000, 'Pair to leave keep or switch');
-    expect((await out('state')) === 'lever', "Pair's lever straight after keep or switch");
+    await b.waitFor('!["play", "four"].includes(document.querySelector("output[data-key]").dataset.state)', 4000, 'Pair to leave the four');
+    expect((await out('state')) === 'lever', "Pair's lever straight after the four");
     await lever(c.lever, true);
     await b.waitFor('document.querySelector("output[data-key]").dataset.state === "reveal"', 5000, "Pair's reveal after the lever");
     const result = JSON.parse(await out('result'));
@@ -301,7 +301,7 @@ try {
     // the one step that reads the steps before it: its truth is your day over the seven games
     // before Find (G-23 ruling 243), worked out here from the results kept on the way
     const truth = D.dayBeforeFind(kept);
-    expect(truth === Math.round(D.BEFORE_FIND.reduce((t, s) => t + kept[s].hands + kept[s].hunch, 0) / 7), 'dayBeforeFind to be the average of the seven, by hand');
+    expect(truth === Math.min(100, Math.max(0, Math.round(D.BEFORE_FIND.reduce((t, s) => t + kept[s].hands + kept[s].hunch, 0) / 7))), 'dayBeforeFind to be the average of the seven, held to 0 to 100, by hand');
     expect(result.play.guess === c.guess && result.play.truth === truth, `Find yourself's truth to be your day over the seven games before it (${truth}), got ${JSON.stringify(result.play)}`);
     await b.waitFor(`document.querySelector('[data-find]').dataset.phase === '4'`, 10000, 'the whole reveal');
     return { result, did: `said ${c.guess}, came ${truth}` };

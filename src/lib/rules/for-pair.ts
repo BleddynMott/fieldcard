@@ -1,5 +1,5 @@
-// Pair as one pick (R-22): one shape is lit and you tap its twin; then the four's picks, and keep
-// or switch (R-7). The board and the score are the signed rules' (pick.ts, merged 27 Nov),
+// Pair as one pick (R-22): one shape is lit and you tap its twin; then the four's picks, shown,
+// not offered (G-23 ruling 245, revised: R-7's keep or switch left Pair). The board and the score are the signed rules' (pick.ts, merged 27 Nov),
 // re-exported so the screen's imports hold; the rest is what Pair's screen needs on top.
 import { config } from '../config';
 import { crowdFor } from '../crowd';
@@ -138,11 +138,11 @@ export interface PairPlay {
   blind: number; // the shape you tapped and locked in
   ms: number; // how long that took
   meet: PairMeet; // the four you met
-  kept: boolean; // kept your tap (true when nothing was offered)
+  kept: boolean; // always true since ruling 245, revised (kept in the record's shape)
 }
 
 export interface PairOutcome {
-  /** Pair's own score, 0 to 100 (pairPickScore on your final tap): what the number is ranked on. */
+  /** Pair's own score, 0 to 100 (pairPickScore on the tap you locked in): what the number is ranked on. */
   base: number;
   /** The number (G-23 ruling 241): how many in 100 of the crowd the base beats; 0 for a miss. */
   place: number;
@@ -163,6 +163,7 @@ export function pairOutcome(card: number, mine: PairPlay, choice: DareChoice | n
   const board = pairPickCard(card);
   const field = pairField(card).ms;
   const crowd = mine.meet.crowd;
+  // offered: the four disagreed with you (stored as before; nothing is offered since ruling 245, revised)
   const offered = crowd !== undefined && crowd !== mine.blind;
   const kept = offered ? mine.kept : true;
   // G-23 ruling 245 (revised after review): the tap you locked in is your answer, at your time.
