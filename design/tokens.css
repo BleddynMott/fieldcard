@@ -35,6 +35,29 @@
   --ink-blue: var(--count);
   --ink-green: var(--repeat);
   --ink-orange: var(--pair);
+  /* ---- INK's look (G-22, I1 and J2): the hung board and its lamps, lit; INK only ---- */
+  --ink-red-light: #ffb4a4;    /* each ink's glass, lit from inside (light) and at its edge (deep) */
+  --ink-blue-light: #c2d0ff;
+  --ink-green-light: #b4f2d2;
+  --ink-orange-light: #ffd0a0;
+  --ink-red-deep: #5e140c;
+  --ink-blue-deep: #17246e;
+  --ink-green-deep: #0c4e30;
+  --ink-orange-deep: #6e300c;
+  --ink-glass-hot: #fffaf0;    /* the filament's glow in the middle of the glass */
+  --ink-wood-light: #6a3e24;   /* the board's frame, stained dark, lit along its top */
+  --ink-wood: #43241a;
+  --ink-wood-deep: #241008;
+  --ink-back-edge: #2a140c;    /* the board's plank back (J2) */
+  --ink-back: #3e2016;
+  --ink-back-deep: #1e0e08;
+  --ink-paper-hot: #fffdf6;    /* the board's paper under the hood's light, to its shaded edge */
+  --ink-paper-edge: #cbbda4;
+  --ink-paper-deep: #8c7a60;
+  --ink-grain: #6a5a44;        /* the paper's grain */
+  --ink-hood-light: #5a5058;   /* the hood: cast iron */
+  --ink-hood: #2c2429;
+  --ink-hood-deep: #140f12;
 
   /* ---- states ---- */
   --truth: #ffffff;          /* the true answer: a white ring, a white beam */
