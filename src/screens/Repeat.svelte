@@ -237,7 +237,7 @@
       <Tag label="REPEAT" {gel} />
 
       <!-- what you hold: one big number over the crowd -->
-      <FlapNumber cx={195} y={148} {value} w={f.w} h={148} gap={f.gap} window run />
+      <FlapNumber cx={195} y={148} {value} w={f.w} h={148} gap={f.gap} window run={end?.outcome !== 'failed'} />
       <ellipse cx="195" cy="330" rx="150" ry="16" opacity=".3" filter="url(#fc-blur6)" style="fill:var(--you)" />
 
       {#if offer}

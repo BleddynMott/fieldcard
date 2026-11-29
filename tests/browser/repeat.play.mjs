@@ -39,7 +39,13 @@ async function ended(card, want) {
   expect(s.number === String(r.hands) && s.caption === 'OF 100 · SIMULATED CROWD', `the score at the left to be the stored ${r.hands}, OF 100, got ${JSON.stringify(s)}`);
   expect((await b.eval(at('points'))) === String(r.hands), 'the number shown to be the number stored');
   // Next is deaf for a moment after the end opens (a double tap on Bank lands on it)
-  await b.waitFor(`(document.querySelector('[data-btn="next"]')?.dispatchEvent(new MouseEvent('click', { bubbles: true })), document.querySelector("[data-screen]").dataset.screen === "interval")`, 4000, 'Next to reach the interval after act I (G-18 FL3)');
+  // Next is deaf for a moment after the end opens; then a real tap opens the interval, its curtain
+  // and its sign heard on it (G-21 ruling 229)
+  await b.sleep(500);
+  await heard(b, 'Repeat, Next to the interval', ['curtain', 'sign'], async () => {
+    await b.press('next');
+    await b.waitFor('document.querySelector("[data-screen]").dataset.screen === "interval"', 4000, 'Next to reach the interval after act I (G-18 FL3)');
+  });
   // the card took the result: a step with none is marked as left, and says so in a notice
   expect(!(await b.eval('!!document.querySelector(".notice")')), `card ${card}: no "you left this step" notice after Next`);
   return r;
@@ -70,7 +76,7 @@ try {
     await b.press('b');
     await pressBack(b, seq, 2, lengths[1]);
     await b.waitFor(`${at('state')} === 'bank'`, 4000, 'bank or go on after round 2');
-    await b.press('a');
+    await heard(b, 'Repeat, banked', ['press', 'crowd'], () => b.press('a')); // the hold stays the number shown: no second run
     const a = await ended(card, { play: { cleared: 2, clearedLen: lengths[1], outcome: 'banked' }, dares: { taken: 1, offered: 2, cameOff: 1 } });
     expect(a.hands === R.repeatScore(lengths[1], 'banked', field), 'banking after round 2 to pay round 2');
 
@@ -98,7 +104,13 @@ try {
     for (let round = 1; round <= 4; round++) {
       await b.waitFor(`${at('state')} === 'turn' && ${at('round')} === '${round}'`, 30000, `your turn in round ${round}`);
       expect((await b.eval(at('len'))) === String(lengths[round - 1]), `round ${round} to be ${lengths[round - 1]} lamps`);
-      await pressBack(b, seq, round, lengths[round - 1]);
+      // the last round: its points come up turning over, landing on the bell (ruling 228)
+      if (round === 4) {
+        await heard(b, 'Repeat, all four rounds', ['right', 'crowd', 'flaps'], async () => {
+          await pressBack(b, seq, round, lengths[round - 1]);
+          await b.waitFor(`${at('state')} === 'end'`, 4000, 'the end after round 4');
+        });
+      } else await pressBack(b, seq, round, lengths[round - 1]);
       if (round < 4) {
         await b.waitFor(`${at('state')} === 'bank'`, 4000, `bank or go on after round ${round}`);
         await b.press('b');

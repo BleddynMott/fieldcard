@@ -54,6 +54,8 @@ try {
   // the very first touch is heard, not only named: both recordings started (G-21 review B3)
   const startedAfter = Number(await b.eval('document.documentElement.dataset.soundsStarted ?? 0'));
   expect(startedAfter - startedBefore === 2, `the first touch's press and sign to start their recordings, ${startedAfter - startedBefore} did`);
+  // and the audio is running, not scheduled on a sleeping context (review round 2)
+  await b.waitFor('document.documentElement.dataset.audioState === "running"', 3000, 'the audio to be running after the first touch');
   // the house came in on that first touch, and is back as it was on the game's opening (G-21 A6)
   await b.waitFor('document.documentElement.dataset.houseOn === "true"', 6000, 'the house to start on the first touch');
   expect((await b.eval('document.documentElement.dataset.house')) === 'rest', 'the house at rest on the opening, got ' + (await b.eval('document.documentElement.dataset.house')));

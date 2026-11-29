@@ -107,8 +107,8 @@ describe('every sound is made from tokens (design/tokens.css) and recordings (sr
 });
 
 describe('the right recording by name, on the touch itself', () => {
-  it('one file each: press, tick, right, wrong, lever, sign, curtain, needle, clock', async () => {
-    for (const s of ['press', 'tick', 'right', 'wrong', 'lever', 'sign', 'curtain', 'needle', 'clock'] as const) {
+  it('one file each: press, tick, right, wrong, lever, sign, curtain, needle', async () => {
+    for (const s of ['press', 'tick', 'right', 'wrong', 'lever', 'sign', 'curtain', 'needle'] as const) {
       const t = await setUp();
       await warm(t);
       expect(t.c.play(s)).toBe(true);
@@ -213,6 +213,68 @@ describe('heard from the first touch (G-21 review B3, B4, B5)', () => {
     expect(a.ctx.suspended()).toBe(1);
     c.hidden(false);
     expect(a.ctx.resumed()).toBe(r + 2);
+  });
+});
+
+describe('round 2 of the review', () => {
+  it('a muted visit loads nothing and wakes nothing; turning sound on loads the files', async () => {
+    const a = standIn('suspended');
+    let made = 0;
+    let loads = 0;
+    const kv = new MemoryKV();
+    kv.setItem(MUTE_KEY, 'off');
+    const c = makeClicks({ audio: () => (made++, a.ctx), load: (f) => (loads++, load(f)), kv, tok });
+    c.prime();
+    c.wake();
+    c.hidden(false);
+    expect([made, loads, a.ctx.resumed()]).toEqual([0, 0, 0]);
+    c.setMuted(false);
+    await c.loaded();
+    expect(made).toBe(1);
+    expect(loads).toBe(FILES.length);
+  });
+  it('a hidden page sleeps even when muted, and a muted return does not wake it', () => {
+    const a = standIn('running');
+    const kv = new MemoryKV();
+    const c = makeClicks({ audio: () => a.ctx, load, kv, tok });
+    c.prime();
+    c.setMuted(true);
+    const r = a.ctx.resumed();
+    c.hidden(true);
+    c.hidden(false);
+    expect(a.ctx.suspended()).toBe(1);
+    expect(a.ctx.resumed()).toBe(r);
+  });
+  it('double and flaps still play their bell when the first file is missing, and say they started', async () => {
+    for (const [s, missing, bell] of [['double', 'lever', 'double-bell'], ['flaps', 'flaps', 'flaps-bell']] as const) {
+      const t = await setUp({ load: (f) => (f === missing ? Promise.reject(new Error('404')) : load(f)) });
+      await warm(t);
+      t.c.play(s);
+      expect(sounds(t.played).map((x) => x.file), s).toEqual([bell]);
+      expect(t.started.at(-1)).toBe(true);
+    }
+  });
+  it('a setup that fails is tried again on the next sound', async () => {
+    const a = standIn();
+    let fail = true;
+    const ctx = { ...a.ctx, createGain: () => { if (fail) { fail = false; throw new Error('not yet'); } return a.ctx.createGain(); } };
+    let made = 0;
+    const c = makeClicks({ audio: () => (made++, ctx), load, kv: null, tok });
+    expect(() => c.play('press')).not.toThrow();
+    c.play('press');
+    await c.loaded();
+    expect(made).toBe(2);
+    c.play('press');
+    expect(sounds(a.played).map((x) => x.file)).toEqual(['press']);
+  });
+  it('the clock tick is cut short, so a fast push does not pile up', async () => {
+    const t = await setUp();
+    await warm(t);
+    t.c.play('clock');
+    expect(sounds(t.played)[0].stop).toBeCloseTo(2 + Math.min(lengthOf('clock'), n('--snd-clock-dur')), 9);
+  });
+  it('a game-set flap number comes up within the touch window (F11 rides on afterTouch)', () => {
+    expect(n('--dur-step')).toBeLessThan(n('--snd-touch-window'));
   });
 });
 

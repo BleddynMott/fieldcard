@@ -26,7 +26,8 @@
 </script>
 
 <Stage label="The interval: act {ACT_NAME[act]} done; act {ACT_NAME[act + 1]} next">
-  <!-- the act's lamps click on at once: no curtain falls here, as it does before the scorecard -->
+  <!-- the act's lamps click on at once: no curtain falls here, as it does before the scorecard;
+       its sound is heard as the interval opens (G-21 ruling 229) -->
   <g data-interval={act} data-so-far-points={shown.points} style="--curtain-fall: var(--dur-click)">
     <rect width="390" height={HEM} fill="url(#fc-curt)" />
     <rect width="390" height={HEM} fill="url(#fc-shade)" opacity=".8" />

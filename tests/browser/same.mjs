@@ -168,13 +168,13 @@ export async function openingSays(b, who, name, n) {
  *  every name in `names` among the sounds played (lib/click.ts keeps the last 24 on <html>). */
 export async function heard(b, who, names, act) {
   await b.waitFor('document.documentElement.dataset.soundLoaded === "true"', 8000, `${who}: the recordings to be in`);
-  await b.eval('(document.documentElement.dataset.soundLog = "", true)');
-  const started = () => b.eval('Number(document.documentElement.dataset.soundsStarted ?? 0)');
-  const before = await started();
+  await b.eval('(document.documentElement.dataset.soundLog = "", document.documentElement.dataset.soundStartedLog = "", true)');
   await act();
   const log = (await b.eval('document.documentElement.dataset.soundLog ?? ""')).split(' ');
-  for (const n of names) expect(log.includes(n), `${who}: the touch to sound ${n}, heard "${log.join(' ')}"`);
-  // G-21 review T1: a recording actually started, not only its name logged
-  const after = await started();
-  expect(after - before >= names.length, `${who}: ${names.length} recording(s) to start, ${after - before} did`);
+  const started = (await b.eval('document.documentElement.dataset.soundStartedLog ?? ""')).split(' ');
+  for (const n of names) {
+    expect(log.includes(n), `${who}: the touch to sound ${n}, heard "${log.join(' ')}"`);
+    // G-21 review T1: each named sound's recording started, not only its name logged
+    expect(started.includes(n), `${who}: ${n}'s recording to start, started "${started.join(' ')}"`);
+  }
 }

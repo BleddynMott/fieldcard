@@ -61,7 +61,7 @@ async function play(card, wrongAt, guess, runOut = -1) {
     const path = [];
     for (let v = 50; v !== guess.dial; v += Math.sign(guess.dial - v)) path.push(await b.stagePoint(...onDial(v)));
     path.push(await b.stagePoint(...onDial(guess.dial)));
-    await b.drag(path, 4);
+    await heard(b, 'INK, the dial', ['clock'], () => b.drag(path, 4)); // the needle ticks its clockwork (G-21 N6)
     await b.press('lock');
   }
   await state('reveal', "INK's reveal");

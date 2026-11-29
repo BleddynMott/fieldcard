@@ -71,7 +71,7 @@ export interface ClickEnv {
   tok: (name: string) => string;
   /** Told the name of each sound played, and whether a recording actually started (its file was
    *  in and the audio there): a play test reads both off the page. */
-  onplay?: (name: Sound, started: boolean) => void;
+  onplay?: (name: Sound, started: boolean, state: string) => void;
   /** Told how the house sits each time it changes, and whether it is sounding. */
   onhouse?: (mode: House, on: boolean) => void;
   /** ms since the last touch or key press on the page; Infinity if none yet. */
@@ -128,15 +128,21 @@ export function makeClicks(env: ClickEnv) {
 
   function context(): AudioContextLike | null {
     if (ctx === undefined) {
+      let made: AudioContextLike | null = null;
       try {
-        ctx = env.audio();
+        made = env.audio();
       } catch {
-        ctx = null;
+        made = null;
       }
+      if (made) {
+        // set up in full before it counts as made, so a failure here is tried again next time
+        const m = made.createGain();
+        m.gain.value = num('--snd-level');
+        m.connect(made.destination);
+        master = m;
+      }
+      ctx = made;
       if (ctx) {
-        master = ctx.createGain();
-        master.gain.value = num('--snd-level');
-        master.connect(ctx.destination);
         const a = ctx;
         // every file at once, the first time a sound is wanted; each one as it is decoded
         loading = Promise.all(
@@ -184,10 +190,16 @@ export function makeClicks(env: ClickEnv) {
     switch (name) {
       case 'lamp':
         return hit(a, 'lamp', t, num('--snd-lamp-gain'), num('--snd-lamp-dur'), num('--snd-lamp-fade'));
-      case 'flaps':
-        return hit(a, 'flaps', t, num('--snd-flaps-gain')) && hit(a, 'flaps-bell', t + num('--snd-flaps-bell-at'), num('--snd-flaps-bell-gain'));
-      case 'double':
-        return hit(a, 'lever', t, num('--snd-lever-gain')) && hit(a, 'double-bell', t + num('--snd-double-bell-at'), num('--snd-double-bell-gain'));
+      case 'flaps': {
+        const run = hit(a, 'flaps', t, num('--snd-flaps-gain'));
+        return hit(a, 'flaps-bell', t + num('--snd-flaps-bell-at'), num('--snd-flaps-bell-gain')) || run;
+      }
+      case 'double': {
+        const lever = hit(a, 'lever', t, num('--snd-lever-gain'));
+        return hit(a, 'double-bell', t + num('--snd-double-bell-at'), num('--snd-double-bell-gain')) || lever;
+      }
+      case 'clock':
+        return hit(a, 'clock', t, num('--snd-clock-gain'), num('--snd-clock-dur'), num('--snd-clock-fade'));
       case 'crowd': {
         const c = crowdFor(n, num);
         return hit(a, c.file, t, c.gain, c.dur, c.fade);
@@ -251,7 +263,7 @@ export function makeClicks(env: ClickEnv) {
     } catch {
       /* no sound here */
     }
-    env.onplay?.(name, started);
+    env.onplay?.(name, started, ctx ? ctx.state : 'none');
     return true;
   }
 
@@ -259,6 +271,7 @@ export function makeClicks(env: ClickEnv) {
     /** Makes the audio context and loads every recording now, before any touch, so the first
      *  touch is heard (a context made before a gesture starts asleep; the touch wakes it). */
     prime(): void {
+      if (muted) return; // a muted visit loads nothing and makes no audio
       try {
         context();
       } catch {
@@ -268,18 +281,23 @@ export function makeClicks(env: ClickEnv) {
     /** Wakes the context on a gesture that counts as one (a finger lifted, a click, a key), so
      *  sounds made on a finger landing are heard after a call or an app switch. */
     wake(): void {
+      if (muted) return;
       try {
         if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume?.().catch(() => undefined);
       } catch {
         /* no sound here */
       }
     },
+    /** Writes the audio's state where a play test reads it. */
+    stateTo(d: Record<string, string | undefined>): void {
+      d.audioState = ctx ? ctx.state : 'none';
+    },
     /** The page is hidden or shown again: the house and every sound sleep with it. */
     hidden(h: boolean): void {
       try {
         if (!ctx) return;
         if (h) ctx.suspend?.().catch(() => undefined);
-        else ctx.resume?.().catch(() => undefined);
+        else if (!muted) ctx.resume?.().catch(() => undefined);
       } catch {
         /* no sound here */
       }
@@ -335,7 +353,10 @@ export function makeClicks(env: ClickEnv) {
       muted = m;
       try {
         if (m) houseOff();
-        else if (ctx) houseOn();
+        else {
+          context(); // loads the files now, if the visit began muted
+          houseOn();
+        }
       } catch {
         /* no sound here */
       }
@@ -381,13 +402,17 @@ function browserClicks(): Clicks {
     sinceTouch: () => (lastTouch < 0 ? Infinity : performance.now() - lastTouch),
     // the last sound's name, how many have played and how the house sits, on the page, so a play
     // test can see a touch was heard
-    onplay: (name, started) => {
+    onplay: (name, started, state) => {
       if (typeof document === 'undefined') return;
       const d = document.documentElement.dataset;
       d.sound = name;
       d.sounds = String(Number(d.sounds ?? 0) + 1);
       d.soundLog = `${d.soundLog ?? ''} ${name}`.trim().split(' ').slice(-24).join(' ');
-      if (started) d.soundsStarted = String(Number(d.soundsStarted ?? 0) + 1);
+      if (started) {
+        d.soundsStarted = String(Number(d.soundsStarted ?? 0) + 1);
+        d.soundStartedLog = `${d.soundStartedLog ?? ''} ${name}`.trim().split(' ').slice(-24).join(' ');
+      }
+      d.audioState = state;
     },
     onhouse: (mode, on) => {
       if (typeof document === 'undefined') return;
@@ -402,6 +427,8 @@ function browserClicks(): Clicks {
 export const clicks: Clicks = browserClicks();
 if (typeof window !== 'undefined') {
   clicks.prime();
+  // the audio's state on the page shortly after each gesture, so a play test can see it running
+  for (const t of ['pointerup', 'click']) window.addEventListener(t, () => setTimeout(() => clicks.stateTo(document.documentElement.dataset), 60), { passive: true });
   // the page says when every recording is in (a play test waits on it before the first touch)
   void clicks.loaded().then(() => {
     if (typeof document !== 'undefined') document.documentElement.dataset.soundLoaded = 'true';

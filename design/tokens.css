@@ -299,6 +299,8 @@
   --snd-curtain-gain: 1;     /* the curtain comes down */
   --snd-needle-gain: 1;      /* Find's needle runs to its place: clockwork and a chime */
   --snd-clock-gain: 1;       /* a needle pushed a step by finger: a clockwork tick */
+  --snd-clock-dur: 250ms;    /* cut here, so a fast push does not pile up ticks */
+  --snd-clock-fade: 100ms;
   --snd-crowd-mid: 40;       /* beat fewer than this: a few hands; from here, a theatre's applause */
   --snd-crowd-high: 80;      /* from here: a standing ovation */
   --snd-crowd-dur-min: 1500ms; /* the crowd's length at 0 beaten ... */

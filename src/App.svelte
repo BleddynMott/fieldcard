@@ -12,6 +12,7 @@
   //   ?card=43          play that card, kept in memory only (nothing is stored on the device)
   //   ?at=count         start on that step, with every step before it filled with a middling result
   //   ?at=scorecard     the same, with every step filled
+  import { onMount } from 'svelte';
   import { click, clicks } from './lib/click';
   import Count from './screens/Count.svelte';
   import Find from './screens/Find.svelte';
@@ -27,7 +28,7 @@
   import Stop from './screens/Stop.svelte';
   import { boardDate, cardNumber, dayOfCard, localDay, parseDay } from './lib/card';
   import { config } from './lib/config';
-  import { dayRecord, stepBetter, stepResult, type DayRecord } from './lib/rules/for-day';
+  import { dayRecord, fieldDay, stepBetter, stepResult, type DayRecord } from './lib/rules/for-day';
   import { nextMove, resultsOf, STEPS, type StepId, type StepResult } from './lib/run';
   import { AttemptStore, deviceStore, MemoryKV } from './lib/store';
   import { streak } from './lib/streak';
@@ -127,9 +128,24 @@
   // of everyone you beat (the reveal's own "better than" number), the longer and louder (G-21 R10)
   const result = (s: StepId) => (r: StepResult) => {
     save(s, r);
-    click('crowd', card === null ? 0 : stepBetter(card, s, r.hands + r.hunch));
+    let n = 0;
+    try {
+      n = card === null ? 0 : stepBetter(card, s, r.hands + r.hunch);
+    } catch {
+      /* the crowd is never worth a broken result */
+    }
+    click('crowd', n);
     clicks.house('reveal');
   };
+  // the day's simulated field is worked out once, early and off any touch, so the first result's
+  // crowd (which asks how many you beat) is not kept waiting on it (G-21 review 2)
+  onMount(() => void setTimeout(() => {
+    try {
+      if (card !== null) fieldDay(card);
+    } catch {
+      /* the screens meet it themselves */
+    }
+  }, 0));
   // the house drops away once a game's play begins, swells on its result, and is back as it was
   // between games and on a game's opening (G-21 A6)
   $effect(() => {
