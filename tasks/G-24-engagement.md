@@ -32,7 +32,19 @@
 - **30 Nov: the sounds done (283), not committed.** `curtain.mp3` is now 1.7 s (was 3.6 s), low-passed and a little quieter. `house.mp3` is A6 rendered again with its timpani roll silenced and the chords at their old level. Both are logged in `design/sound/SOURCES.md`. Play checks that hear sounds (stop, ink, jump, curtain, card): 5 passed. His ear is the check.
 - **30 Nov: Pair (f) corrected, not built.** A Pair shape's kit is beads on its rod (0 to 3; ruling 72), not a colour: the shapes are shadows. So (f) is 0 to 5 beads, which is not the "two more colours" he was shown. `config.kits` is also shared with Count. Moved into G-25 (`tasks/G-25-difficulty.md`), with the rest of his "too easy" (ruling 284). Ruling 281 is revised to say so.
 - **30 Nov: his "sounds ok"; the sounds committed. G-25 approved, to run in a new chat. His words on B2: "the curtain thing only appears on a couple tasks still, i want it to be everywhere so there is no ready screen that you are looking at whilst you look at the game" (ruling 272, now).**
-- **Next:** B2, the card over the curtains on Count, Repeat, Hide and Seek (two cards) and Pair, with their picks (2a, 2b, 2d; 3a to 3c; 5b, 5b′, 5c; 6a, 6b). No opening screen is left to look at before a game: every game opens on its card. Then B2: the card on Count, Repeat, Hide and Seek and Pair with their picks (2a, 2b, 2d; 3a to 3c; 5b, 5b′, 5c; 6a, 6b; their words are on `engage-g24.html`, Seek's from ruling 261), and every game's opening line gone (272).
+- **30 Nov: B2 built** (rulings 287 to 289). Every one of the seven games now opens on its card over the curtains, and no Ready screen is left. What changed:
+  - Count: card 2a; 2b reworded; 2d's "Spot on.".
+  - Repeat: card 3a; 3b "Stop here, or one more?"; 3c "You repeated N lamps.".
+  - Hide and Seek: Hide's card 5b, then Seek's 5b′, which fades in (`CurtainCard` `arrive`); 5c's two lines.
+  - Pair: card 6a; 6b was built in B1 (ruling 264).
+  - On each: the tag from the first frame, no line to read once open, and a keyboard player's focus on the game's first control.
+
+  Checks: `ci-checks: all passed` (452 unit tests, svelte-check 0 errors 0 warnings), `design-check: pass`, `play-checks: 12 passed`. Each game's check now opens through `cardInPlace` (its lines, Ready, the tag behind, no stray line). Seen at phone size with motion on: all four cards and their opening. Pair's picture was given its lit screen (the shadows were invisible on the dark card), and its ring was made smaller so the ringed star's bead shows. Title widths measured in the title type, against 342 px: "Your hide: 100 looked." 338; after review 1, a three-way tie on Count at the small size, 337 to 338 (cards 39 and 45). No four-way tie in cards 1 to 400. Word counts are in the log.
+- **30 Nov: B2 review round 1 done, its fixes made; round 2 next.** One ruling was broken: Seek could be played by keyboard under its closed curtains. Fixed, with the rest (see the log). After the fixes: `ci-checks: all passed`, `design-check: pass`, `play-checks: 12 passed`. The motion-on check now opens all nine cards (every game, and Seek's): 1633 ms each from the curtain starting to open, the cloth off the stage on its own each time.
+- **30 Nov: B2 review round 2 done, its fixes made; round 3 (the last) next.** After the fixes: `ci-checks: all passed` (456 tests), `design-check: pass`, `play-checks: 12 passed`.
+- **30 Nov: B2's three review rounds done (the limit), every fix made and checked. Not committed.** Last run in the log.
+- **30 Nov: his "commit b2"; B2 committed.** He looked at the preview and asked what was intended; told that B2 changed how four games open, and that difficulty is G-25.
+- **Next:** R7 (named check 3): people who have not played, on his phone, the whole card; his verdict recorded here. Then G-24 and G-23 are signed together (ruling 255), and the branch merged. G-25 runs in a new chat.
 
 Size: project, and why: it changes how every game is introduced (a new instruction overlay over the curtains on every game), the words on every screen, how a score is captioned, and at least one game's difficulty (INK's clash). Words and rules on every screen are never trivial (CLAUDE.md N01).
 
@@ -418,6 +430,73 @@ User can now:
     - The reduced-motion `still` end is not asserted.
     - The warning fires once per curtain, up to seven times a day if a token is bad.
   - Reviews stopped after round 3, as CLAUDE.md K05 says.
+- 30 Nov. **B2's word counts** (limits: a card 12 words besides its name and READY; 4 while you play; a reveal's headline 8):
+
+  | screen | words | within? |
+  |---|---|---|
+  | Count card | 4 | yes |
+  | Count while you play | 3 (Lock in N) | yes |
+  | Count keep or switch | 5 to 6 (a question; no limit set) | — |
+  | Count reveal | 2 to 5 (Spot on. It was N.) | yes |
+  | Repeat card | 10, and 2 1 3 on the picture | yes |
+  | Repeat while you play | 1 to 2 (Watch. / Your turn.) | yes |
+  | Repeat stop or more | 5, and the two buttons (a question) | — |
+  | Repeat end | 4 to 5 | yes |
+  | Hide card | 7 | yes |
+  | Seek card | 9 | yes |
+  | Hide and Seek while you play | 2 (Hide here / Look here) | yes |
+  | Hide and Seek reveal | headline 8, plates 4 | yes, at the limit |
+  | Pair card | 8 | yes |
+  | Pair while you play | 2 (Lock in) | yes |
+- 30 Nov. **B2 review round 1** (fresh context, CI first: `ci-checks: all passed` with 452 tests, `design-check: pass`, `play-checks: 12 passed`). One ruling broken; 20 findings.
+  - **Fixed:**
+    - 1: Seek could be played by keyboard under its closed curtains: `seekKey` and `lockSeek` had no card guard, and the slider kept `tabindex` 0. Guarded; the slider and Hide's twelve pieces are out of the tab order while a card is up (2). Tested by key under the Seek card.
+    - 3: a double tap on Hide here could open Seek's card unread, since Ready sits where Hide here is. An arriving card now holds Ready for `--dur-card-out`; tested with a tap at once.
+    - 4: a dead `{#key}`.
+    - 5: a keyboard Ready putting the focus on the game's first control is now checked on all four (`readyByKey`), with the focus made one way in all four (`tick()`; 16). Repeat's lamp-0 and Stop's button take the focus on every turn after a keyboard Ready (15).
+    - 6: the motion-on check covers every game and Seek's card.
+    - 7: "nothing to read once open" is checked after the curtains open on all four (`nothingToRead`), and Repeat's two calls are checked present.
+    - 8: the Hide card's tap test was replaced by real keyboard paths.
+    - 9: leftovers in the Hide and Seek check.
+    - 10: `cardInPlace` checks Ready's place again, and no large title.
+    - 11: 2b could be false on a tie (6 of 60 cards tie). `meetTitle` and `mostSaid` in `for-count.ts`, unit-tested, name every tied answer: "said 17 and 19 most."; a line over 20 letters drops to the small title size (a three-way tie measured 381 of 342 px at the middle size).
+    - 12: an empty field says "Nobody hid today." again.
+    - 14: the Hide and Seek header and this restart point.
+    - 19: Repeat's end check compares words, not letters.
+    - 20: "1 lamp".
+    - Also found: `{@const}` inside an SVG group stopped the app compiling (it broke the preview for a few minutes), and Count's own local `tick` shadowed Svelte's (a page error on a keyboard Ready). Both fixed.
+  - **Left:**
+    - 13: `hideSeekTitle` and Repeat's `inTen`, `nextRound` are tested but unread by the screens (ruling 289).
+    - 17: Repeat's stop-or-more seats have no caption, as pick 3b drew it.
+    - 18: the review page's note on 3c ("WRONG LAMP AT 7") was not part of the pick.
+- 30 Nov. **B2 review round 2** (round 1's fixes only; CI first: `ci-checks: all passed` with 454 tests, `design-check: pass`, `play-checks: 12 passed`). No correctness break; one fix too narrow.
+  - **Fixed:**
+    - 1 and 2: the hold on Ready was only on Seek's card, and 280 ms. But the last game's Next overlaps every card's Ready, so a double tap on Count's Next could open Repeat's card unread. Every card now holds Ready for the project's double-tap time, the longer of `--dur-card-out` and `--dur-step` (400 ms, as `heldNext`). Tested by a real double tap on Hide here (3).
+    - 4: a key swallowed by the hold no longer marks a later tap as a keyboard's.
+    - 5: after a keyboard Hide here, Seek's Ready takes the focus.
+    - 7: `readyByKey` demands the first control exactly.
+    - 8: Repeat's focus search is inside its own screen.
+    - 11: `meetTitle` lost its redundant argument.
+    - 12: a check that proved nothing.
+    - 13: the widths in the restart point.
+    - 14: the reveal's lines are a rule (`hideSeekLines`), unit-tested with the nobody case.
+    - 15: indentation, the Pair import's place, three messages, the token comment.
+  - **Left:**
+    - 6: the `lockSeek` and `lockHide` guards cannot be reached by a test: their buttons are disabled, or under the catch, while a card is up. They are kept as a second line.
+    - 9 and 10: rulings 290 and 291.
+- 30 Nov. **B2 review round 3** (round 2's fixes only, the last allowed; CI first: `ci-checks: all passed` with 456 tests, `design-check: pass`, `play-checks: 12 passed`). No correctness break; 10 small findings.
+  - **Fixed:**
+    - 2: `lockHide` took the focus on Hide here as "pressed by key", which a finger's tap also gives. It now reads the key itself (Enter or Space), or a press with no finger behind it, as CurtainCard reads Ready. Tested: Hide here by key puts the focus on Seek's Ready.
+    - 3 and 4: every scripted keyed Ready now waits past the card's hold through one helper (`pastHold`, `keyReady` in `same.mjs`), worked out from `--dur-card-out` and `--dur-step`, not a copied 450 ms. Stop, INK and Long jump cleared it by about 20 ms before.
+    - 5: the double-tap check confirms its second tap lands on Seek's Ready.
+    - 6: a redundant wait.
+    - 8 and 10: two comments.
+  - **Left:**
+    - 1: a Ready press swallowed by the hold still clicks, as `heldNext` does elsewhere.
+    - 7: Pair looks for its first cut-out in the whole page. Harmless while one screen is up.
+    - 9: the hold is timed when a tap is handled, not when it happened, as `heldNext` is. A very slow phone could let a queued second tap through.
+  - Reviews stopped after round 3, as CLAUDE.md K05 says.
+  - Last run: `ci-checks: all passed` (456 tests), `design-check: pass`, `play-checks: 12 passed`.
 - 30 Nov. He played B1 on his phone from the preview served by this Mac (`VITE_PREVIEW=1 npx vite --host --port 5400`). His notes and rulings 270 to 277 recorded. B1 committed. Nothing more built.
 - 30 Nov. The unit tests' timeout raised to 30 s (`vite.config.ts`). Two 60-card tests timed out at vitest's 5 s default while the reviewer's CI ran alongside (`TestTimeoutError: Test timed out in 5000ms`, `hideseek.test.ts` and `scorecard.test.ts`), as one did earlier on a markdown-only change. They had the right answers, just slowly. After: `task-checks: pass`, 436 passed.
 - 30 Nov. A by-the-way note: `npx vitest run` failed 1 to 2 of 433 tests on two of four runs (a different test each time, each just over 5 s, e.g. `ink.test.ts` "over 60 cards …" at 5644 ms) and passed 433 on the other two. These look like the 5 s test timeout under load, not this task (only markdown had changed). Left for B1's CI run to watch.
@@ -479,6 +558,11 @@ Mine, under K03, numbering on from G-23 (up to 247).
 - **282 (his "a" to question 5).** On card 1, Stop's dim "Tap to stop" and INK's first word come in as the curtains finish: they are the game starting.
 - **283 (the curtain's sound and the house bed).** The curtain's sound is cut shorter and softened; the house bed loses its timpani roll and keeps its chords. Both are our own edits of logged files, and the log (`design/sound/SOURCES.md`) says so.
 - **284 (his "games are still too easy").** Difficulty across every game is planned as a task of its own (G-25), against his benchmark of games hard enough that you want to return. It is not folded into G-24's B2, which is about being understood.
+- **287 (Count's keep or switch, 2b, words changed while building).** The sketch said "MOST OF THE TEST 100 SAID 19." But `day.crowd` is the answer said most often, not one most of them said, so that line would be false whenever fewer than half said 19. It reads "The test 100 / said 19 most." (agreed: "said 23 most, too."), on two lines so it fits.
+- **288 (Repeat's calls).** Ruling 272 leaves no line to read once the curtains are open, but keeps the calls a gesture needs. Repeat's "Watch." and "Your turn." are such calls: they say when to tap. They stay, marked `data-call`, not `data-line`.
+- **289 (Hide and Seek's reveal, 5c).** The title says both halves, each with its one number: "Your hide: N looked." (how many of the test 100 looked where you hid) and "Your look: N hid." (how many hid where you looked), in the small title size. The plates on the picture name the halves (YOUR HIDE, YOUR LOOK) without repeating the numbers, so each number is said once (5c's "one count"). Ruling 182's "drew the most" title is gone; `hideSeekTitle` stays tested in the rules until it is removed.
+- **290 (Repeat's keyboard focus).** After a keyboard Ready, the focus goes to the first lamp of the wall at the start of every turn: always the same lamp, whatever the pattern, so the ring carries no hint.
+- **291 (Count's rail on a tie).** On a tie the title names every answer said most (287), and the rail rings the one Switch offers (`countPeak`, the tied answer nearest the middle). Switch may then offer an answer said as often as yours; that was so before B2, and is not changed here.
 - **269 (words changed while building, against the page).**
   - Long jump's card says "Jump as near the / edge as you dare." (the page: "Tap to jump as near / the edge as you dare."). This keeps the card to 12 words with its picture's "PAST IT: NO JUMP". The plate on the edge while you play says EDGE (was THE EDGE), which keeps play to 4 words.
   - INK keeps a reminder under the lamps while you play, "Colour, not word." (3 words; it replaces G-23's "Tap the ink, not the word."). *Withdrawn by ruling 272: the line is gone.*

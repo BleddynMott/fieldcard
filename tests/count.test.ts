@@ -5,7 +5,7 @@ import { countParams } from '../src/lib/config';
 import { generateCount } from '../src/lib/events/count';
 import { values } from '../src/lib/rules/field';
 import { fieldsFor } from '../src/lib/rules/fields';
-import { countDay, countFinal, countOffer, countOutcome, crowdOff, hill, meetRail, RAIL_SLOTS, railNumbers, revealRail } from '../src/lib/rules/for-count';
+import { countDay, countFinal, countOffer, countOutcome, crowdOff, hill, meetRail, meetTitle, mostSaid, RAIL_SLOTS, railNumbers, revealRail } from '../src/lib/rules/for-count';
 import { dared, doubles, placeOf, rightFor, stepResult } from '../src/lib/rules/for-day';
 import { countScore } from '../src/lib/rules/for-events';
 import { countPeak } from '../src/lib/rules/read';
@@ -320,5 +320,25 @@ describe('harder again (G-23 ruling 237, his "more people, faster"): more figure
       expect(drop).toBeGreaterThan(0.15);
       expect(drop).toBeLessThan(0.4);
     });
+  });
+});
+
+describe('keep or switch says what the test 100 said most (G-24 2b, ruling 287)', () => {
+  it('names the one answer said most, or every tied one', () => {
+    expect(meetTitle([19, 19, 20, 21], 23)).toEqual(['The test 100', 'said 19 most.']);
+    expect(meetTitle([19, 19, 20, 21], 19)).toEqual(['The test 100', 'said 19 most, too.']);
+    expect(meetTitle([19, 19, 20, 20, 21], 23)).toEqual(['The test 100', 'said 19 and 20 most.']);
+    expect(meetTitle([18, 19, 20], 19)).toEqual(['The test 100', 'said 18, 19 and 20 most.']);
+    expect(meetTitle([], 5)).toEqual(['The test 100', 'gave no answer.']);
+  });
+  it('over 60 cards: the single answer named is the one the offer uses, and how often they tie', () => {
+    let ties = 0;
+    for (let card = 1; card <= 60; card++) {
+      const day = countDay(card);
+      const top = mostSaid(day.answers);
+      expect(top).toContain(day.crowd);
+      if (top.length > 1) ties++;
+    }
+    console.log(`count: the test 100's most-said answer tied on ${ties} of 60 cards`);
   });
 });

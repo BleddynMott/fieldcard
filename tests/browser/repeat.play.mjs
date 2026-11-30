@@ -6,7 +6,7 @@
 // the screen cannot have computed the score. Waits are on states, never on a fixed sleep.
 import { expect, launch } from './cdp.mjs';
 import { at, loadRules, pressBack } from './repeat.rules.mjs';
-import { focusIsWhite, heard, openingSays, readyInPlace, revealInPlace } from './same.mjs';
+import { cardInPlace, focusIsWhite, heard, keyReady, nothingToRead, revealInPlace } from './same.mjs';
 
 const R = await loadRules();
 const b = await launch();
@@ -15,9 +15,16 @@ const same = (a, e) => JSON.stringify(a) === JSON.stringify(e);
 async function open(card) {
   await b.goto(`${process.env.BASE}/?card=${card}&at=repeat`);
   await b.waitFor(`${at('state')} === 'ready'`, 30000, 'Repeat to open on Ready');
-  await readyInPlace(b, 'Repeat', 'Watch the lamps, then press them back.');
-  await openingSays(b, 'Repeat', 'REPEAT', 3); // G-18 FL1
-  await b.press('ready');
+  await cardInPlace(b, 'Repeat', 'REPEAT', 3, ['Watch the lamps light up,', 'then tap them in order.']); // G-24 3a
+  expect((await b.eval('[...document.querySelectorAll("[data-curtain] [data-order]")].map((t) => t.textContent).join(" ")')) === '2 1 3', 'the card\'s lamps numbered 2 1 3');
+  // Ready from a keyboard: the pattern plays with its call, the only line (ruling 288), then the
+  // first lamp takes the focus on your turn (review 1 of B2); past the card's hold
+  await keyReady(b);
+  await b.waitFor(`${at('state')} === 'watch'`, 4000, 'the pattern to play');
+  await nothingToRead(b, 'Repeat, watching', ['Watch.']);
+  await b.waitFor(`${at('state')} === 'turn'`, 15000, 'your turn');
+  await nothingToRead(b, 'Repeat, your turn', ['Your turn.']);
+  await b.waitFor('document.activeElement?.dataset?.btn === "lamp-0"', 2000, 'a keyboard\'s focus on the first lamp');
 }
 
 async function ended(card, want) {
@@ -37,8 +44,11 @@ async function ended(card, want) {
   // what the step paid is the shared Score at the left, Next the shared one at the right (ruling 123)
   const s = await revealInPlace(b, 'Repeat');
   expect(s.number === String(r.hands) && s.caption === 'IN 100', `the score at the left to be the stored ${r.hands}, IN 100, got ${JSON.stringify(s)}`);
-  // G-23 B9: the end's title alone
+  // G-23 B9: the end's title alone; G-24 3c: it says what you did, in lamps
   const t = await b.text();
+  const said = r.play.outcome === 'failed' ? (r.play.cleared > 0 ? `You repeated ${r.play.clearedLen}, then missed.` : 'Missed.') : `You repeated ${r.play.clearedLen} lamp${r.play.clearedLen === 1 ? '' : 's'}.`;
+  const titles = await b.eval('[...document.querySelectorAll("svg.stage .t-title:not(.call)")].map((x) => x.textContent).join(" ")');
+  expect(titles === said, `card ${card}: the end to say "${said}", got "${titles}"`);
   expect(!/You beat|got this far|is gone|A miss pays|cleared round/.test(t), `card ${card}: no lines under the end's title, got ${t}`);
   expect((await b.eval(at('points'))) === String(r.hands), 'the number shown to be the number stored');
   // Next is deaf for a moment after the end opens (a double tap on Bank lands on it)
@@ -74,11 +84,10 @@ try {
     const hold1 = R.placed(card, R.repeatScore(lengths[0], 'banked', field));
     const next1 = R.placed(card, R.repeatScore(lengths[1], 'banked', field));
     expect((await b.eval(at('hold'))) === String(hold1), `card ${card}: the flap number after round 1 to be ${hold1}`);
-    // G-23 B8: the question, one fact, and the numbers on the buttons; no SIMULATED CROWD
+    // G-24 3b: the question in plain words, the numbers on the buttons, no fact line; no SIMULATED CROWD
     const bank = await b.text();
-    const offer = R.repeatOffer(card, 1);
-    expect(bank.includes(`Bank ${hold1}`) && bank.includes(`Go on: ${next1} or 0`), `buttons that say Bank ${hold1} and Go on: ${next1} or 0`);
-    expect(bank.includes('Bank or go on?') && bank.includes(`${offer.inTen === 0 ? 'Fewer than 1' : offer.inTen} in 10 cleared round 2.`), 'the question and its one fact');
+    expect(bank.includes(`Stop: ${hold1}`) && bank.includes(`More: ${next1} or 0`), `buttons that say Stop: ${hold1} and More: ${next1} or 0`);
+    expect(bank.includes('Stop here,') && bank.includes('or one more?') && !bank.includes('in 10 cleared') && !bank.includes('Bank or go on') && !bank.includes(`Bank ${hold1}`), 'the question in plain words, no fact line');
     expect(!/SIMULATED CROWD|makes it|Miss a round/.test(bank), 'no SIMULATED CROWD and no second or third line on the bank screen');
     await b.press('b');
     await pressBack(b, seq, 2, lengths[1]);

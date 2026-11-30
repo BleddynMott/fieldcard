@@ -7,7 +7,7 @@ import { values } from '../src/lib/rules/field';
 import { fieldsFor } from '../src/lib/rules/fields';
 import { dared, placeOf, rightFor, stepResult } from '../src/lib/rules/for-day';
 import { hideSeekPoints } from '../src/lib/rules/for-events';
-import { biggestCrowd, cardCounts, hideCounts, hideSeekOutcome, hideSeekReveal, hideSeekTitle, TOP_CARDS, type HideSeekReveal } from '../src/lib/rules/for-hideseek';
+import { biggestCrowd, cardCounts, hideCounts, hideSeekLines, hideSeekOutcome, hideSeekReveal, hideSeekTitle, TOP_CARDS, type HideSeekReveal } from '../src/lib/rules/for-hideseek';
 import { generatePlayground, hidePoints, hideScore, mostOneTapFinds, seekPoints, seekScore, spotsFound } from '../src/lib/rules/hideseek';
 import { rules } from '../src/lib/rules/params';
 
@@ -342,5 +342,15 @@ describe('each half against the best there was (G-23 ruling 233)', () => {
         expect(v >= 0 && v <= 100).toBe(true);
       }
     }
+  });
+});
+
+describe('the reveal says both halves, each number once (G-24 5c, ruling 289)', () => {
+  it('your hide: how many looked there; your look: how many hid there', () => {
+    expect(hideSeekLines(100, 96, 16)).toEqual(['Your hide: 4 looked.', 'Your look: 16 hid.']);
+    expect(hideSeekLines(100, 0, 100)).toEqual(['Your hide: 100 looked.', 'Your look: 100 hid.']);
+  });
+  it('with nobody in the field, it says nobody hid, not a flat 50', () => {
+    expect(hideSeekLines(0, 50, 50)).toEqual(['Nobody hid today.']);
   });
 });

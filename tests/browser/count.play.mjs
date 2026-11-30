@@ -8,7 +8,7 @@
 // a score. The truth is the signed game's target, computed here too.
 import { deepStrictEqual } from 'node:assert';
 import { expect, launch } from './cdp.mjs';
-import { focusIsWhite, heard, noLever, openingSays, paidSays, railOf, readyInPlace, rulesServer } from './same.mjs';
+import { cardInPlace, focusIsWhite, heard, noLever, nothingToRead, paidSays, railOf, readyByKey, rulesServer } from './same.mjs';
 
 const vite = await rulesServer('count');
 const load = (f) => vite.ssrLoadModule(f);
@@ -20,6 +20,7 @@ const { countScore } = await load('/src/lib/rules/for-events.ts');
 const { doubles, PLAIN_CAPTION, placeOf, stepResult } = await load('/src/lib/rules/for-day.ts');
 expect(!doubles('count'), 'Count to offer no lever by the rules (G-20 ruling 178: it is on Pair)');
 const { countPeak } = await load('/src/lib/rules/read.ts');
+const { meetTitle } = await load('/src/lib/rules/for-count.ts');
 
 const MAX = countParams().guessMax;
 // where a number's bulb is on the arc rail, in the 390 by 720 drawing (ArcRail.svelte)
@@ -53,13 +54,16 @@ async function play(b, card, blind, meet, sure) {
 
   await b.goto(`${process.env.BASE}/?card=${card}&at=count`);
   await state(b, 'ready');
-  await readyInPlace(b, 'Count', 'Count the lit ones.');
-  await openingSays(b, 'Count', 'COUNT', 2); // G-18 FL1
+  await cardInPlace(b, 'Count', 'COUNT', 2, ['Count the lit ones.']); // G-24 2a
+  expect((await b.eval('document.querySelectorAll("[data-curtain] [data-example] [data-figure=lit]").length')) === 1, 'the card\'s picture: one lit figure');
+  expect((await b.eval('[...document.querySelectorAll("[data-figure]")].filter((f) => !f.closest("[data-curtain]")).length')) === 0, 'no figure on the boards before Ready, only on the card');
   expect(Number(await data(b, 'max')) === MAX, 'the rail to run to guessMax');
   expect(Number(await data(b, 'figures')) === game.figures.length, 'the screen to run the signed game');
 
-  await b.press('ready');
+  // Ready from a keyboard: the rail takes the focus (review 1 of B2); nothing to read once open
+  await readyByKey(b, 'Count', '[data-rail=count]');
   await state(b, 'watch');
+  await nothingToRead(b, 'Count');
   await b.waitFor('document.querySelectorAll("[data-figure=lit]").length > 0', 5000, 'a lit figure on the boards');
   await b.press('lock');
   expect((await data(b, 'state')) === 'watch', 'Lock in to wait until the troupe has crossed');
@@ -90,8 +94,13 @@ async function play(b, card, blind, meet, sure) {
     await state(b, 'meet');
     const t = await b.text();
     // G-23 B5: the title alone; your number and the offer are on the rail and the buttons
-    if (agreed) expect(t.includes(`The crowd says ${blind} too.`) && !t.includes('Next most said'), `card ${card}: keep or switch to say the crowd agrees, in one line`);
-    else expect(t.includes(`The crowd says ${crowd}.`) && !t.includes('You said'), 'keep or switch in one line');
+    // G-24 2b (ruling 287): the test 100 named, "said most", every tied answer named (review 1 of B2);
+    // the lines are the rule's, and the rule's are checked by hand in tests/count.test.ts
+    const answers = values(fieldsFor(card).count.answers);
+    const want = meetTitle(answers, blind);
+    const titles = await b.eval('[...document.querySelectorAll("svg.stage .t-title:not(.call)")].map((x) => x.textContent)');
+    expect(JSON.stringify(titles) === JSON.stringify(want), `card ${card}: keep or switch to say ${JSON.stringify(want)}, got ${JSON.stringify(titles)}`);
+    expect(!t.includes('You said') && !/\bcrowd\b/.test(t.replace(/data-crowd/g, '')), 'keep or switch: no "crowd", no fact line');
     expect(!t.includes('SIMULATED CROWD'), 'no SIMULATED CROWD on keep or switch (G-23 ruling 246)');
     expect(t.includes(`Keep ${blind}`) && t.includes(`Switch to ${offer}`), 'the two buttons');
     expect(Number(await data(b, 'offer')) === offer, 'the offer on the page to be the one worked out here');
@@ -128,6 +137,8 @@ async function play(b, card, blind, meet, sure) {
 
   const t = await b.text();
   expect(t.includes(`It was ${truth}.`), 'the reveal to say the truth');
+  // G-24 2d: "Spot on." when, and only when, your number was the truth
+  expect(t.includes('Spot on.') === (p.final === truth), `card ${card}: Spot on. only for an exact answer (said ${p.final}, truth ${truth})`);
   // G-23 B6: the title alone, no fact line
   expect(!/You switched to|You and the crowd said|You kept|You said/.test(t), `card ${card}: no fact line under the title`);
   // what the big number reads is what the step paid into Hands, captioned IN 100 (G-23 D4)

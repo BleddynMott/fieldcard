@@ -3,11 +3,13 @@
   // a dark stage. Hide: tap a piece, and your light leaks out from behind it. Seek: drag the
   // follow spot to where you think most people hid. Then, on a day it is offered, double or bank;
   // then the sealed reveal of both: nothing of the crowd is read or drawn before both are locked.
-  // G-18 H2: on the reveal each half sits on the picture as a plate (on your piece, on your spot),
-  // and the result is the points, a small dial with your place in the crowd at this game, and one
-  // line; a small footlight a game stands on the stage's edge.
+  // G-18 H2: on the reveal each half sits on the picture as a plate (on your piece, on your spot);
+  // the title says both halves (G-24 5c); a small footlight a game stands on the stage's edge.
   // Every score comes from src/lib/rules/ (for-hideseek.ts hideSeekOutcome); the screen only
   // says which piece and where the spot was put.
+  // G-24 B2 (5b, 5b′, ruling 272): each half opens on its card over the closed curtains, Hide's at
+  // the start and Seek's when you have hidden; once open, nothing to read, only Hide here and Look here.
+  // 5c (ruling 289): the reveal says both halves in two lines, each number once.
   import { click } from '../lib/click';
   import Apron from '../components/stage/Apron.svelte';
   import Boards from '../components/stage/Boards.svelte';
@@ -25,19 +27,19 @@
   import Flat from '../components/hideseek/Flat.svelte';
   import FollowSpot from '../components/hideseek/FollowSpot.svelte';
   import Footlights from '../components/understood/Footlights.svelte';
-  import Opening from '../components/understood/Opening.svelte';
+  import CurtainCard from '../components/understood/CurtainCard.svelte';
   import Plate from '../components/understood/Plate.svelte';
   import { FLATS } from '../components/hideseek/flats';
   import { FRONT, HZ, onPlayground, ringPoints, standing, toFloor, toStage } from '../components/hideseek/floor';
   import type { DareChoice } from '../lib/rules/dare';
   import { doubles, type StepId, type StepResult } from '../lib/rules/for-day';
-  import { hideSeekOutcome, hideSeekReveal, hideSeekTitle, type HideSeekOutcome, type HideSeekReveal } from '../lib/rules/for-hideseek';
+  import { hideSeekLines, hideSeekOutcome, hideSeekReveal, type HideSeekOutcome, type HideSeekReveal } from '../lib/rules/for-hideseek';
   import { generatePlayground, spotsFound, type Point } from '../lib/rules/hideseek';
   import { rules } from '../lib/rules/params';
   import { heldNext } from '../lib/press';
   import { tokenMs } from '../lib/tokens';
 
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
 
   let { card, results, onstart, onresult, onnext }: { card: number; results: Partial<Record<StepId, StepResult>>; onstart: () => void; onresult: (r: StepResult) => void; onnext: () => void } = $props();
 
@@ -49,6 +51,11 @@
 
   type Phase = 'hide' | 'seek' | 'dare' | 'reveal';
   let phase = $state<Phase>('hide');
+  // which half's card is over the stage: Hide's from the start, Seek's once you have hidden
+  let cardUp = $state<'hide' | 'seek' | null>('hide');
+  // Hide here was pressed by a key (Enter or Space) or by a press with no finger behind it (a screen
+  // reader's or a switch's), read before the button acts, as CurtainCard reads Ready (review 3 of B2)
+  let hideKeyed = false;
   let picked = $state<number | null>(null); // the piece your light is behind, until you lock it
   let hidden = $state<number | null>(null); // locked
   let seek = $state<Point>({ x: 0.5, y: 0.5 });
@@ -95,7 +102,7 @@
 
   // Hide: a tap anywhere on the stage picks the piece nearest the finger
   function tapHide(e: MouseEvent) {
-    if (phase !== 'hide') return;
+    if (phase !== 'hide' || cardUp) return;
     const [x, y] = toDrawing(e);
     let best: number | null = null;
     let bestD = 80;
@@ -110,6 +117,7 @@
   }
   /** A hiding place picked: it clicks on the tap itself (G-19 part D). */
   function pickPiece(id: number) {
+    if (cardUp) return; // nothing behind the curtains can be picked, by finger or key
     click('lamp');
     picked = id;
   }
@@ -122,9 +130,20 @@
     };
   }
   function lockHide() {
-    if (picked === null || phase !== 'hide') return;
+    if (picked === null || phase !== 'hide' || cardUp) return;
+    // pressed from a keyboard, a screen reader or a switch: Seek's Ready takes the focus when its card
+    // comes up, as the focus follows the play elsewhere (reviews 2 and 3 of B2)
+    const keyed = hideKeyed;
+    hideKeyed = false;
     hidden = picked;
     phase = 'seek';
+    cardUp = 'seek';
+    if (keyed) tick().then(() => scene?.querySelector<SVGElement>('[data-btn=ready]')?.focus({ preventScroll: true }));
+  }
+  /** A card's curtains are open: that half is played. From a keyboard, its first control takes the focus. */
+  function opened(byKey: boolean) {
+    cardUp = null;
+    if (byKey) tick().then(() => scene?.querySelector<SVGElement>(phase === 'hide' ? '[data-btn^=spot-]' : 'rect.spot')?.focus({ preventScroll: true }));
   }
 
   // Seek: the spot goes where the finger is, and follows it
@@ -134,7 +153,7 @@
     moved = true;
   }
   function down(e: PointerEvent) {
-    if (phase !== 'seek') return;
+    if (phase !== 'seek' || cardUp) return;
     click('lamp'); // the spot lands where the finger does (G-19 part D)
     dragging = true;
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
@@ -150,13 +169,13 @@
     const step = e.shiftKey ? 0.1 : 0.02;
     const by: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
     const d = by[e.key];
-    if (!d || phase !== 'seek') return;
+    if (!d || phase !== 'seek' || cardUp) return; // nothing under the closed curtains moves (review 1 of B2)
     e.preventDefault();
     seek = onPlayground({ x: seek.x + d[0], y: seek.y + d[1] });
     moved = true;
   }
   function lockSeek() {
-    if (!moved || phase !== 'seek') return;
+    if (!moved || phase !== 'seek' || cardUp) return;
     // one lever a day (G-18): where Hide and Seek does not offer it, the reveal follows at once
     if (doubles('hideseek')) phase = 'dare';
     else choose(null);
@@ -195,8 +214,6 @@
     if (Math.abs(sy - hy) < 26) sy = Math.min(FRONT - 16, hy + 28);
     return { hide: { x: p.x, y: hy, lead: [p.x, hy + 7, p.x, top + 4] as [number, number, number, number] }, seek: { x: spot.x, y: sy } };
   });
-  // the title says the same kind of thing as the plates, with its number (G-20 ruling 182)
-  const fact = $derived(reveal ? hideSeekTitle(reveal, mineId) : ['Nobody hid today.']);
   const labels: Record<Phase, string> = { hide: 'Hide: tap a piece of scenery to hide behind', seek: 'Seek: drag the follow spot to where most people hid', dare: 'Hide and Seek: double or bank', reveal: 'Hide and Seek: where everyone hid' };
 </script>
 
@@ -250,7 +267,7 @@
         <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
         <rect x="0" y="150" width="390" height={FRONT - 150} fill="transparent" class="hit" data-floor onclick={tapHide} />
         {#each pieces as p (p.id)}
-          <g class="spot" role="button" tabindex="0" aria-label="Hide behind the {p.kind}" aria-pressed={picked === p.id} data-btn="spot-{p.id}" data-kind={p.kind} pointer-events="none" onclick={() => pickPiece(p.id)} onkeydown={pickKey(p.id)}>
+          <g class="spot" role="button" tabindex={cardUp ? -1 : 0} aria-label="Hide behind the {p.kind}" aria-pressed={picked === p.id} data-btn="spot-{p.id}" data-kind={p.kind} pointer-events="none" onclick={() => pickPiece(p.id)} onkeydown={pickKey(p.id)}>
             <circle cx={p.x} cy={p.midY} r="14" fill="transparent" />
           </g>
         {/each}
@@ -263,7 +280,7 @@
           fill="transparent"
           class="hit grab spot"
           role="slider"
-          tabindex="0"
+          tabindex={cardUp ? -1 : 0}
           aria-label="The follow spot. Drag it, or use the arrow keys."
           aria-valuenow={Math.round(seek.x * 100)}
           aria-valuetext="{Math.round(seek.x * 100)} across, {Math.round(seek.y * 100)} down"
@@ -282,29 +299,58 @@
       <Heads rows={[[606, 1.7, 13], [650, 2.2, 10], [704, 2.8, 8]]} rim="var(--flat-line)" seed={161} />
 
       {#if phase === 'hide'}
-        <!-- G-18 FL1: it opens on its sign, the rule by the thumb, footlights on the stage edge -->
+        <!-- ruling 273: the tag from the first frame; ruling 272: nothing to read once open -->
+        <Tag label={NAME.hideseek} {gel} />
         <Footlights y={FRONT} {results} at="hideseek" />
         <Shade y={590} />
-        <Opening step="hideseek" line="Hide where nobody will look." y={616} />
-        <Button y={632} label="Hide here" onclick={lockHide} disabled={picked === null} id="hide-here" />
+        <g
+          role="presentation"
+          onkeydowncapture={(e) => (hideKeyed = !e.repeat && (e.key === 'Enter' || e.key === ' '))}
+          onclickcapture={(e) => (hideKeyed = e.detail === 0)}
+        >
+          <Button y={632} label="Hide here" onclick={lockHide} disabled={picked === null} id="hide-here" />
+        </g>
       {:else if phase === 'seek'}
         <Tag label={NAME.hideseek} {gel} />
         <Footlights y={FRONT} {results} at="hideseek" />
         <Shade y={590} />
-        <text x="195" y="616" class="t-body line cream mid" data-line>Look where most hid.</text>
         <Button y={632} label="Look here" onclick={lockSeek} disabled={!moved} id="look-here" />
       {:else if outcome}
-        <Tag label="HIDE AND SEEK" {gel} />
-        <Title lines={fact} />
-        <!-- the two halves the score is the mean of, each on the thing it is about (H2) -->
+        <Tag label={NAME.hideseek} {gel} />
+        <!-- G-24 5c (ruling 289): both halves, each with its one number: how many of the test 100
+             looked where you hid, and how many hid where you looked -->
+        <Title lines={hideSeekLines(reveal?.people ?? 0, outcome.hide, outcome.seek)} size="s" />
+        <!-- each half marked on the thing it is about (H2), its number said once, in the title -->
         {#if plates}
-          <g data-hide={outcome.hide}><Plate x={plates.hide.x} y={plates.hide.y} text="{100 - outcome.hide} IN 100 LOOKED HERE" lead={plates.hide.lead} /></g>
-          <g data-seek={outcome.seek}><Plate x={plates.seek.x} y={plates.seek.y} text="{outcome.seek} IN 100 HID HERE" /></g>
+          <g data-hide={outcome.hide}><Plate x={plates.hide.x} y={plates.hide.y} text="YOUR HIDE" lead={plates.hide.lead} /></g>
+          <g data-seek={outcome.seek}><Plate x={plates.seek.x} y={plates.seek.y} text="YOUR LOOK" /></g>
         {/if}
         <Footlights y={FRONT} {results} at="hideseek" />
         <Shade y={560} />
         <Paid step="hideseek" paid={outcome.result.hunch} base={outcome.base} right={outcome.right} choice={thrown} />
         <NextButton onclick={held.next} />
+      {/if}
+      {#if cardUp === 'hide'}
+        <CurtainCard step="hideseek" lines={['Hide where the test 100', "won't look."]} onready={opened}>
+          {#snippet picture()}
+            <!-- G-24 5b: two pieces of scenery, your light leaking from behind one -->
+            <g data-example>
+              <Flat kind="tree" uid={901} x={135} y={380} s={1.7} />
+              <Flat kind="shed" uid={902} x={255} y={380} s={1.7} you />
+            </g>
+          {/snippet}
+        </CurtainCard>
+      {:else if cardUp === 'seek'}
+        <CurtainCard step="hideseek" lines={['Now look where you think', 'most of them hid.']} onready={opened} arrive>
+          {#snippet picture()}
+            <!-- G-24 5b′ (ruling 261): the follow spot on a piece of scenery -->
+            <g data-example>
+              <ellipse cx={195} cy={386} rx={78} ry={20} opacity=".3" style="fill:var(--you)" />
+              <Flat kind="hedge" uid={903} x={195} y={380} s={1.7} lit />
+              <ellipse cx={195} cy={386} rx={78} ry={20} fill="none" stroke-width="3" style="stroke:var(--you)" />
+            </g>
+          {/snippet}
+        </CurtainCard>
       {/if}
     </g>
   </Stage>

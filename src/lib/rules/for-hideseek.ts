@@ -149,3 +149,13 @@ export function hideSeekOutcome(card: number, spotId: number, seek: Point, choic
     result: stepResult('hideseek', points, { ...(choice ? { dares: { taken, offered: 1, cameOff: taken && right ? 1 : 0 } } : {}), play }),
   };
 }
+
+/**
+ * G-24 5c (ruling 289): the reveal's two lines, each half with its one number: how many of the
+ * test 100 looked where you hid (100 − your hide share), and how many hid where you looked. With
+ * nobody in the field the halves pay a flat 50 that no one looked or hid for, so it says so.
+ */
+export function hideSeekLines(people: number, hide: number, seek: number): string[] {
+  if (people === 0) return ['Nobody hid today.'];
+  return [`Your hide: ${100 - hide} looked.`, `Your look: ${seek} hid.`];
+}

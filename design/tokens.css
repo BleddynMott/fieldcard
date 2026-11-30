@@ -339,7 +339,7 @@
   --ease-throw: cubic-bezier(.5, 0, 1, 1); /* the slam: it speeds up into the stop */
 
   /* ---- G-24 the instruction card over the curtains: tokens its task adds go under this line ---- */
-  --dur-card-out: 280ms;     /* Ready: the card fades and lifts off the curtains */
+  --dur-card-out: 280ms;     /* Ready: the card fades and lifts off the curtains; an arriving card (Seek's) fades in over this */
   --dur-curtain: 1100ms;     /* then the top of each curtain's middle edge draws back to the wing in this; the hem trails (up to --dur-curtain-trail more) */
   --ease-curtain: cubic-bezier(.55, 0, .25, 1); /* slow to start, as heavy cloth, then gathers in */
   --card-lift: -14px;        /* how far the card rises as it fades */

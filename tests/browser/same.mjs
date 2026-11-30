@@ -29,16 +29,6 @@ const noLarge = async (b, who) => expect((await b.eval('document.querySelectorAl
 /** The paint a token gives, as the browser computes it. */
 const paintOf = (b, token) => b.eval(`(() => { const e = document.createElementNS('http://www.w3.org/2000/svg', 'text'); e.style.fill = 'var(--${token})'; document.querySelector('svg.stage').append(e); const f = getComputedStyle(e).fill; e.remove(); return f; })()`);
 
-/** Ruling 122: the shared Button at y 630, labelled Ready, with one line of instruction as the
- *  title's sub line. */
-export async function readyInPlace(b, who, line) {
-  const got = await face(b, 'ready');
-  expect(same(got, ['Ready', 45, 630, 300]), `${who}: the Ready button to be the shared one at (45, 630), 300 wide, got ${JSON.stringify(got)}`);
-  const subs = await b.eval(`[...document.querySelectorAll('svg.stage text.t-body.sub')].map((t) => t.textContent)`);
-  expect(subs.length === 1 && subs[0] === line, `${who}: one line of instruction over Ready, "${line}", got ${JSON.stringify(subs)}`);
-  await noLarge(b, who);
-}
-
 /** Ruling 123 and 128, G-23 D4 (ruling 246): Next is the shared NextButton at (206, 604); what
  *  the step paid is the shared Score at (28, 652) with its caption beside it (or under it when it
  *  would reach Next); a reveal no longer says SIMULATED CROWD. Returns the score as shown. */
@@ -163,6 +153,53 @@ export async function openingSays(b, who, name, n) {
   // the games before it are played (?at= fills them): the screen is given the day's results
   expect(rail.slice(0, n - 1).every((s) => s !== 'to'), `${who}: the games before it shown as played, got ${rail.join(' ')}`);
   expect((await b.eval('document.querySelectorAll("svg.stage .t-title:not(.call)").length')) === 0, `${who}: no title at the top on the opening`);
+}
+
+/** G-24 X1, B2: a game opens on its card over the closed curtains: the sign (GAME n OF 7) and the
+ *  footlights (openingSays), the card's lines, the shared Ready, its tag already behind the cloth,
+ *  and no other line of instruction on the stage (ruling 272). */
+export async function cardInPlace(b, who, name, n, lines) {
+  await b.waitFor('!!document.querySelector("[data-curtain=closed]")', 4000, `${who}: the card over the closed curtains`);
+  await openingSays(b, who, name, n);
+  const got = await b.eval('[...document.querySelectorAll("[data-curtain] [data-line]")].map((t) => t.textContent)');
+  expect(JSON.stringify(got) === JSON.stringify(lines), `${who}: the card's lines ${JSON.stringify(lines)}, got ${JSON.stringify(got)}`);
+  // the shared Ready at (45, 630), 300 wide, as every Ready (ruling 122; review 1 of B2)
+  const ready = await face(b, 'ready');
+  expect(same(ready, ['Ready', 45, 630, 300]), `${who}: Ready on the card, the shared one at (45, 630), 300 wide, got ${JSON.stringify(ready)}`);
+  await noLarge(b, who);
+  const stray = await b.eval('[...document.querySelectorAll("svg.stage [data-line]")].filter((t) => !t.closest("[data-curtain]")).map((t) => t.textContent)');
+  expect(stray.length === 0, `${who}: no line to read on the stage behind the card (ruling 272), got ${JSON.stringify(stray)}`);
+  await tagBehind(b, who, name);
+}
+
+/** G-24 ruling 272 (review 1 of B2): once the curtains are open there is no line to read on the
+ *  stage; calls lists the only lines allowed (Repeat's "Watch." and "Your turn.", ruling 288). */
+export async function nothingToRead(b, who, calls = []) {
+  const got = await b.eval(`[...document.querySelectorAll('svg.stage text.line, svg.stage [data-line], svg.stage text.sub')].filter((t) => !t.closest('[data-curtain]')).map((t) => t.textContent)`);
+  expect(!(await b.eval('!!document.querySelector("[data-curtain]")')) && got.every((t) => calls.includes(t)), `${who}: nothing to read once open but ${JSON.stringify(calls)}, got ${JSON.stringify(got)}`);
+}
+
+/** G-24 (review 3 of B2): wait past a card's hold on Ready, worked out from the tokens it is made
+ *  of (CurtainCard: the longer of --dur-card-out and --dur-step) plus a beat, so a change to them
+ *  cannot make every scripted Ready be swallowed. */
+export async function pastHold(b) {
+  const ms = await b.eval(`Math.max(...['--dur-card-out', '--dur-step'].map((n) => { const v = getComputedStyle(document.documentElement).getPropertyValue(n).trim(); return v.endsWith('ms') ? parseFloat(v) : parseFloat(v) * 1000; }))`);
+  await b.sleep(ms + 50);
+}
+
+/** Ready pressed with Enter on a card, past its hold. */
+export async function keyReady(b) {
+  await pastHold(b);
+  await b.eval('(() => { const r = document.querySelector("[data-btn=ready]"); r.focus(); r.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); return true; })()');
+}
+
+/** G-24 (review 1 of B2): Ready pressed from a keyboard opens the curtains and puts the focus on
+ *  the game's first control (focus: a CSS selector), within ms. */
+export async function readyByKey(b, who, focus, ms = 4000) {
+  await keyReady(b);
+  await b.waitFor('!document.querySelector("[data-curtain]")', 4000, `${who}: the curtains open after Ready by key`);
+  // the first such control exactly, not any of them (review 2 of B2)
+  await b.waitFor(`document.activeElement !== null && document.activeElement === document.querySelector(${JSON.stringify(focus)})`, ms, `${who}: a keyboard's focus on the first ${focus}`);
 }
 
 /** G-24 ruling 273: behind the closed curtains, the game's name tag is already drawn, so nothing

@@ -5,6 +5,7 @@
   // offered: G-23 ruling 245, revised); then double or bank (the one lever, on Pair since G-20 ruling 178: it stakes what finding the twin pays at your time); then the twin is ringed on
   // the same screen.
   // Every number here comes from src/lib/rules/: this file only asks and shows.
+  import { tick } from 'svelte';
   import { click } from '../lib/click';
   import Cutouts from '../components/pair/Scrim.svelte';
   import { playerKey } from '../components/pair/key';
@@ -26,7 +27,8 @@
   import { CX10 } from '../lib/stage';
   import { heldNext } from '../lib/press';
   import Footlights from '../components/understood/Footlights.svelte';
-  import Opening from '../components/understood/Opening.svelte';
+  import CurtainCard from '../components/understood/CurtainCard.svelte';
+  import Cutout from '../components/pair/Cutout.svelte';
   import { tokenMs } from '../lib/tokens';
 
   let { card, results, onstart, onresult, onnext }: { card: number; results: Partial<Record<StepId, StepResult>>; onstart: () => void; onresult: (r: StepResult) => void; onnext: () => void } = $props();
@@ -55,12 +57,16 @@
   const tally = $derived(fourTally(meet?.four ?? [], blind));
   const found = $derived(pairFound(card));
 
-  function ready() {
+  /** The curtains are open (G-24 6a): the cut-outs come up and the clock starts. */
+  function ready(byKey = false) {
     if (phase !== 'ready') return;
+
     // the step is marked started before anything of the puzzle shows, so a reload cannot buy a
     // second look; the clock starts when the cut-outs are painted
     onstart();
     phase = 'play';
+    // from a keyboard, the first cut-out takes the focus once drawn (as B1's games)
+    if (byKey) tick().then(() => document.querySelector<SVGElement>('[data-btn^=shape-]')?.focus({ preventScroll: true }));
     shown = performance.now();
     requestAnimationFrame(() => {
       if (phase === 'play') shown = performance.now();
@@ -154,8 +160,8 @@
     <Apron y={478} />
     <ellipse cx="195" cy="504" rx="170" ry="24" opacity=".28" filter="url(#fc-blur14)" style:fill={gel} />
     <Footlights y={478} {results} at="pair" />
-    <!-- G-18 FL1: it opens on its sign; after that, the tag -->
-    {#if phase !== 'ready'}<Tag label="PAIR" {gel} />{/if}
+    <!-- ruling 273: the tag from the first frame, behind the curtains too -->
+    <Tag label="PAIR" {gel} />
     {#if phase === 'four'}
       <Title lines={fourTitle} />
       <House counts={holding} xs={CX10} rows={3} y0={568} dy={40} seed={191} />
@@ -172,15 +178,24 @@
     {:else}
       <Heads rows={[[560, 1.7, 13], [610, 2.2, 10], [676, 2.8, 8]]} rim="var(--pair-rim)" seed={191} />
       <Shade y={590} />
+      <!-- ruling 272: nothing to read once open; Lock in waits, dim, for a pick -->
+      <Button y={630} label="Lock in" onclick={lock} disabled={pick < 0} id="lock" />
       {#if phase === 'ready'}
-        <Opening step="pair" line="Tap the lit shadow's twin." y={614} />
-      {:else}
-        <text x="195" y="614" class="t-body line cream mid" data-line>Tap the lit shadow's twin.</text>
-      {/if}
-      {#if phase === 'ready'}
-        <Button y={630} label="Ready" onclick={ready} id="ready" />
-      {:else}
-        <Button y={630} label="Lock in" onclick={lock} disabled={pick < 0} id="lock" />
+        <CurtainCard step="pair" lines={['Find the twin of', 'the ringed shape. Fast.']} onready={ready}>
+          {#snippet picture()}
+            <!-- G-24 6a: the ringed shadow, its twin, and a near-twin one bead off -->
+            <g data-example>
+              <!-- the lit shadow screen behind them, as on the stage, so the shadows read -->
+              <rect x={52} y={200} width={286} height={190} rx={6} fill="url(#fc-scrim)" />
+              <rect x={52} y={200} width={286} height={190} rx={6} opacity=".18" style:fill={gel} />
+              <rect x={52} y={200} width={286} height={190} rx={6} fill="none" stroke-width="4" style="stroke:var(--hard)" />
+              <Cutout look={{ form: 'star', style: 'solid', beads: 1 }} x={110} y={330} to={200} sz={26} />
+              <circle cx={110} cy={330} r={33} fill="none" stroke-width="3" style="stroke:var(--cream)" />
+              <Cutout look={{ form: 'star', style: 'solid', beads: 2 }} x={195} y={330} to={200} sz={26} />
+              <Cutout look={{ form: 'star', style: 'solid', beads: 1 }} x={280} y={330} to={200} sz={26} />
+            </g>
+          {/snippet}
+        </CurtainCard>
       {/if}
     {/if}
   {/if}

@@ -8,7 +8,7 @@
 // on the guess's own picture; since G-23 the result is one number (ruling 241: how many in 100 of
 // the crowd the play plus the guess beats), captioned IN 100 (D4), and no SIMULATED CROWD.
 import { expect, launch } from './cdp.mjs';
-import { heard, openingSays, resultSays, rulesServer, tagBehind } from './same.mjs';
+import { heard, keyReady, openingSays, resultSays, rulesServer, tagBehind } from './same.mjs';
 
 const vite = await rulesServer('ink');
 const load = (p) => vite.ssrLoadModule(p);
@@ -46,7 +46,7 @@ async function play(card, wrongAt, guess, runOut = -1, byKey = false) {
   const shownEx = await b.eval('(() => { const g = document.querySelector("g[data-paint]"); return [g.dataset.word, Number(g.dataset.paint)]; })()');
   expect(shownEx[0] === I.INK_NAMES[ex.word] && shownEx[1] === ex.ink && !(ex.word === day.words[0].word && ex.ink === day.words[0].ink), `the opening to show the example, not the day's first word, got ${shownEx}`);
   expect((await b.eval('document.querySelectorAll("[data-btn^=ink-]").length')) === 0, 'no lamp to tap before Ready');
-  const readyByKey = () => b.eval('(() => { const r = document.querySelector("[data-btn=ready]"); r.focus(); r.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); return true; })()');
+  const readyByKey = () => keyReady(b); // past the card's hold (review 3 of B2)
   await heard(b, 'INK', ['press', 'curtain'], () => (byKey ? readyByKey() : b.press('ready')));
   // from a keyboard, the first lamp takes the focus (review 1)
   if (byKey) await b.waitFor('document.activeElement?.dataset?.btn === "ink-0"', 2000, 'a keyboard\'s focus on the first lamp');

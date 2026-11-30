@@ -7,7 +7,7 @@
 // opens on the card over the closed curtains (X1, 4a); Ready opens them; three lamps count down
 // (4b) and the light runs by itself: no Tap to start; the reveal has no headline but a no-jump's (4c).
 import { expect, launch } from './cdp.mjs';
-import { focusIsWhite, heard, openingSays, railOf, resultSays, rulesServer, tagBehind } from './same.mjs';
+import { focusIsWhite, heard, keyReady, openingSays, railOf, resultSays, rulesServer, tagBehind } from './same.mjs';
 
 const vite = await rulesServer('jump');
 const b = await launch();
@@ -36,7 +36,7 @@ async function open(card, byKey = false) {
   expect((await state()) === 'ready' && (await light()) === 100, 'a tap on the closed curtains to do nothing');
   const rail = (await railOf(b)).split(' ');
   expect(rail.length === 7 && rail[3] === 'at' && rail.slice(4).every((s) => s === 'to') && rail.slice(0, 3).every((s) => s !== 'to'), 'seven footlights, the three before played and Long jump marked, got ' + rail.join(' '));
-  if (byKey) await b.eval('(() => { const r = document.querySelector("[data-btn=ready]"); r.focus(); r.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); return true; })()');
+  if (byKey) await keyReady(b); // past the card's hold (review 3 of B2)
   else await b.press('ready');
   // the countdown: three lamps, a tap does nothing, then the light runs by itself
   await b.waitFor('document.querySelector("[data-state]").dataset.state === "count"', 3000, 'the countdown');

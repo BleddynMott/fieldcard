@@ -7,7 +7,7 @@
 // recomputed here in Node, by the rules' own functions, from the stored play record: the screen
 // did not make the score. The rules are TypeScript, so Vite loads them (no browser involved).
 import { expect, launch } from './cdp.mjs';
-import { focusIsWhite, heard, resultSays, rulesServer, tagBehind } from './same.mjs';
+import { focusIsWhite, heard, keyReady, resultSays, rulesServer, tagBehind } from './same.mjs';
 
 const vite = await rulesServer('stop');
 let b;
@@ -57,7 +57,7 @@ try {
     // by Enter on whatever has the focus (reviews 1 and 2)
     const byKey = mode !== 'peek';
     const enter = () => b.eval('(document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })), true)');
-    const readyByKey = () => b.eval('(() => { const r = document.querySelector("[data-btn=ready]"); r.focus(); r.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); return true; })()');
+    const readyByKey = () => keyReady(b); // past the card's hold (review 3 of B2)
     await heard(b, 'Stop', ['press', 'curtain'], () => (byKey ? readyByKey() : b.press('ready')));
     if (mode === 'none') {
       expect(peekField(card) === null, `card ${card} to have no yesterday`);

@@ -184,3 +184,23 @@ export function revealRail(play: CountPlay, max?: number): number[] {
 
 /** How far an answer was from the truth: above 0 is over, below 0 is under, 0 is the truth itself. */
 export const crowdOff = (crowd: number, truth: number): number => crowd - truth;
+
+/** Every answer the test 100 gave most often, rising (one, or several when they tie). */
+export function mostSaid(answers: number[]): number[] {
+  const tally = new Map<number, number>();
+  for (const a of answers) tally.set(a, (tally.get(a) ?? 0) + 1);
+  const top = Math.max(0, ...tally.values());
+  return top === 0 ? [] : [...tally.entries()].filter(([, c]) => c === top).map(([v]) => v).sort((a, b) => a - b);
+}
+
+/**
+ * Keep or switch's title (G-24 2b, ruling 287; review 1 of B2): what the test 100 said most, true
+ * on a tie too: countPeak picks one tied answer for the offer, but the line names them all.
+ * "too" when your number is the one answer said most.
+ */
+export function meetTitle(answers: number[], yours: number): [string, string] {
+  const top = mostSaid(answers);
+  if (top.length === 0) return ['The test 100', 'gave no answer.'];
+  if (top.length > 1) return ['The test 100', `said ${top.slice(0, -1).join(', ')} and ${top[top.length - 1]} most.`];
+  return ['The test 100', yours === top[0] ? `said ${yours} most, too.` : `said ${top[0]} most.`];
+}

@@ -20,7 +20,9 @@
   import { tokenMs, tokenRaw } from '../../lib/tokens';
   import { easeFrom, halfPaths, makeCloth, packFrom, type ClothFrame } from '../../lib/cloth';
 
-  let { step, lines, onready, picture, y = 168, h = 380 }: { step: StepId; lines: string[]; onready: (byKey: boolean) => void; picture?: Snippet; y?: number; h?: number } = $props();
+  // arrive: the card comes on over a game already playing (Hide and Seek's Seek card, G-24 5b′):
+  // the closed curtains and the card fade in rather than appear at once
+  let { step, lines, onready, picture, y = 168, h = 380, arrive = false }: { step: StepId; lines: string[]; onready: (byKey: boolean) => void; picture?: Snippet; y?: number; h?: number; arrive?: boolean } = $props();
 
   let open = $state(false);
   let gone = $state(false);
@@ -70,8 +72,18 @@
     }
     onready(byKey);
   }
+  // no card opens for a moment after it comes up: the second tap of a double tap on the button
+  // before it, which lands where Ready is (the last game's Next overlaps it; Hide here is at its
+  // place), must not open it unread. The hold is the longer of the project's double-tap hold
+  // (--dur-step, as heldNext) and an arriving card's fade (--dur-card-out) (reviews 1 and 2 of B2).
+  const born = typeof performance === 'undefined' ? 0 : performance.now();
+  const held = () => performance.now() - born < Math.max(tokenMs('--dur-card-out'), tokenMs('--dur-step'));
   function ready() {
     if (open) return;
+    if (held()) {
+      byKey = false; // a key swallowed by the hold does not mark a later tap as a keyboard's (review 2)
+      return;
+    }
     open = true;
     click('curtain');
     const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -102,6 +114,7 @@
   <g
     class="curtain-card"
     class:open
+    class:arrive
     data-curtain={open ? 'opening' : 'closed'}
     onkeydowncapture={(e) => {
       // in the capture phase, so it is read before Ready's own handler opens the curtains; only
@@ -192,6 +205,14 @@
   .catch {
     pointer-events: all;
   }
+  .arrive {
+    animation: arrive var(--dur-card-out) var(--ease-curtain) both;
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0;
+    }
+  }
   .card {
     transition:
       opacity var(--dur-card-out) var(--ease-curtain),
@@ -206,6 +227,9 @@
     font-size: var(--size-say);
   }
   @media (prefers-reduced-motion: reduce) {
+    .arrive {
+      animation: none;
+    }
     .card {
       transition: none;
     }

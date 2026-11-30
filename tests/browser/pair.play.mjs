@@ -7,7 +7,7 @@
 // Vite, no browser), and the stored result must equal them: the screen asks and shows, it does
 // not score.
 import { expect, launch } from './cdp.mjs';
-import { doubleTapStays, focusIsWhite, heard, leverAsks, openingSays, paidSays, readyInPlace, revealAfterStep, rulesServer, watchTimers } from './same.mjs';
+import { cardInPlace, nothingToRead, readyByKey, doubleTapStays, focusIsWhite, heard, leverAsks, paidSays, revealAfterStep, rulesServer, watchTimers } from './same.mjs';
 
 const KEY = 'play-test-key';
 const vite = await rulesServer('pair');
@@ -61,9 +61,10 @@ try {
     expect((await out('key')) === KEY, 'the stored player key to be used');
     expect((await out('state')) === 'ready', 'Pair to open on Ready, shapes not yet shown');
     expect((await b.eval('document.querySelectorAll("[data-btn^=shape-]").length')) === 0, 'no cut-outs before Ready');
-    await readyInPlace(b, 'Pair', "Tap the lit shadow's twin.");
-    await openingSays(b, 'Pair', 'PAIR', 6); // G-18 FL1
-    await b.press('ready');
+    await cardInPlace(b, 'Pair', 'PAIR', 6, ['Find the twin of', 'the ringed shape. Fast.']); // G-24 6a
+    // Ready from a keyboard: the first cut-out takes the focus; nothing to read once open (review 1 of B2)
+    await readyByKey(b, 'Pair', '[data-btn^=shape-]');
+    await nothingToRead(b, 'Pair');
     await b.waitFor('document.querySelectorAll("[data-btn^=shape-]").length === 20', 4000, 'twenty cut-outs');
     expect((await b.eval('[...document.querySelectorAll("[data-btn^=shape-]")].findIndex((e) => e.hasAttribute("data-lit"))')) === board.lit, 'the lit shape to be the board\'s');
     // what is drawn is what the rules say each shape shows: its look, and that many beads

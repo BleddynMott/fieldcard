@@ -195,10 +195,15 @@ try {
     const spot = (c.hide === 'best' ? byHide[byHide.length - 1] : byHide[0]).id;
     const look = c.hide === 'best' ? bySeek[bySeek.length - 1] : { x: 0, y: 0 };
     await b.waitFor('document.querySelector("[data-state=hide]")', 8000, 'Hide');
+    // G-24 5b: Hide's card, then Seek's
+    await b.press('ready');
+    await b.waitFor('!document.querySelector("[data-curtain]")', 4000, 'Hide\'s curtains open');
     await b.press(`spot-${spot}`);
     await b.waitFor(`document.querySelector("[data-state]").dataset.picked === "${spot}"`, 3000, 'a tap to pick a piece');
     await b.press('hide-here');
     await b.waitFor('document.querySelector("[data-state=seek]")', 4000, 'Seek');
+    await b.press('ready');
+    await b.waitFor('!document.querySelector("[data-curtain]")', 4000, 'Seek\'s curtains open');
     const from = toStage({ x: 0.5, y: 0.5 });
     const to = toStage(look);
     const path = [];
