@@ -68,7 +68,7 @@ Copied unchanged from `r4/` into `src/assets/sound/`, played by `src/lib/click.t
 | `lever.mp3` | `v10-steel-lever.mp3` | Freesound #843093, SoundsofTheMachine, CC0 |
 | `double-bell.mp3` | `v10-boxing-bell.mp3` | Freesound #438626, craigsmith, CC0 |
 | `sign.mp3` | `c9-snare-roll.mp3` | Freesound #77305, bigjoedrummer, CC0 |
-| `curtain.mp3` | `c9-curtain-fast.mp3` | Freesound #715901, Maestro_Himself, CC0 |
+| `curtain.mp3` | `c9-curtain-fast.mp3` | Freesound #715901, Maestro_Himself, CC0. G-24 ruling 283 (his "too long, bit too harsh"): its first 1.7 s only (was 3.6 s), low-passed (1.8 kHz and 3.5 kHz, 12 dB/oct each), faded out over its last 0.6 s, loudest 50 ms 0.09 (was 0.115); our edit |
 | `crowd-small.mp3` | `r10-applause-small.mp3` | Freesound #462362, Breviceps, CC0 |
 | `crowd-theatre.mp3` | `r10-applause-theatre.mp3` | Freesound #135191, makosan, CC0 |
 | `crowd-ovation.mp3` | `r10-ovation.mp3` | Freesound #752053, qubodup, CC0 |
@@ -76,4 +76,4 @@ Copied unchanged from `r4/` into `src/assets/sound/`, played by `src/lib/click.t
 | `wrong.mp3` | `r2-w3-wrong.mp3` | round 2's W3 (our own) |
 | `needle.mp3` | `r2-n6-run.mp3` | round 2's N6 (our own) |
 | `clock.mp3` | `r2-n6-tick.mp3` | round 2's N6 tick (our own) |
-| `house.mp3` | `r2-a6-bed.mp3` | round 2's A6, 24 s looped (our own) |
+| `house.mp3` | `r2-a6-bed.mp3` | round 2's A6, 24 s looped (our own). G-24 ruling 283 (his "timpani roll during the chords should be removed"): rendered again from `sound-g21.html`'s A6 with its `roll` silenced, chords unchanged; 2 s equal-power seam; the chords' level matched to the old file over 2 to 6 s (no roll there); RMS 0.0116 (was 0.0125, the roll's share), peak 0.048 (was 0.101) |
