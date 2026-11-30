@@ -9,13 +9,14 @@
   import Sign from '../components/stage/Sign.svelte';
   import Stage from '../components/stage/Stage.svelte';
   import type { DayRecord, StepId, StepResult } from '../lib/rules/for-day';
-  import { ACTS, actOf, footlights, shareText, signed } from '../lib/rules/for-scorecard';
+  import { footlights, shareText, signed } from '../lib/rules/for-scorecard';
+  import { STEPS } from '../lib/rules/for-day';
   import { tokenMs } from '../lib/tokens';
   import { onMount } from 'svelte';
   import { clicks } from '../lib/click';
 
-  let { card, day, results, streakDays = 0, preview = false, onagain }: { card: number; day: DayRecord; results: Partial<Record<StepId, StepResult>>; streakDays?: number; preview?: boolean; onagain?: () => void } = $props();
-  // the curtain comes down, heard, as the scorecard opens on Find's Next (G-21 C9)
+  let { card, date = '', day, results, preview = false, onagain }: { card: number; date?: string; day: DayRecord; results: Partial<Record<StepId, StepResult>>; preview?: boolean; onagain?: () => void } = $props();
+  // the curtain comes down, heard, as the scorecard opens on the last game's Next (G-21 C9; INK's since G-24)
   // (afterTouch keeps a cold load silent; the preview build is heard too, as he listens on it)
   onMount(() => void clicks.afterTouch('curtain'));
 
@@ -26,7 +27,8 @@
   const folds = Array.from({ length: 12 }, (_, i) => i * 34);
 
   const lamps = $derived(footlights(day, results));
-  const top = $derived(`CARD ${card}${streakDays > 0 ? ` · DAY ${streakDays}` : ''}`);
+  // G-24 9b (his pick): the date, not a card number and a day count, which mean nothing to a first-timer
+  const top = $derived(date.toUpperCase());
 
   // Share: the phone's share sheet where there is one, otherwise the clipboard; if neither
   // works the text is shown, so it can be copied by hand (ruling 116).
@@ -113,12 +115,12 @@
     <rect x="80" y="116" width="230" height="92" opacity=".22" filter="url(#fc-blur14)" style="fill:var(--you)" />
     <text x="195" y="200" class="t-dots dots-sign num mid" filter="url(#fc-blur6)" opacity=".8" aria-hidden="true">{signed(day.score.points)}</text>
     <text x="195" y="200" class="t-dots dots-sign num mid" data-points={day.score.points}>{signed(day.score.points)}</text>
-    <!-- G-23 ruling 242: the day is the average of the eight numbers on the footlights below -->
-    <Dots x={195} y={223} text="AVERAGE OF YOUR 8 GAMES" />
+    <!-- G-23 ruling 242: the day is the average of the seven numbers on the footlights below -->
+    <Dots x={195} y={223} text={`AVERAGE OF YOUR ${STEPS.length} GAMES`} />
   </Sign>
   <!-- no "better than", no Hands and Hunch, no personality word (G-23 rulings 242, 246; G-18 "161
-       no"): the record keeps them; the footlights say how the number is made -->
-  <Dots x={195} y={282} text="SIMULATED CROWD" paint="var(--mute)" />
+       no"): the record keeps them; the footlights say how the number is made. No SIMULATED CROWD
+       (G-24 ruling 252). -->
 
   <!-- the stage front, and on its edge one footlight a game -->
   <rect x="0" y={HEM} width="390" height="40" style="fill:var(--balcony)" />
@@ -127,8 +129,8 @@
   <rect x="0" y={BY} width="390" height={720 - BY} style="fill:var(--apron)" />
   <rect x="0" y={BY} width="390" height={720 - BY} fill="url(#fc-shade)" />
   {#each lamps as lamp, i (lamp.step)}
-    <!-- in their acts (3, 3 and 2 since G-20), as on every stage's small rail (G-18 FL3: the finale) -->
-    <Footlight x={195 - ((lamps.length - 1) * 38 + (ACTS.length - 1) * 12) / 2 + i * 38 + Math.max(0, actOf(lamp.step)) * 12} by={BY - 2} gel={`var(--${LIGHT[lamp.step]})`} {lamp} level={i % 2 ? 1 : 0} k={i} />
+    <!-- G-24 9b: one row, read left to right in the order played (seven fit; eight needed two levels) -->
+    <Footlight x={195 - ((lamps.length - 1) * 52) / 2 + i * 52} by={BY - 2} gel={`var(--${LIGHT[lamp.step]})`} {lamp} level={0} k={i} />
   {/each}
 
   <Button y={648} label={said === 'copied' ? 'Copied' : 'Share'} onclick={share} id="share" />

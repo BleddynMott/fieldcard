@@ -3,8 +3,9 @@
   // slow at the back and fast at the edge. One tap takes off; past the edge is a no-jump. The
   // crowd's cards stand beside the runway where they took off; those who went over lie in the pit.
   // The reveal plants your card where you jumped, on the same picture. One go (G-10 ruling 50).
-  // G-18 J2: while you play the runway is empty, the edge is marked and the rule is by your thumb;
-  // the crowd's cards come with the result, marked, in H2's form; a footlight a game on the edge.
+  // G-18 J2: while you play the runway is empty and the edge is marked; the crowd's cards come with
+  // the result, marked, in H2's form; a footlight a game on the edge. G-24: the rule is on the card
+  // over the curtains (4a); three lamps count down and the light runs by itself (4b).
   import { click as sound } from '../lib/click';
   import { onDestroy } from 'svelte';
   import Apron from '../components/stage/Apron.svelte';
@@ -15,8 +16,8 @@
   import Curtains from '../components/stage/Curtains.svelte';
   import Footlights from '../components/understood/Footlights.svelte';
   import Plate from '../components/understood/Plate.svelte';
-  import StepSign from '../components/understood/StepSign.svelte';
-  import { SHORT, signSub } from '../lib/rules/for-scorecard';
+  import CurtainCard from '../components/understood/CurtainCard.svelte';
+  import { NAME } from '../lib/rules/for-scorecard';
   import Score from '../components/stage/Score.svelte';
   import Heads from '../components/stage/Heads.svelte';
   import NextButton from '../components/stage/NextButton.svelte';
@@ -30,7 +31,7 @@
   import { fieldsFor } from '../lib/rules/fields';
   import { PLAIN_CAPTION, placeOf, stepResult, type StepId, type StepResult } from '../lib/rules/for-day';
   import { jumpRun, jumpScore, lightAt, lightOf, takeoffAt } from '../lib/rules/for-events';
-  import { JUMP_ARM_MS, jumpCrowd, jumpFact, type JumpFact } from '../lib/rules/for-jump';
+  import { jumpCrowd, jumpFact, type JumpFact } from '../lib/rules/for-jump';
 
   let { card, results, onstart, onresult, onnext }: { card: number; results: Partial<Record<StepId, StepResult>>; onstart: () => void; onresult: (r: StepResult) => void; onnext: () => void } = $props();
 
@@ -80,8 +81,11 @@
     }),
   );
 
-  type State = 'ready' | 'run' | 'reveal';
+  // G-24: the card over the curtains (ready), then three lamps count down (count, 4b), then the
+  // light runs. No tap starts it, so no tap can start and jump at once (J1).
+  type State = 'ready' | 'count' | 'run' | 'reveal';
   let phase: State = $state('ready');
+  let lit = $state(0); // countdown lamps lit, 0 to 3
   let light = $state(100);
   let fact = $state<JumpFact | null>(null);
   let stored = $state<StepResult | null>(null);
@@ -133,15 +137,37 @@
     }
   }
 
+  let hitEl: SVGGElement | undefined = $state();
+  let keyed = $state(false); // the card's Ready came from a keyboard: the focus goes to the jump (review 1)
+  $effect(() => {
+    if ((phase === 'count' || phase === 'run') && keyed && hitEl && document.activeElement !== hitEl) hitEl.focus({ preventScroll: true });
+  });
+  /** The curtains are open: three lamps, one a beat, then the light runs. */
+  function countdown(byKey: boolean) {
+    if (phase !== 'ready') return;
+    keyed = byKey;
+    phase = 'count';
+    const beat = tokenMs('--dur-countdown');
+    const light1 = (k: number) => {
+      lit = k;
+      sound('tick');
+      if (k < 3) timer = setTimeout(() => light1(k + 1), beat);
+      else timer = setTimeout(go, beat);
+    };
+    light1(1);
+  }
+  function go() {
+    if (phase !== 'count') return;
+    t0 = performance.now();
+    phase = 'run';
+    onstart();
+    frame = requestAnimationFrame(tick);
+  }
+
   function act(at: number) {
-    if (phase === 'ready') {
-      sound('press');
-      t0 = at;
-      phase = 'run';
-      onstart();
-      frame = requestAnimationFrame(tick);
-    } else if (phase === 'run' && at - t0 >= JUMP_ARM_MS) {
-      // a second tap straight after the start is the start's own double tap, not a jump
+    // no tap starts the run since G-24 (ruling 265), so every tap in it is a take-off (the old
+    // guard against the start's own double tap, G-10 ruling 57, went with Tap to start)
+    if (phase === 'run') {
       sound('lamp'); // the take-off, on the tap itself (G-19 part D)
       finish(Math.min(run.runMs, Math.max(0, at - t0)));
     }
@@ -166,7 +192,9 @@
     clearTimeout(timer);
   });
 
-  const title = $derived(!fact ? '' : { over: 'Over the edge.', late: 'Later than most.', ahead: 'Ahead of most.', early: 'Most went later.' }[fact.band]);
+  // G-24 4c (his pick): no headline over the result, the picture and the number say it; only a
+  // no-jump is named, since it plants no card
+  const title = $derived(fact?.noJump ? 'Over the edge.' : '');
   // J2: a plate on one of the crowd's cards (the card left of the runway nearest the middle of
   // the stage, so its plate clears the title), and one on your planted card
   const crowdMark = $derived.by(() => {
@@ -199,7 +227,7 @@
       {/each}
     {/if}
 
-    {#if phase !== 'reveal'}
+    {#if phase !== 'reveal' && phase !== 'ready'}
       <!-- you: the running light, its beam behind it and its pool on the boards -->
       <g opacity={lamp.lit}>
         <path d="M{VP - 5} {lamp.tailY} L{VP - 11 * lamp.s} {lamp.y} H{VP + 11 * lamp.s} L{VP + 5} {lamp.tailY}Z" opacity=".5" filter="url(#fc-blur6)" style="fill:var(--you)" />
@@ -239,26 +267,51 @@
     <Heads rows={[[612, 1.7, 13], [652, 2.2, 10], [700, 2.8, 8]]} rim={gel} seed={151} />
 
     <!-- G-18 FL1: it opens on its sign; once the light runs, the tag -->
-    {#if phase === 'ready'}<StepSign y={34} h={98} name={SHORT.jump} sub={signSub('jump')} />{:else}<Tag label="LONG JUMP" {gel} />{/if}
+    {#if phase !== 'ready'}<Tag label={NAME.jump} {gel} />{/if}
     {#if phase === 'reveal'}
-      <Title lines={[title]} />
-      {#if crowdMark}<g data-mark="crowd"><Plate x={crowdMark.x} y={crowdMark.y} text="EVERYONE ELSE" paint="var(--crowd)" lead={crowdMark.lead} /></g>{/if}
+      {#if title}<Title lines={[title]} />{/if}
+      {#if crowdMark}<g data-mark="crowd"><Plate x={crowdMark.x} y={crowdMark.y} text="THE TEST 100" paint="var(--crowd)" lead={crowdMark.lead} /></g>{/if}
       {#if fact && !fact.noJump}<g data-mark="you"><Plate x={youMark.x} y={youMark.y} text="YOU" lead={youMark.lead} /></g>{/if}
     {/if}
     <Footlights y={FRONT} {results} at="jump" />
-    {#if phase !== 'reveal'}<Plate x={195} y={528} text="THE EDGE" paint="var(--edge-hot)" />{/if}
+    {#if phase !== 'reveal'}<Plate x={195} y={528} text="EDGE" paint="var(--edge-hot)" />{/if}
     <Shade y={560} />
     {#if phase === 'reveal' && stored}
-      <Score value={stored.hands} caption={PLAIN_CAPTION} />
+      <Score value={stored.hands} caption={PLAIN_CAPTION} better />
       {#if canNext}<NextButton onclick={onnext} />{/if}
-    {:else}
-      <!-- the call is inside the tap target, as on Stop, so a keyboard's focus turns it white; the
-           rule sits under it, by the thumb (J2) -->
-      <g class="hit" role="button" tabindex="0" aria-label={phase === 'ready' ? 'Start the light' : 'Jump'} data-btn="go" onpointerdown={down} onclick={click} onkeydown={key}>
+    {:else if phase === 'count' || phase === 'run'}
+      <!-- the call is inside the tap target, as on Stop, so a keyboard's focus turns it white. While
+           the lamps count down the call is dim and a tap does nothing (G-24 4b). -->
+      <g bind:this={hitEl} class="hit" role="button" tabindex="0" aria-label={phase === 'count' ? `Get ready: ${4 - lit}` : 'Jump'} aria-disabled={phase === 'count'} data-btn="go" onpointerdown={down} onclick={click} onkeydown={key}>
         <rect width="390" height="720" fill="none" pointer-events="all" />
-        <Call text={phase === 'ready' ? 'Tap to start' : 'Tap to jump'} y={640} />
-        <text x="195" y="674" class="t-body sub cream mid" data-line>As late as you dare.</text>
+        {#if phase === 'count'}
+          {#each [0, 1, 2] as k (k)}<Bulb x={135 + k * 60} y={596} r={11} kind={k < lit ? 'you' : 'off'} />{/each}
+          <!-- the call where it will be once the light runs, dim until then (review 1: it moved) -->
+          <g opacity=".35"><Call text="Tap to jump" y={656} /></g>
+        {:else}
+          <Call text="Tap to jump" y={656} />
+        {/if}
       </g>
     {/if}
   </g>
+  {#if phase === 'ready'}
+    <!-- G-24 X1 and 4a: the card over the closed curtains; the picture is the runway, the light
+         near the edge -->
+    <CurtainCard step="jump" lines={['Jump as near the', 'edge as you dare.']} onready={countdown}>
+      {#snippet picture()}
+        <g transform="translate(58.5 72) scale(.7)" data-example>
+          <path d="M{VP - far.w} {far.y} L{VP - near.w - 6} {FRONT} H{VP + near.w + 6} L{VP + far.w} {far.y}Z" opacity=".7" style="fill:var(--dark)" />
+          {#each stations as s, k (k)}
+            <Bulb x={VP - s.w} y={s.y} r={s.r} kind={s.light >= 14 ? 'on' : 'off'} />
+            <Bulb x={VP + s.w} y={s.y} r={s.r} kind={s.light >= 14 ? 'on' : 'off'} />
+          {/each}
+          <ellipse cx={VP} cy={place(14).y + 3} rx="44" ry="10" opacity=".45" filter="url(#fc-blur6)" style="fill:var(--you)" />
+          <path d="M{VP - 18} {place(14).y} A18 21 0 0 1 {VP + 18} {place(14).y}Z" fill="url(#fc-you)" />
+          <rect x="40" y={FRONT} width="310" height="4" style="fill:var(--edge-hot)" />
+        </g>
+        <!-- the edge (FRONT, drawn at 0.7) and what lies past it -->
+        <Plate x={195} y={448} text="PAST IT: NO JUMP" paint="var(--edge-hot)" />
+      {/snippet}
+    </CurtainCard>
+  {/if}
 </Stage>

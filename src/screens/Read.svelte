@@ -65,7 +65,7 @@
     <Tag label="REPEAT" gel="var(--repeat)" />
     <Title lines={['No crowd yet.']} sub="Nothing to read today." />
     <!-- nothing to read pays nothing; Next where every reveal has it (ruling 123) -->
-    <Score value={0} caption="OF 100 · NO CROWD TODAY" sim={false} />
+    <Score value={0} caption="OF 100 · NO CROWD TODAY" />
     <NextButton onclick={none} />
   </Stage>
 {:else if !opened}

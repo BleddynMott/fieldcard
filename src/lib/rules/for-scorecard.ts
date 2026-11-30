@@ -21,6 +21,21 @@ export const SHORT: Record<StepId, string> = {
   find: 'FIND',
 };
 
+/** A game's one name, on its sign, its tag and in the breaks (G-24 A1, ruling 263): the same
+ *  name on every screen. The footlights keep SHORT, six letters at most. */
+export const NAME: Record<StepId, string> = {
+  stop: 'STOP',
+  count: 'COUNT',
+  repeat: 'REPEAT',
+  jump: 'LONG JUMP',
+  hideseek: 'HIDE AND SEEK',
+  pair: 'PAIR',
+  sort: 'SORT',
+  read: 'GRAPH',
+  ink: 'INK',
+  find: 'FIND YOURSELF',
+};
+
 /** Each game's stage light (DESIGN.md), as a token name; the graph read uses the game it reads. */
 export const LIGHT: Record<StepId, string> = { stop: 'stop', count: 'count', repeat: 'repeat', jump: 'jump', hideseek: 'hide', pair: 'pair', sort: 'sort', read: 'repeat', ink: 'ink', find: 'find' };
 
@@ -51,11 +66,10 @@ export function railLamps(results: Partial<Record<StepId, StepResult>>, at: Step
   });
 }
 
-/** G-18 FL3: the card's games in three acts, in the card's order: 3, 3 and 2 since G-20 (ruling
- *  184: INK and Find yourself are act III). */
-export const ACT_SIZES = [3, 3, 2];
+/** G-18 FL3: the card's games in three parts, in the card's order, with a break after the first
+ *  two: 3, 3 and 1 since Find yourself left (G-24 ruling 260: the breaks stay where they were). */
+export const ACT_SIZES = [3, 3, 1];
 export const ACTS: CardStep[][] = ACT_SIZES.map((_, a) => STEPS.slice(ACT_SIZES.slice(0, a).reduce((x, y) => x + y, 0), ACT_SIZES.slice(0, a + 1).reduce((x, y) => x + y, 0)));
-export const ACT_NAME = ['I', 'II', 'III'];
 /** Which act a game is in, 0 to 2; -1 for a step off the card. */
 export const actOf = (step: StepId): number => ACTS.findIndex((a) => (a as StepId[]).includes(step));
 
@@ -64,15 +78,14 @@ export const actOf = (step: StepId): number => ACTS.findIndex((a) => (a as StepI
  *  the next act's games by name. act: 0 or 1 (after the third act comes the scorecard). */
 export function interval(results: Partial<Record<StepId, StepResult>>, act: 0 | 1): { lamps: RailLamp[]; points: number; next: string[] } {
   const all = railLamps(results, null);
-  return { lamps: all.filter((l) => (ACTS[act] as StepId[]).includes(l.step)), points: dayScore(results).points, next: ACTS[act + 1].map((s) => SHORT[s]) };
+  return { lamps: all.filter((l) => (ACTS[act] as StepId[]).includes(l.step)), points: dayScore(results).points, next: ACTS[act + 1].map((s) => NAME[s]) };
 }
 
-/** What a game's sign says under its name: which act and which of its games (G-18 FL3; 3, 3 and 2 since G-20; FL1 said
- *  GAME n OF 9 · n TO GO). */
+/** What a game's sign says under its name: which game of the card it is (G-24 A1, ruling 263; it
+ *  said ACT II · 1 OF 3, which on Stop read as go 1 of 3). Empty for a step off the card. */
 export function signSub(step: StepId): string {
-  const a = actOf(step);
-  if (a < 0) return '';
-  return `ACT ${ACT_NAME[a]} · ${(ACTS[a] as StepId[]).indexOf(step) + 1} OF ${ACTS[a].length}`;
+  const i = (STEPS as readonly StepId[]).indexOf(step);
+  return i < 0 ? '' : `GAME ${i + 1} OF ${STEPS.length}`;
 }
 
 /** A number with a real minus sign, as the look writes a loss ("−10"). */
@@ -122,9 +135,9 @@ export function personalityLine(p: Personality): string {
 /**
  * The share text (ruling 115): plain text, words and numbers only, no link, nothing about the
  * card's contents. Two lines since G-23 (ruling 242): the card, and the day as the average of the
- * eight. While the field is simulated the text says so.
+ * games. "Simulated crowd" left it with the label (G-24 ruling 252).
  */
 export function shareText(day: DayRecord, card: number): string {
-  const lines = [`Fieldcard ${card}`, `Day ${signed(day.score.points)} · the average of 8 games${day.simulated ? ' · simulated crowd' : ''}`];
+  const lines = [`Fieldcard ${card}`, `Day ${signed(day.score.points)} · the average of ${STEPS.length} games`];
   return lines.join('\n');
 }

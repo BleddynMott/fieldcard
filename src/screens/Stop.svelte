@@ -2,17 +2,17 @@
   // Stop on the open track (picked screens 2 and 3, and the peek, u2p and u2q; tasks/G-07-stop.md).
   // No notch. One lit bulb, yours, runs back and forth along the bar of thirteen; its beam falls
   // down the seats under it. Tap to stop it where nobody else does. One go (G-20 ruling 180; it was three); the crowd stays
-  // dark until the reveal. G-18 S1: it opens on its sign over the bar, the light runs once by
-  // itself, and one line sits above your thumb; a small footlight a game on the stage's edge say where
-  // you are in the card. From card 2 on, the free look at yesterday is asked second, by its
-  // buttons, after the first tap. The clock is the signed Stop's (markerAt); every number shown
-  // comes from lib/rules.
+  // dark until the reveal. G-24: it opens on its card over the closed curtains (X1, 1b); once they
+  // are open, from card 2 on, a look at where the test 100 stopped is offered (1b′); then the
+  // light starts by itself (ruling 265). A small footlight a game on the stage's edge says where you
+  // are in the card. The clock is the signed Stop's (markerAt); every number shown comes from lib/rules.
   import { click as sound } from '../lib/click';
   import Beam from '../components/stage/Beam.svelte';
   import BulbBar from '../components/stage/BulbBar.svelte';
   import Call from '../components/stage/Call.svelte';
   import Footlights from '../components/understood/Footlights.svelte';
-  import StepSign from '../components/understood/StepSign.svelte';
+  import CurtainCard from '../components/understood/CurtainCard.svelte';
+  import Plate from '../components/understood/Plate.svelte';
   import Dots from '../components/stage/Dots.svelte';
   import House from '../components/stage/House.svelte';
   import NextButton from '../components/stage/NextButton.svelte';
@@ -28,8 +28,8 @@
   import { dareStopCard } from '../lib/rules/dare';
   import { PLAIN_CAPTION, placeOf, stepResult, type StepId, type StepResult } from '../lib/rules/for-day';
   import { signSub } from '../lib/rules/for-scorecard';
-  import { openStopPoints, peekField, stopFields } from '../lib/rules/for-stop';
-  import { BAR, crowdedThird, goScores, stopColumn } from '../lib/rules/for-stop-reveal';
+  import { openStopPoints, peekField, stopFields, stopHeadline } from '../lib/rules/for-stop';
+  import { BAR, stopColumn } from '../lib/rules/for-stop-reveal';
   import { columns, CX, type BulbKind } from '../lib/stage';
   import { tokenMs } from '../lib/tokens';
 
@@ -41,41 +41,14 @@
   const fields = $derived(stopFields(card));
   const yesterday = $derived(peekField(card));
 
-  // intro: the sign, and the light running once by itself (G-18 S1). offer: the peek, after the
-  // first tap. ready: after the peek, the bar is dark until your tap. running: the bulb runs.
-  // between: it rests where you stopped it. reveal: the crowd's cards go up.
-  type Phase = 'intro' | 'offer' | 'ready' | 'running' | 'between' | 'reveal';
-  let phase = $state('intro' as Phase);
-  /** The game's place in the day, for its sign: ACT I · 1 OF 3 (G-18 FL3). */
-  const ORDINAL = signSub('stop');
-  const LINE = 'Stop the light where the fewest crowd members did.'; // his words (G-23 B2)
-  const LINE_TOP = 'Stop the light where the '; // its space kept in the string: Svelte trims it from markup
-  const LINE_FOOT = 'fewest crowd members did.';
-
-  // the light runs once along the bar by itself, at go 1's own speed, then goes dark: nothing is
-  // scored and the clock has not started. Decoration: still, half way along, under reduced motion.
-  let demo = $state(-1);
-  let demoTrail: 1 | -1 = $state(1);
-  let demoFrame = 0;
-  $effect(() => {
-    if (phase !== 'intro') return;
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      demo = 0.5;
-      return;
-    }
-    const t0 = performance.now();
-    const step = () => {
-      const m = markerAt(performance.now() - t0, goes[0]);
-      if (m.dir < 0) return void (demo = -1); // one run along the bar, and it is gone
-      demo = m.pos;
-      demoTrail = m.dir;
-      demoFrame = requestAnimationFrame(step);
-    };
-    demoFrame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(demoFrame);
-  });
-  const demoCol = $derived(demo < 0 ? -1 : stopColumn(demo));
-  const demoBar = $derived(CX.map((_, c): BulbKind => (c === demoCol ? 'on' : demoCol >= 0 && (c === demoCol - demoTrail || c === demoCol - 2 * demoTrail) ? 'dim' : 'off')));
+  // G-24 (rulings 254, 259, 265): card: the instruction card over the closed curtains (X1, 1b).
+  // offer: the look at the test 100, from card 2 on, once the curtains are open (1b′). ready: a
+  // beat with the bar dark, then the light starts by itself: no Tap to start, so no tap can start
+  // and stop it at once. running: the bulb runs. between: it rests where you stopped it. reveal:
+  // the crowd's cards go up.
+  type Phase = 'card' | 'offer' | 'ready' | 'running' | 'between' | 'reveal';
+  let phase = $state('card' as Phase);
+  const LINES = ['Stop the light where the', 'fewest of the test 100 stopped.']; // his words, G-24 1b
   let peeked = $state(false);
   let go = $state(0);
   // how many goes, said under the call: one since G-20 ruling 180
@@ -87,7 +60,7 @@
   let result = $state(null as StepResult | null);
   let begun = false;
   let started = 0;
-  let guardUntil = 0; // a second tap this soon after the tap that started the light is the same tap
+  let guardUntil = 0; // a tap already on its way as the light starts (no tap starts it since G-24) is not a stop
   let tapEl: SVGGElement | undefined = $state();
   let frame = 0;
   let pause: ReturnType<typeof setTimeout> | undefined;
@@ -100,15 +73,34 @@
   }
 
   let offerAt = 0;
-  let answeredAt = 0; // a tap on the heels of the answer is the answer's own, not a start
-  let byKey = false; // the intro was answered from a keyboard: its focus goes on to the offer
+  let keyed = $state(false); // the card's Ready came from a keyboard: the focus follows the play (review 1)
+  /** The curtains are open: the offer, or (with nothing to look at) the beat before the light. */
+  function opened(byKey: boolean) {
+    if (phase !== 'card') return;
+    keyed = byKey;
+    if (yesterday) {
+      offerAt = performance.now();
+      phase = 'offer';
+    } else soon();
+  }
   function answer(look: boolean) {
     // not from the click of the tap that brought the offer up, which lands where its buttons are
     if (phase !== 'offer' || performance.now() - offerAt < tokenMs('--dur-step')) return;
-    peeked = look;
-    begin(); // the choice is part of the play: it is stored with the result
-    answeredAt = performance.now();
+    peeked = look; // the choice is part of the play: it is stored with the result (soon() begins it)
+    // after an answer the beat is longer, so the second tap of a slow double tap on No or Show me
+    // lands while the bar is dark and the call dim, not on the running light (review 2: a guard
+    // while the light ran dropped real stops with no sign)
+    soon(tokenMs('--dur-offer-beat'));
+  }
+  /** A beat with the bar dark and the call dim, then go 1 starts by itself. */
+  function soon(beat = tokenMs('--dur-step')) {
     phase = 'ready';
+    begin();
+    pause = setTimeout(() => {
+      run();
+      // a tap already on its way as the light starts is not a stop
+      guardUntil = started + tokenMs('--dur-tap');
+    }, beat);
   }
 
   function run() {
@@ -131,27 +123,6 @@
     // one finger, the main button; a held key is one press
     if (e instanceof PointerEvent && (e.button > 0 || !e.isPrimary)) return;
     if (e instanceof KeyboardEvent && e.repeat) return;
-    if (phase === 'intro') {
-      cancelAnimationFrame(demoFrame);
-      // the peek is asked second, by its buttons (S1); with none to ask, the first tap starts go 1
-      if (yesterday) {
-        offerAt = performance.now();
-        // a keyboard, or a click with no finger behind it (a screen reader's, which Chrome sends as
-        // a PointerEvent of type click): its focus goes on to the offer
-        byKey = e instanceof KeyboardEvent || e.type === 'click';
-        sound('press');
-        return void (phase = 'offer');
-      }
-    }
-    // the second tap of a double tap on Play blind or Peek lands on the play: it does not start go 1
-    if (phase === 'ready' && performance.now() - answeredAt < tokenMs('--dur-step')) return;
-    if (phase === 'intro' || phase === 'ready') {
-      sound('press');
-      begin();
-      run();
-      guardUntil = started + tokenMs('--dur-slide');
-      return;
-    }
     if (phase !== 'running') return;
     // judged where the bulb was when the finger landed, not when this ran
     const now = performance.now();
@@ -186,17 +157,16 @@
   }
   // the offer's button is gone once it is answered: hand the keyboard to the play
   $effect(() => {
-    if (phase === 'ready' && tapEl && yesterday) tapEl.focus({ preventScroll: true });
+    if (phase === 'ready' && tapEl && keyed) tapEl.focus({ preventScroll: true });
   });
-  // the intro's tap is gone once the offer shows: hand the keyboard to Play blind
+  // the offer, reached from a keyboard: its first button takes the focus
   let offerEl: SVGGElement | undefined = $state();
   $effect(() => {
-    if (phase === 'offer' && offerEl && byKey) offerEl.querySelector<SVGGElement>('[data-btn=a]')?.focus({ preventScroll: true });
+    if (phase === 'offer' && offerEl && keyed) offerEl.querySelector<SVGGElement>('[data-btn=a]')?.focus({ preventScroll: true });
   });
 
   $effect(() => () => {
     cancelAnimationFrame(frame);
-    cancelAnimationFrame(demoFrame);
     clearTimeout(pause);
   });
 
@@ -208,69 +178,50 @@
   const ticks = $derived(mine.slice(0, go));
   const none = CX.map(() => 0);
   const yesterdayCards = $derived(yesterday ? columns(yesterday, 0, 1, BAR, PILE) : none);
-  // the offer shows what a peek is with an even, faint pile, not yesterday's, and no YESTERDAY
-  // over it: "Play blind" stays blind and nothing on screen claims to be yesterday (ruling 167)
+  // the offer shows what a look is with an even, faint pile, not the test 100's, and no label over
+  // it: No stays blind and nothing on screen claims to be where they stopped (ruling 167)
   const STAND_IN = 3;
   const standIn = CX.map(() => STAND_IN);
 
-  // the reveal: everyone's stops today, the one go (three before G-20) on the house, and yours among them
+  // the reveal: the test 100's stops today, the one go (three before G-20) on the house, and yours among them
   const crowd = $derived(columns(fields.flat(), 0, 1, BAR, PILE));
   const points = $derived(result ? result.hunch : 0);
-  const fact = $derived(crowdedThird(fields));
-  // G-23 B3: "in 100", as every game says it, and no second line
-  const factLines = $derived(fact ? [`${fact.share} in 100 stopped`, fact.third === 'middle' ? 'in the middle.' : `on the ${fact.third}.`] : ['Nobody else', 'played today.']);
+  // G-24 1d (ruling 259): Stop pays the share of the test 100 who stopped somewhere busier than you,
+  // so the headline says which side more of them stopped on, by the score's own comparison (revised
+  // after review 1: a tie at your busyness counts on neither side, so the line is never false); the
+  // plate on your bulb says how many stopped there
+  const factLines = $derived(places.length ? stopHeadline(places[0], fields[0] ?? []) : ['Nobody else', 'played today.']);
+  const here = $derived(fields.length && mine.length ? Math.round((100 * fields[0].filter((x) => stopColumn(x) === mine[0]).length) / Math.max(1, fields[0].length)) : 0);
+  // the card's picture: an uneven house with one quiet seat, the light falling on it (an example,
+  // not the day's)
+  const EXAMPLE = [5, 7, 4, 6, 8, 1, 6, 7, 5, 3, 6, 8, 5];
+  const QUIET = 5;
 
-  // each go's number stands over its bulb. Big when the three stand clear of each other; when
-  // two stops are close the numbers go smaller and stack, in the order you played them.
-  const TIERS: { size: 'l' | 'm' | 's'; em: number; ys: number[] }[] = [
-    { size: 'l', em: 22, ys: [178] },
-    { size: 'm', em: 15, ys: [180, 164] },
-    { size: 's', em: 13, ys: [182, 168, 154] },
-  ];
-  const labels = $derived.by(() => {
-    if (phase !== 'reveal') return [];
-    const each = goScores(places, fields).map((s, i) => ({ text: String(s), x: CX[stopColumn(places[i])], i }));
-    for (const tier of TIERS) {
-      const rows: [number, number][][] = tier.ys.map(() => []);
-      const out: { text: string; x: number; y: number; size: string; i: number }[] = [];
-      for (const l of each) {
-        const half = (l.text.length * tier.em * 0.62) / 2 + tier.em * 0.3; // room between two numbers, so they never read as one
-        const k = rows.findIndex((row) => row.every(([a, b]) => l.x + half <= a || l.x - half >= b));
-        if (k < 0) break;
-        rows[k].push([l.x - half, l.x + half]);
-        out.push({ ...l, y: tier.ys[k], size: tier.size });
-      }
-      if (out.length === each.length) return out;
-    }
-    return [];
-  });
 </script>
 
-{#if phase === 'intro'}
-  <Stage label={`Stop, ${ORDINAL}: ${LINE}`}>
-    <g data-state="intro" data-demo={demoCol}>
+{#if phase === 'card'}
+  <Stage label={`Stop, ${signSub('stop')}: ${LINES.join(' ')}`}>
+    <g data-state="card">
       <TopStage />
-      <BulbBar y={204} states={demoBar} />
+      <BulbBar y={204} states={[]} />
       <House counts={none} />
-      <rect x="0" y="252" width="390" height="468" opacity=".25" style="fill:var(--dark)" />
       <Footlights y={250} {results} at="stop" />
-      <!-- the demonstration's beam is warm, not yours: it is not your go yet -->
-      {#if demoCol >= 0}
-        <path d="M{CX[demoCol] - 9} 214 L{CX[demoCol] - 30} 600 H{CX[demoCol] + 30} L{CX[demoCol] + 9} 214Z" opacity=".3" filter="url(#fc-blur6)" style="fill:var(--amber)" />
-        <path d="M{CX[demoCol] - 5} 214 L{CX[demoCol] - 15} 600 H{CX[demoCol] + 15} L{CX[demoCol] + 5} 214Z" opacity=".16" filter="url(#fc-blur3)" style="fill:var(--beam)" />
-      {/if}
-      <StepSign y={34} h={98} name="STOP" sub={ORDINAL} />
-      <Shade y={540} />
-      <!-- his line runs past the stage in one: two lines, one sentence (the first keeps its space) -->
-      <text x="195" y="576" class="t-body line cream mid" data-line><tspan x="195">{LINE_TOP}</tspan><tspan x="195" dy="24">{LINE_FOOT}</tspan></text>
-      <g bind:this={tapEl} class="hit" role="button" tabindex="0" aria-label={yesterday ? 'Begin: first, a look at yesterday is offered' : 'Start'} data-btn="tap" onpointerdown={press} onclick={click} onkeydown={key}>
-        <rect width="390" height="720" fill="transparent" />
-        <Call text="Tap to start" note={goesNote} y={652} />
-      </g>
+      <CurtainCard step="stop" lines={LINES} onready={opened}>
+        {#snippet picture()}
+          <clipPath id="cc-stop-pic"><rect x="40" y="186" width="310" height="250" /></clipPath>
+          <g clip-path="url(#cc-stop-pic)" data-example>
+            <g transform="translate(78 96) scale(.6)">
+              <BulbBar y={204} states={CX.map((_, c): BulbKind => (c === QUIET ? 'you' : 'off'))} />
+              <House counts={EXAMPLE} />
+              <Beam x={CX[QUIET]} />
+            </g>
+          </g>
+        {/snippet}
+      </CurtainCard>
     </g>
   </Stage>
 {:else if phase === 'offer'}
-  <Stage label="Stop: see where everyone stopped yesterday?">
+  <Stage label="Stop: see where the test 100 stopped?">
     <g data-state="offer" data-cards={standIn.join(' ')} bind:this={offerEl}>
       <TopStage />
       <BulbBar y={204} states={[]} />
@@ -279,25 +230,22 @@
       <Tag label="STOP" gel="var(--stop)" />
       <Footlights y={250} {results} at="stop" />
       <Shade y={520} />
-      <text x="195" y="566" class="t-body line cream mid">See where everyone</text>
-      <text x="195" y="588" class="t-body line cream mid">stopped yesterday?</text>
-      <TwoButtons y={606} a="Play blind" b="Peek" ona={() => answer(false)} onb={() => answer(true)} />
+      <text x="195" y="580" class="t-body line cream mid">See where the test 100 stopped?</text>
+      <TwoButtons y={606} a="No" b="Show me" ona={() => answer(false)} onb={() => answer(true)} />
     </g>
   </Stage>
 {:else if phase === 'reveal' && result}
-  <Stage label="Stop: where everyone stopped, and your score">
+  <Stage label="Stop: where the test 100 stopped, and your score">
     <g data-state="reveal" data-points={points} data-places={JSON.stringify((result.play as { places: number[] }).places)} data-peeked={(result.play as { peeked: boolean }).peeked}>
       <Tag label="STOP" gel="var(--stop)" />
       <Title lines={factLines} />
       <TopStage />
-      {#each labels as l (l.i)}
-        <text x={l.x} y={l.y} class="t-dots dots-{l.size} num mid" data-go-score={l.text} data-col={mine[l.i]}>{l.text}</text>
-      {/each}
       <BulbBar y={204} states={CX.map((_, c) => (mine.includes(c) ? 'you' : 'off'))} />
       <House counts={crowd} you={mine} rise />
+      {#if mine.length}<g data-here={here}><Plate x={CX[mine[0]]} y={178} text="YOU · {here} HERE" lead={[CX[mine[0]], 185, CX[mine[0]], 196]} /></g>{/if}
       <Footlights y={250} {results} at="stop" />
       <Shade y={560} />
-      <Score value={points} caption={PLAIN_CAPTION} />
+      <Score value={points} caption={PLAIN_CAPTION} better />
       <NextButton onclick={onnext} />
     </g>
   </Stage>
@@ -314,15 +262,14 @@
         <path d="M{CX[c]} {peeked ? 223 : 226} v{peeked ? 4 : 10}" stroke-width="4" stroke-linecap="round" style="stroke:var(--you)" />
         <circle cx={CX[c]} cy={peeked ? 225 : 231} r={peeked ? 7 : 9} opacity=".4" filter="url(#fc-blur3)" style="fill:var(--you)" />
       {/each}
-      {#if peeked}<Dots x={195} y={239} text="YESTERDAY" size="s" paint="var(--crowd)" wide />{/if}
+      {#if peeked}<Dots x={195} y={239} text="THE TEST 100" size="s" paint="var(--crowd)" wide />{/if}
       <Footlights y={250} {results} at="stop" />
       <Shade y={560} />
-      <!-- his line runs past the stage in one: two lines, one sentence (the first keeps its space) -->
-      <text x="195" y="576" class="t-body line cream mid" data-line><tspan x="195">{LINE_TOP}</tspan><tspan x="195" dy="24">{LINE_FOOT}</tspan></text>
-      <g bind:this={tapEl} class="hit" role="button" tabindex="0" aria-label={phase === 'ready' ? 'Start' : 'Stop the light'} aria-disabled={phase === 'between'} data-btn="tap" onpointerdown={press} onclick={click} onkeydown={key}>
+      <!-- G-24: the card said it; while you play, the call alone (dim until the light runs) -->
+      <g bind:this={tapEl} class="hit" role="button" tabindex="0" aria-label="Stop the light" aria-disabled={phase !== 'running'} data-btn="tap" onpointerdown={press} onclick={click} onkeydown={key}>
         <rect width="390" height="720" fill="transparent" />
-        <g opacity={phase === 'between' ? 0.35 : 1}>
-          <Call text={phase === 'ready' ? 'Tap to start' : 'Tap to stop'} note={goes.length === 1 ? goesNote : `GO ${go + 1} OF ${goes.length}`} />
+        <g opacity={phase === 'running' ? 1 : 0.35}>
+          <Call text="Tap to stop" note={goes.length === 1 ? goesNote : `GO ${go + 1} OF ${goes.length}`} />
         </g>
       </g>
     </g>

@@ -57,7 +57,7 @@ try {
     const board = P.pairPickCard(c.card);
     const tap = c.twin ? board.twin : wrongFor(board);
     await b.goto(`${process.env.BASE}/?card=${c.card}&at=pair`);
-    await b.waitFor('document.querySelector("[data-screen]").dataset.screen === "pair"', 4000, 'Pair');
+    await b.waitFor('document.querySelector("[data-screen]")?.dataset.screen === "pair"', 4000, 'Pair');
     expect((await out('key')) === KEY, 'the stored player key to be used');
     expect((await out('state')) === 'ready', 'Pair to open on Ready, shapes not yet shown');
     expect((await b.eval('document.querySelectorAll("[data-btn^=shape-]").length')) === 0, 'no cut-outs before Ready');
@@ -146,7 +146,7 @@ try {
 
     // the reveal shows that result, on the same screen: the big number is the stored Hands,
     // captioned by the lever (G-23 D4); no Hunch line
-    await paidSays(b, 'Pair', { paid: stored.hands, caption: D.leverCaption(base, right, c.choice, 'pair'), choice: c.choice, right });
+    await paidSays(b, 'Pair', { paid: stored.hands, base, caption: D.leverCaption(base, right, c.choice, 'pair'), choice: c.choice, right });
     expect(stored.hunch === hunch, 'no Hunch stored (G-23 ruling 245)');
     expect((await b.eval('document.querySelector("[data-truth]").dataset.truth')) === String(board.twin), 'the white ring to be on the twin');
     expect((await b.eval('document.querySelector("[data-mine]").dataset.mine')) === String(tap), 'your yellow light to be on your tap');
@@ -155,10 +155,10 @@ try {
     expect(!end.includes('Hunch '), 'no wording of the screen\'s own for the Hunch');
     expect(end.includes(twin ? 'Found in ' : 'Your tap missed.'), 'the line under the fact to say what your tap did');
     await b.press('next');
-    await b.waitFor('document.querySelector("[data-screen]").dataset.screen === "interval"', 4000, 'Next to reach the interval after act II (G-18 FL3)');
+    await b.waitFor('document.querySelector("[data-screen]")?.dataset.screen === "interval"', 4000, 'Next to reach the interval after act II (G-18 FL3)');
     await b.sleep(450);
     await b.press('go-on');
-    await b.waitFor('document.querySelector("[data-screen]").dataset.screen === "ink"', 4000, 'Go on to reach INK (act III since G-20)');
+    await b.waitFor('document.querySelector("[data-screen]")?.dataset.screen === "ink"', 4000, 'Go on to reach INK (act III since G-20)');
     lines.push(`card ${c.card}: ${c.name}: P ${c.paid.stake}, paid ${stored.hands} (was ${c.paid.old}), Hunch ${stored.hunch}`);
   }
   expect(b.errors.length === 0, 'no page errors, got: ' + b.errors.join('; '));

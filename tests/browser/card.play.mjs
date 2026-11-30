@@ -1,15 +1,15 @@
-// The whole card in one sitting, twice: Home, Play, the eight steps in the order of STEPS by tap
+// The whole card in one sitting, twice: Home, Play, the seven steps (G-24 ruling 260: Find yourself
+// left the card) in the order of STEPS by tap
 // and drag as a player plays them, Next on each reveal, to the scorecard. Nothing is started with
 // ?at=: every step is reached through the one before it. At each reveal the result the screen
 // handed to the card is read from the page and kept; on the scorecard the big number (since G-23
-// the average of the eight, ruling 242) and the eight footlights are checked (and that no
-// personality word, Hands and Hunch or "better than" shows) against dayScore and dayPersonality
-// worked out here in Node from the eight results kept (the rules are TypeScript, loaded through
-// Vite; no browser involved). Find yourself's truth is your day over the seven before it (G-23
-// ruling 243, dayBeforeFind).
-//   Card 43 (INK asks G1, how much slower): peek; Count kept; Repeat gone on once, then banked;
-//   Pair kept and doubled; INK eleven right.
-//   Card 44 (INK asks G2, a drawing): blind; Count switched; Repeat banked at once; Pair
+// the average, ruling 242) and the seven footlights are checked (and that no personality word,
+// Hands and Hunch or "better than" shows) against dayScore and dayPersonality worked out here in
+// Node from the seven results kept (the rules are TypeScript, loaded through Vite; no browser
+// involved). Stop, Long jump and INK open on their card over the curtains (G-24 X1).
+//   Card 43 (INK asks how many got all twelve right, as every card since G-24): looked; Count
+//   kept; Repeat gone on once, then banked; Pair kept and doubled; INK eleven right.
+//   Card 44: did not look; Count switched; Repeat banked at once; Pair
 //   carried on past the four and banked; Long jump never tapped; INK eleven right.
 // One lever a day, on Pair (G-20 ruling 178): Count and Hide and Seek go from the answer
 // straight to the reveal, and the test fails if any of them shows a lever.
@@ -43,11 +43,11 @@ try {
   b = await launch();
   const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
   const sign = (n) => String(n).replace('-', '−');
-  const screen = () => b.eval('document.querySelector("[data-screen]").dataset.screen');
+  const screen = () => b.eval('document.querySelector("[data-screen]")?.dataset.screen');
   const notice = () => b.eval('document.querySelector(".notice")?.textContent ?? ""');
   // a new screen takes no finger for a beat (App holds it for --dur-step), so wait one, as a person does
   const onScreen = async (s, ms = 6000) => {
-    await b.waitFor(`document.querySelector("[data-screen]").dataset.screen === "${s}"`, ms, `the card to be on ${s}`);
+    await b.waitFor(`document.querySelector("[data-screen]")?.dataset.screen === "${s}"`, ms, `the card to be on ${s}`);
     await b.sleep(450);
   };
   const quiet = async (where) => expect((await notice()) === '', `no notice ${where}, got: ${await notice()}`);
@@ -83,19 +83,17 @@ try {
   async function stop(card, c) {
     const st = (s) => `document.querySelector('[data-state]')?.dataset.state === '${s}'`;
     const offered = peekField(card) !== null;
-    // G-18 S1: Stop opens on its sign; the first tap asks the peek where there is one
-    await b.waitFor(st('intro'), 4000, 'Stop to open on its sign');
+    // G-24: Stop opens on its card over the closed curtains; Ready opens them; the look is offered
+    // where there is one; then the light starts by itself
+    await b.waitFor(st('card'), 4000, 'Stop to open on its card');
+    await b.press('ready');
     if (offered) {
-      await b.tapStage(195, 400);
-      await b.waitFor(st('offer'), 4000, 'the peek to be offered');
+      await b.waitFor(st('offer'), 4000, 'the look to be offered');
       await b.sleep(450); // the offer takes no answer from the tap that brought it up
       await b.press(c.peek ? 'b' : 'a');
-      await b.waitFor(st('ready'), 4000, 'Stop to wait for the first tap');
-      await b.sleep(450); // a tap on the heels of the answer is the answer's own, not a start
     }
-    await b.tapStage(195, 640);
     // one go since G-20 (ruling 180)
-    await b.waitFor(`${st('running')} && document.querySelector('[data-state]').dataset.go === '1'`, 8000, 'the go to run');
+    await b.waitFor(`${st('running')} && document.querySelector('[data-state]').dataset.go === '1'`, 8000, 'the light to start by itself');
     await b.sleep(c.stopAfter);
     await b.press('tap');
     await b.waitFor(st('reveal'), 8000, "Stop's reveal");
@@ -173,9 +171,10 @@ try {
 
   async function jump(card, c) {
     const st = (s) => `document.querySelector("[data-state]")?.dataset.state === "${s}"`;
-    await b.waitFor(st('ready'), 4000, 'Long jump to wait for a tap');
-    await b.press('go');
-    await b.waitFor(st('run'), 3000, 'the light to run');
+    // G-24: the card over the curtains, Ready, three lamps, then the light runs by itself
+    await b.waitFor(st('ready'), 4000, 'Long jump to open on its card');
+    await b.press('ready');
+    await b.waitFor(st('run'), 6000, 'the light to run after the countdown');
     if (c.jumpAt !== null) {
       await b.waitFor(`Number(document.querySelector("[data-light]").dataset.light) < ${c.jumpAt}`, 8000, `the light to pass ${c.jumpAt}`);
       await b.tapStage(195, 400);
@@ -283,31 +282,7 @@ try {
     return { result, did: `${again.tally.right} of ${day.words.length} right, guessed ${form === 'draw' ? 'a drawing' : result.play.guess.value} (${form})` };
   }
 
-  async function find(card, c, kept) {
-    const at = (name) => b.eval(`document.querySelector('[data-find]').dataset.${name}`);
-    const onDial = (v) => {
-      const a = Math.PI * (1 - v / 100);
-      return [195 + 146 * Math.cos(a), 452 - 146 * Math.sin(a)];
-    };
-    await b.waitFor(`document.querySelector('[data-find]')?.dataset.find === 'play'`, 4000, 'Find yourself to open');
-    const path = [];
-    for (let v = 50; v !== c.guess; v += Math.sign(c.guess - v)) path.push(await b.stagePoint(...onDial(v)));
-    path.push(await b.stagePoint(...onDial(c.guess)));
-    await b.drag(path, 4);
-    expect((await at('guess')) === String(c.guess), `the needle to be pushed to ${c.guess}, got ${await at('guess')}`);
-    await b.press('lock');
-    await b.waitFor(`document.querySelector('[data-find]').dataset.find === 'reveal' && document.querySelector('[data-find]').dataset.stored`, 5000, "Find yourself's reveal");
-    const result = JSON.parse(await at('stored'));
-    // the one step that reads the steps before it: its truth is your day over the seven games
-    // before Find (G-23 ruling 243), worked out here from the results kept on the way
-    const truth = D.dayBeforeFind(kept);
-    expect(truth === Math.min(100, Math.max(0, Math.round(D.BEFORE_FIND.reduce((t, s) => t + kept[s].hands + kept[s].hunch, 0) / 7))), 'dayBeforeFind to be the average of the seven, held to 0 to 100, by hand');
-    expect(result.play.guess === c.guess && result.play.truth === truth, `Find yourself's truth to be your day over the seven games before it (${truth}), got ${JSON.stringify(result.play)}`);
-    await b.waitFor(`document.querySelector('[data-find]').dataset.phase === '4'`, 10000, 'the whole reveal');
-    return { result, did: `said ${c.guess}, came ${truth}` };
-  }
-
-  const PLAY = { stop, count, repeat, jump, hideseek, pair, ink, find };
+  const PLAY = { stop, count, repeat, jump, hideseek, pair, ink };
 
   /** One card from Home to the scorecard. */
   async function playCard(card, c) {
@@ -315,7 +290,7 @@ try {
     await b.eval(`localStorage.setItem('fieldcard:player-key', ${JSON.stringify(c.key)}); true`); // a returning player's key
     await b.goto(`${BASE}/?card=${card}`);
     expect((await screen()) === 'home', 'the card to open on Home');
-    expect((await b.text()).includes(`Play card ${card}`), `Home to offer card ${card}`);
+    expect((await b.eval('document.querySelector("[data-btn=play]")?.getAttribute("aria-label")')) === 'Play', `Home to offer Play`);
     await b.press('play');
     await onScreen(D.STEPS[0]);
     await quiet('after Play');
@@ -346,8 +321,10 @@ try {
         const acts = [['stop', 'count', 'repeat'], ['jump', 'hideseek', 'pair']][act];
         const wantLamps = acts.map((s) => [s, kept[s].hands + kept[s].hunch]);
         expect(shown.act === act && shown.drawn === sign(D.dayScore(kept).points) && JSON.stringify(shown.lamps) === JSON.stringify(wantLamps), `the interval after act ${act + 1} to show its three games and the points so far, got ${JSON.stringify(shown)}`);
-        const nextAct = act === 0 ? 'NEXT, ACT II: JUMP · HIDE · PAIR' : 'NEXT, ACT III: INK · FIND';
-        expect((await b.text()).includes(nextAct), `the interval to name the next act, "${nextAct}"`);
+        // G-24 A1: a break, named by how far you are, and the next games by their one name
+        const nextAct = act === 0 ? 'NEXT: LONG JUMP · HIDE AND SEEK · PAIR' : 'NEXT: INK';
+        expect((await b.text()).includes(nextAct), `the break to name the next games, "${nextAct}"`);
+        expect((await b.text()).includes(act === 0 ? '3 OF 7 DONE' : '6 OF 7 DONE'), 'the break to say how far through the card');
         expect(!(await b.text()).includes('in 100'), 'the interval not to say your place');
         expect((await b.text()).includes('AVERAGE SO FAR'), 'the interval to say its number is the average so far (G-23 ruling 242)');
         await b.sleep(450);
@@ -364,16 +341,16 @@ try {
     expect((await q('[data-points]')) === sign(score.points), `card ${card}: the big number to be ${score.points}, got ${await q('[data-points]')}`);
     // G-23: no Hands and Hunch, no "better than", no find-said line; the caption says what the number is
     expect((await q('[data-hands]')) === null && (await q('[data-better]')) === null && (await q('[data-find-said]')) === null, `card ${card}: no Hands and Hunch, better-than or find-said line`);
-    expect((await b.text()).includes('AVERAGE OF YOUR 8 GAMES'), `card ${card}: the big number's caption`);
+    expect((await b.text()).includes('AVERAGE OF YOUR 7 GAMES'), `card ${card}: the big number's caption`);
     const lamps = S.footlights(D.dayRecord(card, kept), kept);
     const shown = await b.eval('[...document.querySelectorAll("[data-foot]")].map((g) => [g.dataset.foot, g.querySelector("[data-foot-number]").textContent, g.dataset.state])');
-    expect(shown.length === 8, `card ${card}: eight footlights, got ${shown.length}`);
+    expect(shown.length === 7, `card ${card}: seven footlights, got ${shown.length}`);
     D.STEPS.forEach((step, i) => {
       expect(shown[i][0] === step, `card ${card}: footlight ${i + 1} to be ${step}, got ${shown[i][0]}`);
       expect(shown[i][1] === sign(score.paid[step]), `card ${card}: ${step}'s footlight to show ${score.paid[step]}, got ${shown[i][1]}`);
       expect(shown[i][2] === lamps[i].state, `card ${card}: ${step}'s footlight to be ${lamps[i].state}, got ${shown[i][2]}`);
     });
-    expect(Math.round(D.STEPS.reduce((t, s) => t + score.paid[s], 0) / 8) === score.points, 'the big number to be the average of the eight footlights');
+    expect(Math.round(D.STEPS.reduce((t, s) => t + score.paid[s], 0) / 7) === score.points, 'the big number to be the average of the seven footlights');
     // the record keeps a word; the scorecard shows none (G-18, his "161 no")
     expect((await q('[data-word]')) === null && (await q('[data-word-line]')) === null && !(who && (await b.text()).includes(who.word)), `card ${card}: no personality word on the scorecard`);
     await quiet('on the scorecard');
@@ -390,7 +367,8 @@ try {
   const A = 43;
   const B = 44;
   const key = Array.from({ length: 400 }, (_, i) => `card-play-key-${i}`).find((k) => disagree(A, k) && disagree(B, k)) ?? 'card-play-key-0';
-  expect(I.inkForm(A) !== I.inkForm(B), `cards ${A} and ${B} to ask different guesses on INK`);
+  // G-24 G1: INK asks the same guess on every card
+  expect(I.inkForm(A) === 'all' && I.inkForm(B) === 'all', `cards ${A} and ${B} to ask how many got all twelve right on INK`);
 
   const a = await playCard(A, { key, peek: true, stopAfter: 450, countOff: 0, meet: 'keep', lever: 'double', goOn: 1, jumpAt: 25, hide: 'best', inkWrong: 3, dial: 30, guess: 70 });
   // the lever on Pair, and Repeat's offers after rounds 1 and 2 (it banks after 2): three chances, two taken
@@ -407,13 +385,13 @@ try {
   const heard = await b.eval('[document.documentElement.dataset.sound ?? null, Number(document.documentElement.dataset.sounds ?? 0)]');
   expect(heard[1] > 50 && ['press', 'lamp', 'tick', 'flaps', 'right', 'wrong', 'lever', 'double', 'sign', 'curtain', 'needle', 'clock', 'crowd'].includes(heard[0]), 'the card to be played with sound on, got ' + JSON.stringify(heard));
   expect(b.errors.length === 0, 'no page errors, got: ' + b.errors.join('; '));
-  const say = (r) => `card ${r.card}: day ${r.score.points} (the average of the eight), dares ${r.score.dares.taken} of ${r.score.dares.offered} with ${r.score.dares.cameOff} come off, ${r.who ? r.who.word : 'no word'}; paid ${D.STEPS.map((s) => `${s} ${sign(r.score.paid[s])}`).join(', ')}`;
+  const say = (r) => `card ${r.card}: day ${r.score.points} (the average of the seven), dares ${r.score.dares.taken} of ${r.score.dares.offered} with ${r.score.dares.cameOff} come off, ${r.who ? r.who.word : 'no word'}; paid ${D.STEPS.map((s) => `${s} ${sign(r.score.paid[s])}`).join(', ')}`;
   for (const r of [a, c]) {
     console.log(`card ${r.card}, step by step:`);
     for (const l of r.lines) console.log('  ' + l);
     console.log('  footlights: ' + r.states.join(' '));
   }
-  console.log(`card: two whole cards from Home to the scorecard by tap and drag, eight steps in order, no notice, no page error; the scorecard equals dayScore (the average) and dayPersonality of the eight results kept (${say(a)} | ${say(c)})`);
+  console.log(`card: two whole cards from Home to the scorecard by tap and drag, seven steps in order, no notice, no page error; the scorecard equals dayScore (the average) and dayPersonality of the seven results kept (${say(a)} | ${say(c)})`);
 } finally {
   await b?.close();
   await vite.close();

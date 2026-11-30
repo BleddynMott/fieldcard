@@ -50,7 +50,7 @@ async function play(b, card, kind) {
   expect((await b.eval('document.querySelectorAll("[data-btn^=spot-]").length')) === F.playground.length, 'twelve pieces to tap');
   expect(await b.eval(sealed), 'nothing of the crowd on Hide');
   expect(words(await b.eval(svgText), 'HIDE') <= 20, 'Hide to keep to 20 words');
-  await openingSays(b, 'Hide and Seek', 'HIDE', 5); // G-18 FL1
+  await openingSays(b, 'Hide and Seek', 'HIDE AND SEEK', 5); // G-18 FL1, G-24 A1: one name
   expect((await b.text()).includes('Hide where nobody will look.'), 'the hide line (G-23 B12)');
 
   if (kind === 'best') await focusIsWhite(b, 'Hide', `[data-btn=spot-${spot}]`, 'circle');
@@ -112,7 +112,7 @@ async function play(b, card, kind) {
   const plateYs = await b.eval('[...document.querySelectorAll("[data-plate]")].map((p) => p.querySelector("rect").getBBox().y)');
   expect(plateYs.length === 2 && plateYs.every((y) => y > 140 && y < 536), 'the two plates to sit on the stage, got ' + plateYs);
   const rail = (await railOf(b)).split(' ');
-  expect(rail.length === 8 && rail[4] === 'at' && rail.slice(5).every((s) => s === 'to') && rail.slice(0, 4).every((s) => s !== 'to'), 'eight footlights, the four before played and Hide and Seek marked, got ' + rail.join(' '));
+  expect(rail.length === 7 && rail[4] === 'at' && rail.slice(5).every((s) => s === 'to') && rail.slice(0, 4).every((s) => s !== 'to'), 'seven footlights, the four before played and Hide and Seek marked, got ' + rail.join(' '));
   expect(shown.crowd > 0 && shown.you === 1, 'the crowd\'s cards and your one card to be up');
 
   // the same play, worked out here from the stored record and the rules alone

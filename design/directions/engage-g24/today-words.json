@@ -1,0 +1,106 @@
+{
+ "home": {
+  "words": 24,
+  "text": "FIELDCARD · CARD 43 · THU 7 JAN · ACT I · ACT II · ACT III · Eight quick games. · Play card 43 · SIMULATED CROWD · DAY 1 · SOUND"
+ },
+ "stop-intro": {
+  "words": 19,
+  "text": "STOP · ACT I · 1 OF 3 · Stop the light where the fewest crowd members did. · Tap to start"
+ },
+ "stop-offer": {
+  "words": 9,
+  "text": "STOP · See where everyone · stopped yesterday? · Play blind · Peek"
+ },
+ "stop-reveal": {
+  "words": 11,
+  "text": "STOP · 42 in 100 stopped · in the middle. · IN 100 · Next"
+ },
+ "count-ready": {
+  "words": 12,
+  "text": "COUNT · ACT I · 2 OF 3 · Count the lit ones. · Ready"
+ },
+ "count-meet": {
+  "words": 10,
+  "text": "COUNT · The crowd says 19. · Keep 23 · Switch to 19"
+ },
+ "count-reveal": {
+  "words": 7,
+  "text": "COUNT · It was 23. · IN 100 · Next"
+ },
+ "repeat-bank": {
+  "words": 18,
+  "text": "REPEAT · Bank or go on? · 4 in 10 cleared round 2. · Bank 36 · Go on: 73 or 0"
+ },
+ "repeat-end": {
+  "words": 5,
+  "text": "REPEAT · Banked. · IN 100 · Next"
+ },
+ "interval": {
+  "words": 24,
+  "text": "INTERVAL · END OF ACT I · AVERAGE SO FAR · NEXT, ACT II: JUMP · HIDE · PAIR · STOP · COUNT · REPEAT · Go on to act II"
+ },
+ "jump-ready": {
+  "words": 17,
+  "text": "JUMP · ACT II · 1 OF 3 · THE EDGE · Tap to start · As late as you dare."
+ },
+ "jump-reveal": {
+  "words": 11,
+  "text": "LONG JUMP · Ahead of most. · EVERYONE ELSE · YOU · IN 100 · Next"
+ },
+ "hide-hide": {
+  "words": 14,
+  "text": "HIDE · ACT II · 2 OF 3 · Hide where nobody will look. · Hide here"
+ },
+ "hide-seek": {
+  "words": 7,
+  "text": "SEEK · Look where most hid. · Look here"
+ },
+ "hide-reveal": {
+  "words": 24,
+  "text": "HIDE AND SEEK · The bush · drew the most: · 14 in 100. · 4 IN 100 LOOKED HERE · 16 IN 100 HID HERE · IN 100 · Next"
+ },
+ "pair-ready": {
+  "words": 13,
+  "text": "PAIR · ACT II · 3 OF 3 · Tap the lit shadow's twin. · Ready"
+ },
+ "pair-lever": {
+  "words": 13,
+  "text": "IF RIGHT · WRONG 0 · WRONG −100 · Bank · Double · PAIR · Found it, and quick?"
+ },
+ "pair-reveal": {
+  "words": 12,
+  "text": "PAIR · 39 in 100 found it. · Found in 1.4 s. · DOUBLED · Next"
+ },
+ "ink-ready": {
+  "words": 15,
+  "text": "RED · INK · ACT III · 1 OF 2 · Tap the ink, not the word. · Ready"
+ },
+ "ink-dial": {
+  "words": 15,
+  "text": "SAME SPEED · 60% SLOWER · INK · How much did a clash · slow everyone? · Push the needle"
+ },
+ "ink-dial-reveal": {
+  "words": 16,
+  "text": "YOU · SAME SPEED · 60% SLOWER · INK · Everyone was 15% · slower on a clash. · IN 100 · Next"
+ },
+ "ink-draw": {
+  "words": 19,
+  "text": "INK · Draw everyone’s · time a clash. · Quick on the left. Deeper is more people. · SECONDS A CLASHING WORD · Done"
+ },
+ "ink-draw-reveal": {
+  "words": 20,
+  "text": "INK · 32% took · under 0.8 s a clash. · Everyone’s guess matched 94. · SECONDS A CLASHING WORD · YOU · IN 100 · Next"
+ },
+ "find-guess": {
+  "words": 17,
+  "text": "LAST · BEST · FIND · ACT III · 2 OF 2 · Where will you finish today? · Lock in 66"
+ },
+ "find-reveal": {
+  "words": 17,
+  "text": "SAID 70 · LAST · BEST · FIND YOURSELF · 60% said they · beat most. · IN 100 · TOO MODEST · Next"
+ },
+ "scorecard": {
+  "words": 23,
+  "text": "CARD 43 · DAY 1 · PLAY AGAIN · AVERAGE OF YOUR 8 GAMES · SIMULATED CROWD · STOP · COUNT · REPEAT · JUMP · HIDE · PAIR · INK · FIND · Share"
+ }
+}

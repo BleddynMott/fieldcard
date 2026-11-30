@@ -46,7 +46,9 @@ export async function revealInPlace(b, who) {
   const next = await face(b, 'next');
   expect(same(next, ['Next', 206, 604, 160]), `${who}: Next to be the shared one at (206, 604), 160 wide, got ${JSON.stringify(next)}`);
   const s = await b.eval(`(() => { const t = document.querySelector('[data-score]'); if (!t) return null; return { number: t.dataset.score, x: Number(t.getAttribute('x')), y: Number(t.getAttribute('y')), cls: t.getAttribute('class'), fill: getComputedStyle(t).fill, caption: document.querySelector('[data-caption]')?.textContent ?? '' }; })()`);
-  expect(s && s.x === 28 && s.y === 652 && s.cls.includes('dots-score'), `${who}: what the step paid to be the shared Score at (28, 652), got ${JSON.stringify(s)}`);
+  // G-24 N1: with a line under it (after the lever) the number sits 10 higher, so both clear the foot
+  const y = (await b.eval('!!document.querySelector("[data-sub]")')) ? 642 : 652;
+  expect(s && s.x === 28 && s.y === y && s.cls.includes('dots-score'), `${who}: the score to be the shared Score at (28, ${y}), got ${JSON.stringify(s)}`);
   expect(s.caption !== '' && !s.caption.includes('SIMULATED CROWD'), `${who}: the score captioned, without SIMULATED CROWD (G-23), got "${s.caption}"`);
   expect(!(await b.text()).includes('SIMULATED CROWD'), `${who}: no SIMULATED CROWD on a reveal (G-23 ruling 246)`);
   expect(!/^\+/.test(s.number) && !/^-/.test(s.number), `${who}: no plus sign and a true minus on the big number, got "${s.number}"`);
@@ -72,18 +74,27 @@ export async function leverAsks(b, who, ask = { title: 'Sure of 50?', sub: 'Righ
 }
 
 /**
- * Ruling 124, G-23 D4: after the lever the big number is what the step paid, in the loss paint
- * only for a lost double; the caption is leverCaption(base, right, choice) (or PLAIN_CAPTION with
- * no lever), worked out by the caller in Node from the rules, and nothing else. Keep or switch
- * pays no Hunch since G-23 ruling 245, so no Hunch line is ever drawn.
+ * Ruling 124, G-24 N1 and L1 (rulings 253, 264): the big number is your place, "BETTER THAN" over
+ * it and IN 100 beside it, always in your yellow. After the lever (choice not null) the number is
+ * the base and the lever's word goes under it, leverCaption(base, right, choice) as `caption`,
+ * worked out by the caller in Node, with what it paid unless it banked right ("DOUBLED: 200"),
+ * in the loss paint for a lost double. With no lever the number is what the step paid.
  */
-export async function paidSays(b, who, { paid, caption, choice, right }) {
+export async function paidSays(b, who, { paid, base = paid, caption, choice, right }) {
   const s = await revealInPlace(b, who);
-  const want = String(paid).replace('-', '−');
-  expect(s.number === want, `${who}: the big number to be what the step paid, ${want}, got ${s.number}`);
-  expect(s.caption === caption, `${who}: the caption to be "${caption}", got "${s.caption}"`);
-  const lost = choice === 'double' && !right;
-  expect(s.fill === (await paintOf(b, lost ? 'lose' : 'you')), `${who}: the big number to be in ${lost ? 'the loss paint' : 'your yellow'}`);
+  const want = String(choice ? base : paid).replace('-', '−');
+  expect(s.number === want, `${who}: the big number to be ${want}, got ${s.number}`);
+  expect(s.caption === 'IN 100', `${who}: the caption to be IN 100, got "${s.caption}"`);
+  expect((await b.eval('document.querySelector("[data-lead]")?.textContent ?? ""')) === 'BETTER THAN', `${who}: BETTER THAN over the number (G-24 N1)`);
+  const sub = !choice ? '' : choice === 'bank' && right ? caption : `${caption}: ${String(paid).replace('-', '−')}`;
+  // and it ends clear of Next (review 1: DOUBLE LOST: −100 POINTS ran under it)
+  if (sub) expect((await b.eval('(() => { const t = document.querySelector("[data-sub]"); const r = t.getBBox(); return r.x + r.width; })()')) < 206, `${who}: the line under the number to end before Next`);
+  // and the longest it can be, whatever this run's stake was (review 2): DOUBLE LOST: −100
+  if (sub) expect((await b.eval('(() => { const t = document.querySelector("[data-sub]"); const c = t.cloneNode(); c.textContent = "DOUBLE LOST: −100"; t.after(c); const r = c.getBBox(); c.remove(); return r.x + r.width; })()')) < 206, `${who}: the longest line under the number to end before Next`);
+  const got = await b.eval('(() => { const t = document.querySelector("[data-sub]"); return t ? [t.textContent, getComputedStyle(t).fill] : ["", ""]; })()');
+  expect(got[0] === sub, `${who}: the line under the number to be "${sub}", got "${got[0]}"`);
+  if (sub) expect(got[1] === (await paintOf(b, choice === 'double' && !right ? 'lose' : 'cream')), `${who}: the line under the number in ${choice === 'double' && !right ? 'the loss paint' : 'cream'}`);
+  expect(s.fill === (await paintOf(b, 'you')), `${who}: the big number in your yellow`);
   expect(!(await b.text()).includes('HUNCH'), `${who}: no Hunch line (G-23 ruling 245)`);
   return s;
 }
@@ -124,31 +135,31 @@ export async function doubleTapStays(b, x, y, screen, who) {
   expect(on === screen, `${who}: a double tap to leave the reveal up, not press Next (still on ${screen}), got ${on}`);
 }
 
-/** G-23 D4 (ruling 246): a reveal's result in one form: the number, captioned IN 100 beside it,
- *  no dial and no "better than" line; Next in its place. points is worked out by the caller in
- *  Node from the rules. */
-export async function resultSays(b, who, { points }) {
+/** G-24 N1 (his pick, ruling 253): a reveal's result in one form: "BETTER THAN" over the number,
+ *  IN 100 beside it, no dial; Next in its place. points is worked out by the caller in Node from
+ *  the rules. sub: the line under the number after the lever ('' for none). */
+export async function resultSays(b, who, { points, sub = '' }) {
   const s = await revealInPlace(b, who);
   expect(s.number === String(points).replace('-', '−'), `${who}: the number to be ${points}, got ${s.number}`);
   expect(s.caption === 'IN 100', `${who}: the caption to be IN 100, got "${s.caption}"`);
+  expect((await b.eval('document.querySelector("[data-lead]")?.textContent ?? ""')) === 'BETTER THAN', `${who}: BETTER THAN over the number (G-24 N1)`);
+  expect((await b.eval('document.querySelector("[data-sub]")?.textContent ?? ""')) === sub, `${who}: the line under the number to be "${sub}"`);
   expect((await b.eval('document.querySelectorAll("[data-meter], [data-result-points]").length')) === 0, `${who}: no dial (G-23 D4)`);
-  expect(!/BETTER THAN/.test(await b.text()), `${who}: no "better than" line (G-23 D4)`);
 }
 
-/** G-18 S1: the small footlights, one a game (eight since G-20), as data-foot-rail says them: 'at' for this game, the played
+/** G-18 S1: the small footlights, one a game (seven since G-24), as data-foot-rail says them: 'at' for this game, the played
  *  ones by state, 'to' for those to come. */
 export const railOf = (b) => b.eval(`document.querySelector('[data-foot-rail]')?.dataset.footRail ?? null`);
 
-/** G-18 FL1 and FL3: a game opens on its sign (its footlight's name, ACT II · 2 OF 3) and the
- *  footlights, with this game marked and none after it played. n is 1 to 8: the card's eight in
- *  acts of 3, 3 and 2 since G-20 (ruling 184). */
+/** G-18 FL1, G-24 A1: a game opens on its sign (its one name, GAME n OF 7) and the footlights,
+ *  with this game marked and none after it played. n is 1 to 7: the card's seven since G-24
+ *  (ruling 260). */
 export async function openingSays(b, who, name, n) {
   const sign = await b.eval(`(() => { const s = document.querySelector('[data-sign]'); return s ? s.dataset.sign + '|' + s.dataset.signSub : null; })()`);
-  const act = n <= 3 ? 0 : n <= 6 ? 1 : 2;
-  const want = `${name}|ACT ${['I', 'II', 'III'][act]} · ${n - [0, 3, 6][act]} OF ${[3, 3, 2][act]}`;
+  const want = `${name}|GAME ${n} OF 7`;
   expect(sign === want, `${who}: the sign to say ${want}, got ${sign}`);
   const rail = ((await railOf(b)) ?? '').split(' ');
-  expect(rail.length === 8 && rail[n - 1] === 'at' && rail.slice(n).every((s) => s === 'to'), `${who}: eight footlights with game ${n} marked and none after it played, got ${rail.join(' ')}`);
+  expect(rail.length === 7 && rail[n - 1] === 'at' && rail.slice(n).every((s) => s === 'to'), `${who}: seven footlights with game ${n} marked and none after it played, got ${rail.join(' ')}`);
   // the games before it are played (?at= fills them): the screen is given the day's results
   expect(rail.slice(0, n - 1).every((s) => s !== 'to'), `${who}: the games before it shown as played, got ${rail.join(' ')}`);
   expect((await b.eval('document.querySelectorAll("svg.stage .t-title:not(.call)").length')) === 0, `${who}: no title at the top on the opening`);

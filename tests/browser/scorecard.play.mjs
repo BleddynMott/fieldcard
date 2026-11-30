@@ -1,5 +1,5 @@
 // G-16: the scorecard. On two cards with every step filled (as App.svelte fills ?at=scorecard) it
-// reads the big number (since G-23 the average of the eight, ruling 242) and the eight footlights from the page and checks
+// reads the big number (since G-23 the average, ruling 242) and the seven footlights (G-24 ruling 260) from the page and checks
 // each against dayRecord(card, results) recomputed here in Node from the same rules. It presses
 // Share and checks the text copied, and the text shown when copying fails, against shareText.
 // Then a varied day, stored on the device as a finished card, is opened the way a returning
@@ -13,33 +13,36 @@ const b = await launch();
 try {
   const { dayRecord, stepResult, abandonedStep, STEPS } = await vite.ssrLoadModule('/src/lib/rules/for-day.ts');
   const { footlights, shareText } = await vite.ssrLoadModule('/src/lib/rules/for-scorecard.ts');
-  const { cardNumber, localDay } = await vite.ssrLoadModule('/src/lib/card.ts');
+  const { boardDate, cardNumber, dayOfCard, localDay } = await vite.ssrLoadModule('/src/lib/card.ts');
   const { config } = await vite.ssrLoadModule('/src/lib/config.ts');
 
   const q = (sel, what = 'textContent') => b.eval(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); return e ? ${what === 'textContent' ? 'e.textContent' : `e.getAttribute(${JSON.stringify(what)})`} : null; })()`);
-  const onScorecard = () => b.waitFor('document.querySelector("[data-screen]").dataset.screen === "scorecard" && document.querySelector("[data-points]")', 4000, 'the scorecard');
+  const onScorecard = () => b.waitFor('document.querySelector("[data-screen]")?.dataset.screen === "scorecard" && document.querySelector("[data-points]")', 4000, 'the scorecard');
   await b.send('Browser.grantPermissions', { origin: BASE, permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite'] });
   await b.send('Emulation.setFocusEmulationEnabled', { enabled: true });
 
   /** Reads the page and checks it against the record. */
   async function checkPage(card, day, results) {
     const lamps = footlights(day, results);
-    // G-23 ruling 242: the big number is the average of what the eight lamps show, worked out by hand
+    // G-23 ruling 242: the big number is the average of what the seven lamps show, worked out by hand
     const avg = Math.round(lamps.reduce((t, l) => t + l.paid, 0) / lamps.length);
-    expect(lamps.length === 8 && (await q('[data-points]')) === String(avg), `card ${card}: the big number to be the average of the eight lamps, ${avg}, got ${await q('[data-points]')}`);
+    expect(lamps.length === 7 && (await q('[data-points]')) === String(avg), `card ${card}: the big number to be the average of the seven lamps, ${avg}, got ${await q('[data-points]')}`);
     expect((await q('[data-points]')) === String(day.score.points), `card ${card}: the big number to be ${day.score.points}, got ${await q('[data-points]')}`);
     expect((await q('[data-better]')) === null && (await q('[data-hands]')) === null && (await q('[data-find-said]')) === null, `card ${card}: no better-than sentence, Hands and Hunch or find-said line (G-23)`);
     const sign = (n) => String(n).replace('-', '−');
     const shown = await b.eval('[...document.querySelectorAll("[data-foot]")].map((g) => [g.dataset.foot, g.querySelector("[data-foot-number]").textContent, g.dataset.state])');
-    expect(shown.length === 8, `card ${card}: eight footlights, got ${shown.length}`);
+    expect(shown.length === 7, `card ${card}: seven footlights, got ${shown.length}`);
+    // G-24 9b: one row, in the order played, left to right
+    const xs = await b.eval('[...document.querySelectorAll("[data-foot] .window")].map((r) => [Number(r.getAttribute("x")), Number(r.getAttribute("y"))])');
+    expect(xs.every(([x, y], i) => y === xs[0][1] && (i === 0 || x > xs[i - 1][0])), `card ${card}: the lamps in one row, left to right, got ${JSON.stringify(xs)}`);
     lamps.forEach((l, i) => {
       expect(shown[i][0] === l.step, `card ${card}: footlight ${i + 1} to be ${l.step}, got ${shown[i][0]}`);
       expect(shown[i][1] === sign(day.score.paid[l.step] ?? 0), `card ${card}: ${l.step} to show ${day.score.paid[l.step]}, got ${shown[i][1]}`);
       expect(shown[i][2] === l.state, `card ${card}: ${l.step} to be ${l.state}, got ${shown[i][2]}`);
     });
     const text = await b.text();
-    expect(text.includes('SIMULATED CROWD'), `card ${card}: the words SIMULATED CROWD`);
-    expect(text.includes('AVERAGE OF YOUR 8 GAMES') && !text.includes('POINTS TODAY'), `card ${card}: the big number's caption`);
+    expect(!text.includes('SIMULATED CROWD'), `card ${card}: no SIMULATED CROWD (G-24 ruling 252)`);
+    expect(text.includes('AVERAGE OF YOUR 7 GAMES') && !text.includes('POINTS TODAY'), `card ${card}: the big number's caption`);
     expect(!/HANDS|HUNCH|Better than/.test(text), `card ${card}: no Hands, Hunch or better-than words`);
     return text;
   }
@@ -52,9 +55,9 @@ try {
     await b.goto(`${BASE}/?card=${card}&at=scorecard`);
     await onScorecard();
     const text = await checkPage(card, day, results);
-    expect(text.includes(`CARD ${card} · DAY 1`), `card ${card}: the card and the day of your run`);
+    expect(text.includes(boardDate(dayOfCard(card)).toUpperCase()) && !text.includes(`CARD ${card}`) && !/DAY \d/.test(text), `card ${card}: the date, not the card's number or a day count (G-24 9b)`);
     expect((await q('[data-word]')) === null && (await q('[data-word-line]')) === null, `card ${card}: no personality word (G-18, his "161 no")`);
-    expect((await b.eval('document.querySelectorAll("svg.stage [data-foot][data-state=lit]").length')) === 8, `card ${card}: eight lit lamps (every game filled at 50)`);
+    expect((await b.eval('document.querySelectorAll("svg.stage [data-foot][data-state=lit]").length')) === 7, `card ${card}: seven lit lamps (every game filled at 50)`);
 
     // Share copies the text, and the button says so
     await b.eval('Object.defineProperty(navigator, "share", { value: undefined, configurable: true }); true');
@@ -130,7 +133,7 @@ try {
 
   // 2. Play again (preview builds) goes back to Home
   await b.press('again');
-  await b.waitFor('document.querySelector("[data-screen]").dataset.screen === "home"', 4000, 'Home after Play again');
+  await b.waitFor('document.querySelector("[data-screen]")?.dataset.screen === "home"', 4000, 'Home after Play again');
 
   // 3. a varied day, finished and stored on this device, opened as a returning player opens it
   const today = cardNumber(localDay(new Date()));
@@ -142,6 +145,7 @@ try {
     hideseek: stepResult('hideseek', 120, { dares: { taken: 1, offered: 1, cameOff: 1 } }),
     pair: stepResult('pair', -60, { dares: { taken: 1, offered: 1, cameOff: 0 } }), // the lever is on Pair (G-20 ruling 178)
     ink: stepResult('ink', 0),
+    // off the card since G-24 (ruling 260): an old stored result has no lamp
     find: stepResult('find', -13),
   };
   const day = dayRecord(today, results);
@@ -152,7 +156,7 @@ try {
   await onScorecard();
   await checkPage(today, day, results);
   const states = await b.eval('Object.fromEntries([...document.querySelectorAll("[data-foot]")].map((g) => [g.dataset.foot, g.dataset.state]))');
-  expect(states.pair === 'lost' && states.count === 'lit' && states.jump === 'left' && states.ink === 'dark' && states.find === 'dark' && states.hideseek === 'lit' && !('sort' in states) && !('read' in states), 'the varied day’s lamps: ' + JSON.stringify(states));
+  expect(states.pair === 'lost' && states.count === 'lit' && states.jump === 'left' && states.ink === 'dark' && !('find' in states) && states.hideseek === 'lit' && !('sort' in states) && !('read' in states), 'the varied day’s lamps: ' + JSON.stringify(states));
   // the record still has a word, and the scorecard shows none (G-18, his "161 no")
   expect(day.personality !== null, 'the varied day\'s record to keep its personality word');
   expect((await q('[data-word]')) === null && (await q('[data-word-line]')) === null && !(await b.text()).includes(day.personality.word), `no personality word on the scorecard, got ${await q('[data-word]')}`);

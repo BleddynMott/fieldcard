@@ -13,6 +13,7 @@
   import Boards from '../components/stage/Boards.svelte';
   import Button from '../components/stage/Button.svelte';
   import Curtains from '../components/stage/Curtains.svelte';
+  import { NAME } from '../lib/rules/for-scorecard';
   import Heads from '../components/stage/Heads.svelte';
   import NextButton from '../components/stage/NextButton.svelte';
   import Shade from '../components/stage/Shade.svelte';
@@ -287,7 +288,7 @@
         <Opening step="hideseek" line="Hide where nobody will look." y={616} />
         <Button y={632} label="Hide here" onclick={lockHide} disabled={picked === null} id="hide-here" />
       {:else if phase === 'seek'}
-        <Tag label="SEEK" {gel} />
+        <Tag label={NAME.hideseek} {gel} />
         <Footlights y={FRONT} {results} at="hideseek" />
         <Shade y={590} />
         <text x="195" y="616" class="t-body line cream mid" data-line>Look where most hid.</text>

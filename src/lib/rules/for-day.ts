@@ -23,11 +23,13 @@ import { personality, type Personality, type Tally } from './layers';
 import { rules } from './params';
 import { adjustScore, adjustShift, findYourself, normalise, pileOf } from './read';
 
-/** The card, in order: eight games since G-20 (ruling 177; his "8 games ... it replaces both").
- *  INK replaces Sort and the graph read on Repeat. */
-export const STEPS = ['stop', 'count', 'repeat', 'jump', 'hideseek', 'pair', 'ink', 'find'] as const;
-/** Steps off the card: their rules and screens stay in the code, as Count's lever did (G-20 F). */
-export const OFF_CARD = ['sort', 'read'] as const;
+/** The card, in order: seven games since G-24 (ruling 260, his "find needs removing if it is just
+ *  average as that has been shown"); eight from G-20 (ruling 177), when INK replaced Sort and the
+ *  graph read on Repeat. */
+export const STEPS = ['stop', 'count', 'repeat', 'jump', 'hideseek', 'pair', 'ink'] as const;
+/** Steps off the card: their rules and screens stay in the code, as Count's lever did (G-20 F).
+ *  Find yourself left in G-24 (ruling 260). */
+export const OFF_CARD = ['sort', 'read', 'find'] as const;
 export type CardStep = (typeof STEPS)[number];
 export type StepId = CardStep | (typeof OFF_CARD)[number];
 
@@ -359,6 +361,7 @@ export function fieldDay(card: number): FieldDay {
   const findGuesses = beforeOf.map((t, i) => Math.min(100, Math.max(0, Math.round(t) + guesses[i] - truths[i])));
   const findBase = beforeOf.map((t, i) => findBaseOf(findGuesses[i], Math.round(t)));
 
+  // Find yourself is off the card (G-24 ruling 260); its numbers are still made, for its screen
   const base: Record<StepId, number[]> = { ...before7, find: findBase };
   const paid: Record<StepId, number[]> = { ...placed, find: placesWithin(findBase) };
   const sum = (bucket: 'hands' | 'hunch') => Array.from({ length: n }, (_, i) => STEPS.reduce((t, s) => t + (BUCKET[s] === bucket ? paid[s][i] : 0), 0));
@@ -407,10 +410,12 @@ export function placeOf(card: number, step: StepId, base: number): number {
   return Math.round(shareBelow(base, fieldDay(card).base[step]));
 }
 
-/** The steps before Find yourself: the day Find asks about (ruling 243; seven since G-20). */
-export const BEFORE_FIND: CardStep[] = STEPS.filter((s) => s !== 'find');
+/** The steps before Find yourself: the day Find asks about (ruling 243). Since Find left the card
+ *  (G-24 ruling 260) that is every game on it. */
+export const BEFORE_FIND: CardStep[] = [...STEPS];
 
-/** Your day over the seven games before Find yourself (ruling 243): the average of what they
+/** Your day over the games before Find yourself (ruling 243; since G-24 every game on the card,
+ *  Find being off it): the average of what they
  *  paid, a game not played counting 0, rounded. Find yourself's truth is this number. */
 export function dayBeforeFind(results: Partial<Record<StepId, StepResult>>): number {
   const sum = BEFORE_FIND.reduce((t, s) => t + (results[s] ? whole(results[s]!.hands, 'dayBeforeFind') + whole(results[s]!.hunch, 'dayBeforeFind') : 0), 0);

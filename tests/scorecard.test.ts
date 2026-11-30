@@ -1,7 +1,7 @@
 // G-16: what the scorecard says. Worked examples by hand, and properties over 60 cards.
 import { describe, expect, it } from 'vitest';
 import { abandonedStep, dayRecord, stepResult, STEPS, type DayRecord, type StepId, type StepResult } from '../src/lib/rules/for-day';
-import { ACTS, actOf, footlights, interval, personalityLine, railLamps, signSub, shareText, SHORT, signed } from '../src/lib/rules/for-scorecard';
+import { ACTS, actOf, footlights, interval, NAME, personalityLine, railLamps, signSub, shareText, SHORT, signed } from '../src/lib/rules/for-scorecard';
 
 const cards = Array.from({ length: 60 }, (_, i) => i + 1);
 type Results = Partial<Record<StepId, StepResult>>;
@@ -18,6 +18,7 @@ const varied = (): Results => ({
   hideseek: stepResult('hideseek', 120, { dares: { taken: 1, offered: 1, cameOff: 1 } }),
   pair: stepResult('pair', -60, { dares: { taken: 1, offered: 1, cameOff: 0 } }),
   ink: stepResult('ink', 0),
+  // off the card since G-24 (ruling 260): an old stored result lights no lamp and is not counted
   find: stepResult('find', -13),
 });
 
@@ -31,25 +32,26 @@ const byHand = (over: Partial<DayRecord> = {}): DayRecord => ({
 });
 
 describe('the share text', () => {
-  it('worked example (G-23 ruling 242): two lines, the day as the average of the eight; no word even when the day has one (G-18, his "161 no")', () => {
-    expect(shareText(byHand(), 43)).toBe('Fieldcard 43\nDay 61 · the average of 8 games · simulated crowd');
-    expect(shareText(byHand({ personality: null }), 7)).toBe('Fieldcard 7\nDay 61 · the average of 8 games · simulated crowd');
+  it('worked example (G-23 ruling 242): two lines, the day as the average of the seven (G-24 ruling 260); no word even when the day has one (G-18, his "161 no")', () => {
+    expect(shareText(byHand(), 43)).toBe('Fieldcard 43\nDay 61 · the average of 7 games');
+    expect(shareText(byHand({ personality: null }), 7)).toBe('Fieldcard 7\nDay 61 · the average of 7 games');
   });
 
   it('a minus keeps its sign (a lost double can take a day below 0)', () => {
     const low = byHand({ score: { points: -3, hands: -24, hunch: 0, paid: {}, dares: { taken: 1, offered: 3, cameOff: 0 } } });
-    expect(shareText(low, 9)).toBe('Fieldcard 9\nDay −3 · the average of 8 games · simulated crowd');
+    expect(shareText(low, 9)).toBe('Fieldcard 9\nDay −3 · the average of 7 games');
   });
 
-  it('a field that is not simulated is not called one', () => {
+  it('simulated or not, the text does not say so (G-24 ruling 252: the label went from every screen)', () => {
     const real = { ...byHand(), simulated: false } as unknown as DayRecord;
-    expect(shareText(real, 43).split('\n')[1]).toBe('Day 61 · the average of 8 games');
+    expect(shareText(real, 43)).toBe(shareText(byHand(), 43));
+    expect(shareText(byHand(), 43)).not.toMatch(/simulated/i);
   });
 
   it('the filled day: the numbers are the record’s', () => {
     const day = dayRecord(43, filled());
-    // eight games since G-20, every one filled at 50: the average is 50
-    expect(shareText(day, 43)).toBe('Fieldcard 43\nDay 50 · the average of 8 games · simulated crowd');
+    // seven games since G-24, every one filled at 50: the average is 50
+    expect(shareText(day, 43)).toBe('Fieldcard 43\nDay 50 · the average of 7 games');
   });
 
   it('over 60 cards: the same twice, two lines, words and numbers only, no link', () => {
@@ -65,7 +67,7 @@ describe('the share text', () => {
         for (const line of lines) expect(line).toMatch(/^[A-Za-z0-9 −·:]+$/);
         expect(text).not.toMatch(/https?|www|\//);
         // nothing about the card's contents: every number in it is one of the record's own
-        const known = new Set([card, day.score.points, 8].map((n) => Math.abs(n)));
+        const known = new Set([card, day.score.points, 7].map((n) => Math.abs(n)));
         for (const n of text.match(/\d+/g) ?? []) expect(known.has(Number(n))).toBe(true);
       }
     }
@@ -86,51 +88,56 @@ describe('the small footlights on a game\'s stage edge (G-18 S1)', () => {
       [false, true, '', 'dark'],
       [false, false, '', 'dark'],
       [false, false, '', 'dark'],
-      [false, false, '', 'dark'],
     ]);
     // a lost double on the step with the lever is a loss
     expect(railLamps({ pair: stepResult('pair', -30, { dares: { taken: 1, offered: 1, cameOff: 0 } }) }, 'ink')[5].state).toBe('lost');
     // Sort is off the card since G-20: an old stored result of it lights no lamp
     expect(railLamps({ sort: stepResult('sort', -30, { dares: { taken: 1, offered: 1, cameOff: 0 } }) }, 'ink').map((l) => l.step)).not.toContain('sort');
+    // nor does Find yourself, off the card since G-24 (ruling 260)
+    expect(railLamps({ find: stepResult('find', 40) }, 'ink').map((l) => l.step)).not.toContain('find');
   });
 });
 
 describe('what a game\'s sign says (G-18 FL1)', () => {
-  it('which act and which of its games, by hand (FL3; acts of 3, 3 and 2 since G-20, ruling 184)', () => {
-    expect(signSub('stop')).toBe('ACT I · 1 OF 3');
-    expect(signSub('hideseek')).toBe('ACT II · 2 OF 3');
-    expect(signSub('ink')).toBe('ACT III · 1 OF 2');
-    expect(signSub('find')).toBe('ACT III · 2 OF 2');
-    // off the card: no act
+  it('which game of the card, by hand (G-24 A1, ruling 263: GAME n OF 7, not the act)', () => {
+    expect(signSub('stop')).toBe('GAME 1 OF 7');
+    expect(signSub('hideseek')).toBe('GAME 5 OF 7');
+    expect(signSub('ink')).toBe('GAME 7 OF 7');
+    // off the card: nothing
+    expect(signSub('find')).toBe('');
     expect(signSub('sort')).toBe('');
     expect(signSub('read')).toBe('');
+  });
+
+  it('one name a game, the same on its sign, its tag and in the breaks (G-24 A1)', () => {
+    expect(STEPS.map((s) => NAME[s])).toEqual(['STOP', 'COUNT', 'REPEAT', 'LONG JUMP', 'HIDE AND SEEK', 'PAIR', 'INK']);
   });
 });
 
 describe('three acts and the interval between them (G-18 FL3)', () => {
-  it('by hand: acts of 3, 3 and 2 in the card\'s order (ruling 184); the interval is the average of what is played (G-23 ruling 242)', () => {
-    expect(ACTS).toEqual([['stop', 'count', 'repeat'], ['jump', 'hideseek', 'pair'], ['ink', 'find']]);
-    expect([actOf('stop'), actOf('repeat'), actOf('jump'), actOf('pair'), actOf('ink'), actOf('find'), actOf('sort'), actOf('read')]).toEqual([0, 0, 1, 1, 2, 2, -1, -1]);
+  it('by hand: parts of 3, 3 and 1 in the card\'s order (G-24 ruling 260: the breaks stay where they were); the break is the average of what is played (G-23 ruling 242)', () => {
+    expect(ACTS).toEqual([['stop', 'count', 'repeat'], ['jump', 'hideseek', 'pair'], ['ink']]);
+    expect([actOf('stop'), actOf('repeat'), actOf('jump'), actOf('pair'), actOf('ink'), actOf('find'), actOf('sort'), actOf('read')]).toEqual([0, 0, 1, 1, 2, -1, -1, -1]);
     const so: Results = { stop: stepResult('stop', 46), count: stepResult('count', 94, { extraHunch: 2 }), repeat: abandonedStep('repeat') };
     const i = interval(so, 0);
     expect(i.lamps.map((l) => [l.step, l.text, l.state])).toEqual([['stop', '46', 'lit'], ['count', '96', 'lit'], ['repeat', '0', 'left']]);
     expect(i.points).toBe(Math.round((46 + 96 + 0) / 3)); // 47
-    expect(i.next).toEqual(['JUMP', 'HIDE', 'PAIR']);
+    expect(i.next).toEqual(['LONG JUMP', 'HIDE AND SEEK', 'PAIR']);
     const ii = interval({ ...so, jump: stepResult('jump', 12), hideseek: stepResult('hideseek', 56), pair: stepResult('pair', -1) }, 1);
-    expect(ii).toMatchObject({ points: Math.round((46 + 96 + 12 + 56 - 1) / 6), next: ['INK', 'FIND'] }); // 35
+    expect(ii).toMatchObject({ points: Math.round((46 + 96 + 12 + 56 - 1) / 6), next: ['INK'] }); // 35
     expect(ii.lamps.map((l) => [l.step, l.text, l.state])).toEqual([['jump', '12', 'lit'], ['hideseek', '56', 'lit'], ['pair', '−1', 'dark']]);
   });
 });
 
 describe('the footlights', () => {
-  it('worked example: the filled day is eight lit lamps at 50', () => {
+  it('worked example: the filled day is seven lit lamps at 50', () => {
     const lamps = footlights(dayRecord(43, filled()), filled());
-    expect(lamps.map((l) => l.step)).toEqual(['stop', 'count', 'repeat', 'jump', 'hideseek', 'pair', 'ink', 'find']);
-    expect(lamps.map((l) => l.text)).toEqual(['50', '50', '50', '50', '50', '50', '50', '50']);
-    expect(lamps.map((l) => l.state)).toEqual(['lit', 'lit', 'lit', 'lit', 'lit', 'lit', 'lit', 'lit']);
+    expect(lamps.map((l) => l.step)).toEqual(['stop', 'count', 'repeat', 'jump', 'hideseek', 'pair', 'ink']);
+    expect(lamps.map((l) => l.text)).toEqual(['50', '50', '50', '50', '50', '50', '50']);
+    expect(lamps.map((l) => l.state)).toEqual(['lit', 'lit', 'lit', 'lit', 'lit', 'lit', 'lit']);
   });
 
-  it('worked example: a wrong double is a loss, a left step is left, a zero is dark, Find below zero is not a loss', () => {
+  it('worked example: a wrong double is a loss, a left step is left, a zero is dark, Find (off the card) has no lamp', () => {
     const lamps = footlights(dayRecord(43, varied()), varied());
     const by = Object.fromEntries(lamps.map((l) => [l.step, l]));
     // the lever is on Pair (G-20 ruling 178), so a lost double is Pair's
@@ -138,7 +145,7 @@ describe('the footlights', () => {
     expect(by.count).toMatchObject({ paid: 70, text: '70', state: 'lit' });
     expect(by.jump).toMatchObject({ paid: 0, text: '0', state: 'left' });
     expect(by.ink).toMatchObject({ paid: 0, text: '0', state: 'dark' });
-    expect(by.find).toMatchObject({ paid: -13, text: '−13', state: 'dark' });
+    expect(by.find).toBeUndefined();
     expect(by.hideseek).toMatchObject({ paid: 120, text: '120', state: 'lit' });
     expect(by.stop).toMatchObject({ paid: 64, state: 'lit' });
   });
@@ -155,17 +162,17 @@ describe('the footlights', () => {
   it('a step with no result is a dark lamp at 0', () => {
     const some: Results = { stop: stepResult('stop', 30) };
     const lamps = footlights(dayRecord(43, some), some);
-    expect(lamps.length).toBe(8);
+    expect(lamps.length).toBe(7);
     expect(lamps[1]).toMatchObject({ step: 'count', paid: 0, text: '0', state: 'dark' });
   });
 
-  it('over 60 cards: eight lamps, the same twice, and the big number is the average of what they paid (ruling 242)', () => {
+  it('over 60 cards: seven lamps, the same twice, and the big number is the average of what they paid (ruling 242)', () => {
     for (const card of cards) {
       for (const results of [filled(), varied()]) {
         const day = dayRecord(card, results);
         const lamps = footlights(day, results);
         expect(footlights(day, results)).toEqual(lamps);
-        expect(lamps.length).toBe(8);
+        expect(lamps.length).toBe(7);
         const played = lamps.filter((l) => results[l.step]);
         expect(Math.round(played.reduce((t, l) => t + l.paid, 0) / played.length)).toBe(day.score.points);
         for (const l of lamps) expect(l.state === 'lit').toBe(l.paid > 0);

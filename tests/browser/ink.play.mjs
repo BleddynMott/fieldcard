@@ -1,6 +1,7 @@
-// G-20 F: INK played by finger from Ready to Next on three cards, one for each guess: card 43
-// asks G1 (how much slower everyone was, a dial), card 44 G2 (a drawing of everyone's time a
-// clashing word), card 45 G3 (how many got all twelve right, a dial). P1: the day's twelve words,
+// G-20 F: INK played by finger from Ready to Next on three cards. Since G-24 (his picks X1, 7a,
+// D3, G1, 7c) it opens on the card over the closed curtains, and every card asks G3 (how many of
+// the test 100 got all twelve right, a dial); the reveal says your taps, then your guess against
+// the truth. G1 and G2 stay in the rules and are tested in tests/ink.test.ts. P1: the day's twelve words,
 // one tap a lamp, the next word on as the finger lands; one word answered wrong on purpose. The
 // stored result is recomputed here in Node from its play record: the Hands by hand from the
 // simulated field, the Hunch by the rules' guess score, and the whole by inkOutcome. The reveal is
@@ -21,19 +22,33 @@ const onDial = (v, cy = 452, r = 146) => {
   return [195 + r * Math.cos(a), cy - r * Math.sin(a)];
 };
 
-async function play(card, wrongAt, guess, runOut = -1) {
+async function play(card, wrongAt, guess, runOut = -1, byKey = false) {
   const day = I.inkCard(card);
   const form = I.inkForm(card);
   expect(form === guess.form, `card ${card} to ask ${guess.form}, the rules say ${form}`);
   await b.goto(`${process.env.BASE}/?card=${card}&at=ink`);
   await state('ready', 'INK to open on Ready');
-  await openingSays(b, 'INK', 'INK', 7); // act III, the first of two (ruling 184)
+  await openingSays(b, 'INK', 'INK', 7); // the last game since G-24 (ruling 260)
+  // G-24 X1 and 7a: the card over the closed curtains: his line, the example's lamp lit
+  const lines = await b.eval('[...document.querySelectorAll("[data-line]")].map((t) => t.textContent)');
+  expect(JSON.stringify(lines) === JSON.stringify(['Tap the colour you see,', 'not the word.']), 'the card\'s line (G-24 7a), got ' + JSON.stringify(lines));
+  expect((await b.eval('!!document.querySelector("[data-curtain=closed] [data-example]")')), 'the example on the card');
+  // the curtains take every touch: what is under a finger where the lamps are is the curtain card's
+  // (review 1), and a tap there does nothing (his notes: people tapped the lamps)
+  const [lx, ly] = await b.stagePoint(150, 538);
+  expect(await b.eval(`!!document.elementFromPoint(${lx}, ${ly})?.closest('[data-curtain]')`), 'the curtains to be what a finger meets');
+  await b.tapAt(lx, ly);
+  await b.sleep(200);
+  expect((await out('inkState')) === 'ready' && (await out('taps')) === '[]', 'a tap on the closed curtains to do nothing');
   // no word of the day before Ready: the board shows an example, never the day's first word
   const ex = I.inkExample(day);
   const shownEx = await b.eval('(() => { const g = document.querySelector("g[data-paint]"); return [g.dataset.word, Number(g.dataset.paint)]; })()');
   expect(shownEx[0] === I.INK_NAMES[ex.word] && shownEx[1] === ex.ink && !(ex.word === day.words[0].word && ex.ink === day.words[0].ink), `the opening to show the example, not the day's first word, got ${shownEx}`);
   expect((await b.eval('document.querySelectorAll("[data-btn^=ink-]").length')) === 0, 'no lamp to tap before Ready');
-  await b.press('ready');
+  const readyByKey = () => b.eval('(() => { const r = document.querySelector("[data-btn=ready]"); r.focus(); r.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); return true; })()');
+  await heard(b, 'INK', ['press', 'curtain'], () => (byKey ? readyByKey() : b.press('ready')));
+  // from a keyboard, the first lamp takes the focus (review 1)
+  if (byKey) await b.waitFor('document.activeElement?.dataset?.btn === "ink-0"', 2000, 'a keyboard\'s focus on the first lamp');
   for (let k = 0; k < day.words.length; k++) {
     await b.waitFor(`document.querySelector("output[data-ink-state]").dataset.word === "${k}"`, 4000, `word ${k + 1}`);
     const w = day.words[k];
@@ -45,10 +60,16 @@ async function play(card, wrongAt, guess, runOut = -1) {
       continue;
     }
     const tap = k === wrongAt ? w.word === w.ink ? (w.ink + 1) % 4 : w.word : w.ink; // the wrong one: the word, not the ink
-    if (k === 0 || k === wrongAt) await heard(b, 'INK', [tap === w.ink ? 'right' : 'wrong'], () => b.press(`ink-${tap}`)); // the answer is known at once, on the tap itself (G-21 W3)
+    if (k === 0 && byKey) {
+      // from a keyboard: the focus is on lamp 1; it moves to the lamp of the ink, and Enter answers (review 2)
+      await heard(b, 'INK', ['right'], () => b.eval(`(() => { const l = document.querySelector('[data-btn=ink-${w.ink}]'); l.focus(); l.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); return true; })()`));
+    } else if (k === 0 || k === wrongAt) await heard(b, 'INK', [tap === w.ink ? 'right' : 'wrong'], () => b.press(`ink-${tap}`)); // the answer is known at once, on the tap itself (G-21 W3)
     else await b.press(`ink-${tap}`);
   }
   await state('guess', 'the guess after the twelfth word');
+  // a screen reader hears the question with the test 100 in it, as the screen shows it (review 2)
+  const asked = await b.eval('[document.querySelector("svg.stage")?.getAttribute("aria-label") ?? document.querySelector("[aria-label^=\'INK:\']")?.getAttribute("aria-label"), document.querySelector("[data-dial=needle]")?.getAttribute("aria-label")]');
+  expect(asked.every((l) => typeof l === 'string' && l.includes('the test 100')), 'the guess\'s labels to name the test 100, got ' + JSON.stringify(asked));
   expect((await out('result')) === '', 'nothing stored before the guess');
   if (guess.form === 'draw') {
     const pts = [];
@@ -97,7 +118,8 @@ async function play(card, wrongAt, guess, runOut = -1) {
     expect((await b.eval('document.querySelector("[data-crowd]")?.dataset.crowd')) === String((g.truth * 100) / P.slowerMax), 'the crowd\'s needle at their answer');
     expect(!text.includes('You said'), 'no line under the title (G-23 B20): your guess is on the dial');
   } else if (guess.form === 'all') {
-    expect(text.includes(`${g.truth} in 100 got | all twelve right.`), `the title to give ${g.truth} in 100`);
+    // G-24 7c: your taps, then your guess against the truth
+    expect(text.includes(`${12 - wrongs} of 12 right. | Said ${p.guess.value}, was ${g.truth}.`), `the title to give ${12 - wrongs} right and ${p.guess.value} against ${g.truth}`);
     expect((await b.eval('document.querySelector("[data-crowd]")?.dataset.crowd')) === String(g.truth), 'the crowd\'s needle at their answer');
     expect(!text.includes('You said'), 'no line under the title (G-23 B20): your guess is on the dial');
   } else {
@@ -110,18 +132,18 @@ async function play(card, wrongAt, guess, runOut = -1) {
   expect(!text.includes('SIMULATED CROWD') && !(await b.eval('!!document.querySelector("[data-sim]")')), 'no SIMULATED CROWD on the reveal (G-23 ruling 246)');
   expect(!(await b.eval('!!document.querySelector("[data-ink-split]")')) && !text.includes('HUNCH'), 'no Hands and Hunch line (G-23 B20)');
   await b.press('next');
-  await b.waitFor('document.querySelector("[data-screen]").dataset.screen === "find"', 4000, 'Next to reach Find yourself');
+  await b.waitFor('document.querySelector("[data-screen]").dataset.screen === "scorecard"', 4000, 'Next to reach the scorecard (INK is last since G-24)');
   return `card ${card} ${guess.form}: play ${hands} + guess ${g.hunch}, paid ${stored.hands} (truth ${Array.isArray(g.truth) ? 'a pile' : g.truth})`;
 }
 
 try {
   b = await launch();
   const lines = [];
-  lines.push(await play(43, 2, { form: 'slower', dial: 30 }));
-  lines.push(await play(44, 5, { form: 'draw' }));
+  lines.push(await play(43, 2, { form: 'all', dial: 30 }));
+  lines.push(await play(44, 5, { form: 'all', dial: 70 }, -1, true));
   lines.push(await play(45, 0, { form: 'all', dial: 60 }, 4));
   expect(b.errors.length === 0, 'no page errors, got: ' + b.errors.join('; '));
-  console.log('ink: P1 and the three guesses played by finger, each stored result recomputed in Node (' + lines.join(' | ') + ')');
+  console.log('ink: the card over the curtains, Ready, the twelve words and the one guess on three cards (card 44 opened and its first word answered by keyboard), each stored result recomputed in Node (' + lines.join(' | ') + ')');
 } finally {
   await b?.close();
   await vite.close();

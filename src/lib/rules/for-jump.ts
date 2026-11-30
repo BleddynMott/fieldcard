@@ -3,10 +3,6 @@
 // here changes a rule's numbers (G-10 rulings 53 to 55).
 import { jumpScore } from './for-events';
 
-/** How long after the start a tap cannot be a take-off, in ms: the start's own double tap would
- *  otherwise spend the one go at the back of the stage (G-10 ruling 57). */
-export const JUMP_ARM_MS = 350;
-
 export interface JumpRank {
   /** The middle of the rank: how far behind the edge, in % of the runway. */
   at: number;

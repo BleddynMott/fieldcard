@@ -85,7 +85,8 @@ describe('the caption and the signed number', () => {
   it('over 60 cards (G-23 rulings 241, 243): the truth is your day before Find, and the number is how many in 100 of the crowd guessed further off', () => {
     for (const card of cards) {
       const results: Partial<Record<StepId, StepResult>> = {};
-      for (const s of STEPS) if (s !== 'find') results[s] = stepResult(s, (card * 7 + s.length * 13) % 101);
+      // every game on the card is before Find (off the card since G-24, ruling 260; its rules stay)
+      for (const s of STEPS) results[s] = stepResult(s, (card * 7 + s.length * 13) % 101);
       const truth = dayBeforeFind(results);
       expect(truth).toBe(Math.round(Object.values(results).reduce((t, r) => t + r!.hands + r!.hunch, 0) / 7));
       expect(truth).toBeGreaterThanOrEqual(0);

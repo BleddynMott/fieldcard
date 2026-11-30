@@ -6,7 +6,7 @@
 // guess about the crowd, asked before your own result (ruling 185): G1 how much slower everyone
 // was on a clash, G2 a drawing of the crowd's time per clashing word, G3 how many got all twelve
 // right. Card n asks G[(n - 1) mod 3]. The crowd is simulated from made-up numbers (the Stroop
-// page's: 0.75 s a matching word, +15 % on a clash, 0 or 1 wrong); every reveal says so.
+// page's: 0.75 s a matching word, +15 % on a clash, 0 or 1 wrong). The reveals said so until G-24 removed the label (ruling 252); config says so.
 // Pure and seeded; the numbers are in config/screens.json "ink".
 import { dayOfCard, weekdayStep } from '../card';
 import { config } from '../config';
@@ -91,7 +91,8 @@ export function inkCard(card: number, p = inkParams()): InkCard {
   return { step, words, clashes, wordMs };
 }
 
-/** Which guess the card asks: G1 'slower', G2 'draw', G3 'all', by card number, G1 on card 1. */
+/** Which guess the card asks, by card number from config's forms: since G-24 only 'all' (his G1);
+ *  G-20 rotated 'slower', 'draw', 'all' from card 1. */
 export function inkForm(card: number, p = inkParams()): InkForm {
   return p.forms[(((card - 1) % p.forms.length) + p.forms.length) % p.forms.length];
 }

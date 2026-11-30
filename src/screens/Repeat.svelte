@@ -254,7 +254,7 @@
         <Footlights y={414} {results} at="repeat" />
         <Shade y={560} />
         <!-- what the step paid at the left, Next at the right, as on every reveal (ruling 123) -->
-        <Score value={stored.hands} caption={PLAIN_CAPTION} />
+        <Score value={stored.hands} caption={PLAIN_CAPTION} better />
         <NextButton onclick={next} />
       {/if}
     {:else}

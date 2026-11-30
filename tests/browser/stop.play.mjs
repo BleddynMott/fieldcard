@@ -1,11 +1,13 @@
 // G-07: Stop on the open track, played by tap from its first state to Next, one go since G-20
-// (ruling 180; it was three): card 43 peeking,
+// (ruling 180; it was three). Since G-24 it opens on the card over the closed curtains; Ready
+// opens them; the look at the test 100 is offered; then the light starts by itself (ruling 265):
+// card 43 peeking,
 // card 44 blind, card 1 where no peek is offered. Taps land at arbitrary moments (any place is a
 // valid stop). The result the screen handed over is read from the page, and its points are
 // recomputed here in Node, by the rules' own functions, from the stored play record: the screen
 // did not make the score. The rules are TypeScript, so Vite loads them (no browser involved).
 import { expect, launch } from './cdp.mjs';
-import { focusIsWhite, heard, revealInPlace, rulesServer } from './same.mjs';
+import { focusIsWhite, heard, resultSays, rulesServer } from './same.mjs';
 
 const vite = await rulesServer('stop');
 let b;
@@ -14,9 +16,9 @@ const data = () => b.eval(`(() => { const d = document.querySelector('[data-stat
 
 try {
   b = await launch();
-  const { openStopPoints, peekField, stopFields } = await vite.ssrLoadModule('/src/lib/rules/for-stop.ts');
+  const { openStopPoints, peekField, stopFields, stopHeadline } = await vite.ssrLoadModule('/src/lib/rules/for-stop.ts');
   const { placeOf } = await vite.ssrLoadModule('/src/lib/rules/for-day.ts');
-  const { goScores, crowdedThird, stopColumn } = await vite.ssrLoadModule('/src/lib/rules/for-stop-reveal.ts');
+  const { stopColumn } = await vite.ssrLoadModule('/src/lib/rules/for-stop-reveal.ts');
   const { fieldsFor } = await vite.ssrLoadModule('/src/lib/rules/fields.ts');
   const { values } = await vite.ssrLoadModule('/src/lib/rules/field.ts');
   const { stopParams } = await vite.ssrLoadModule('/src/lib/config.ts');
@@ -24,65 +26,80 @@ try {
 
   async function play(card, mode) {
     await b.goto(`${process.env.BASE}/?card=${card}&at=stop`);
-    await b.waitFor('document.querySelector("[data-screen]").dataset.screen === "stop"', 4000, 'Stop');
-    // G-18 S1: every card opens on the sign, the light running once, the line by the thumb and
-    // eight footlights with Stop's marked (nothing played yet, so the rest are to come)
-    await b.waitFor(state('intro'), 4000, 'the intro');
+    // the page may not have drawn yet right after goto (review 1: a load race read null)
+    await b.waitFor('document.querySelector("[data-screen]")?.dataset.screen === "stop"', 4000, 'Stop');
+    // G-24 X1 and 1b: every card opens on the card over the closed curtains: the sign (GAME 1 OF 7),
+    // the picture, his line, Ready; the footlights under it with Stop's marked
+    await b.waitFor(state('card'), 4000, 'the card');
     const sign = await b.eval(`(() => { const s = document.querySelector('[data-sign]'); return s ? s.dataset.sign + '|' + s.dataset.signSub : null; })()`);
-    expect(sign === 'STOP|ACT I · 1 OF 3', `the sign to say STOP, ACT I · 1 OF 3, got ${sign}`);
-    expect((await b.eval(`document.querySelector('[data-line]')?.textContent`)) === 'Stop the light where the fewest crowd members did.', 'one line above the thumb (G-23 B2, his words)');
-    expect((await b.eval(`document.querySelector('[data-foot-rail]')?.dataset.footRail`)) === 'at to to to to to to to', 'eight footlights, Stop\'s marked');
-    expect(!(await b.text()).includes('Peek'), 'no peek asked before the first tap');
+    expect(sign === 'STOP|GAME 1 OF 7', `the sign to say STOP, GAME 1 OF 7, got ${sign}`);
+    const lines = await b.eval(`[...document.querySelectorAll('[data-line]')].map((t) => t.textContent)`);
+    expect(JSON.stringify(lines) === JSON.stringify(['Stop the light where the', 'fewest of the test 100 stopped.']), 'his line on the card (G-24 1b), got ' + JSON.stringify(lines));
+    expect((await b.eval(`document.querySelector('[data-foot-rail]')?.dataset.footRail`)) === 'at to to to to to to', 'seven footlights, Stop\'s marked');
+    expect((await b.eval('document.querySelectorAll("[data-curtain=closed] [data-picture] [data-example]").length')) === 1, 'a picture on the card');
+    expect(!(await b.text()).includes('Show me'), 'no look offered before Ready');
+    // the curtains take every touch: what is under a finger on the stage is the curtain card's (review 1)
+    const [cx, cy] = await b.stagePoint(195, 400);
+    expect(await b.eval(`!!document.elementFromPoint(${cx}, ${cy})?.closest('[data-curtain]')`), 'the curtains to be what a finger meets');
+    await b.tapAt(cx, cy);
+    await b.sleep(200);
+    expect(await b.eval(state('card')), 'a tap on the closed curtains to do nothing');
+    // on cards 44 and 1 the whole go is played from a keyboard: Ready, the offer's No, and the stop
+    // by Enter on whatever has the focus (reviews 1 and 2)
+    const byKey = mode !== 'peek';
+    const enter = () => b.eval('(document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })), true)');
+    const readyByKey = () => b.eval('(() => { const r = document.querySelector("[data-btn=ready]"); r.focus(); r.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); return true; })()');
+    await heard(b, 'Stop', ['press', 'curtain'], () => (byKey ? readyByKey() : b.press('ready')));
     if (mode === 'none') {
       expect(peekField(card) === null, `card ${card} to have no yesterday`);
     } else {
-      await b.tapStage(195, 400);
-      await b.waitFor(state('offer'), 4000, `card ${card}: the offer after the first tap`);
+      await b.waitFor(state('offer'), 4000, `card ${card}: the offer once the curtains are open`);
+      if (byKey) await b.waitFor('document.activeElement?.dataset?.btn === "a"', 2000, 'a keyboard\'s focus on the offer\'s first button');
       const offer = await b.text();
-      expect(offer.includes('See where everyone') && offer.includes('Play blind') && offer.includes('Peek'), 'the offer and its two buttons');
-      // the offer's cards are an even stand-in with no YESTERDAY over them, so nothing of yesterday
+      expect(offer.includes('See where the test 100 stopped?') && offer.includes('No') && offer.includes('Show me'), 'the offer and its two buttons (G-24 1b′)');
+      // the offer's cards are an even stand-in with no label over them, so nothing of the test 100
       // shows before it is answered and nothing claims to (ruling 167)
       const cards = (await b.eval(`document.querySelector('[data-state=offer]').dataset.cards`)).split(' ');
       expect(cards.length === 13 && new Set(cards).size === 1, 'the offer\'s cards to be an even stand-in, got ' + cards.join(' '));
-      expect(!offer.includes('YESTERDAY'), 'no YESTERDAY over the stand-in');
-      // the tap that brought the offer up must not answer it, though it lands where its buttons are
+      expect(!offer.includes('THE TEST 100') && !offer.includes('YESTERDAY'), 'no label over the stand-in');
+      // a tap on the heels of Ready must not answer it, though it lands where its buttons are
       const [x, y] = await b.stagePoint(106, 635);
       await b.tapAt(x, y);
-      expect(await b.eval(state('offer')), 'a tap on the heels of the first not to answer the offer');
+      expect(await b.eval(state('offer')), 'a tap on the heels of Ready not to answer the offer');
       await b.sleep(450);
-      // answered by a double tap: its second tap lands on the play and must not start go 1
-      const [bx, by] = await b.stagePoint(mode === 'peek' ? 284 : 106, 635);
-      await b.tapAt(bx, by);
-      await b.sleep(60);
-      await b.tapAt(bx, by);
-      await b.waitFor(state('ready'), 4000, 'play, after the offer');
-      await b.sleep(150);
-      expect(await b.eval(state('ready')), 'a double tap on the offer\'s button to leave go 1 waiting');
-      await b.sleep(400);
+      if (byKey) {
+        // Enter on the focused No answers it
+        await enter();
+      } else {
+        // answered by a slow double tap: its second tap, 500 ms on, lands while the bar is still dark
+        // (review 2; the beat is --dur-offer-beat, 840 ms, so the margin holds on a slow machine), so
+        // it does not stop the light
+        const [bx, by] = await b.stagePoint(284, 635);
+        await b.tapAt(bx, by);
+        await b.sleep(500);
+        expect(await b.eval(state('ready')), 'the bar still dark 650 ms after the answer');
+        await b.tapAt(bx, by);
+      }
+      await b.waitFor(`${state('ready')} || ${state('running')}`, 4000, 'the light, after the offer');
     }
-    expect((await b.text()).includes('YESTERDAY') === (mode === 'peek'), `YESTERDAY to show only having peeked (${mode})`);
-
-    expect((await b.text()).includes('Tap to start'), 'Stop to start on a tap anywhere (ruling 122)');
+    expect((await b.text()).includes('THE TEST 100') === (mode === 'peek'), `THE TEST 100 over the seats only having looked (${mode})`);
+    expect(!(await b.text()).includes('Tap to start'), 'no Tap to start: the light starts by itself (G-24 ruling 265)');
     expect(!(await b.text()).includes('ONE GO') && !/GO 1 OF|GOES/.test(await b.text()), 'no note under the call with one go (G-23 B2)');
-    if (mode === 'none') await focusIsWhite(b, 'Stop', '[data-btn=tap]', 'text.call:not([filter])', 'fill');
-    if (mode === 'blind') {
-      // a click with no finger behind it, as a screen reader sends, starts the light too
-      await b.eval(`document.querySelector('[data-btn="tap"]').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 })) && true`);
-    } else {
-      // the first tap starts the light; a second tap on its heels is the same tap, not a stop
-      const [x, y] = await b.stagePoint(195, 640);
-      await b.tapAt(x, y);
-      await b.tapAt(x, y);
-      expect(await b.eval(state('running')), 'a double tap on start to leave go 1 running');
-    }
-    await b.waitFor(`${state('running')} && document.querySelector('[data-state]').dataset.go === '1'`, 8000, 'the go to run');
+    await b.waitFor(`${state('running')} && document.querySelector('[data-state]').dataset.go === '1'`, 8000, 'the light to start by itself');
+    // card 44 stops early, 200 ms after the light starts, which must count (review 3: a guard while
+    // the light ran had dropped real stops); the others wait and check no offer tap stopped it
+    await b.sleep(mode === 'blind' ? 200 : 300);
+    expect(await b.eval(state('running')), 'the light still running: no tap from the offer stopped it');
+    if (byKey) expect((await b.eval('document.activeElement?.dataset?.btn')) === 'tap', 'a keyboard\'s focus on the play once the light runs');
+    // on the card played by finger (focusIsWhite takes the focus off again when it is done)
+    if (mode === 'peek') await focusIsWhite(b, 'Stop', '[data-btn=tap]', 'text.call:not([filter])', 'fill');
     expect((await b.eval('document.documentElement.dataset.house')) === 'play', 'the house to drop away once the play begins (G-21 A6)');
-    await b.sleep(300 + Math.floor(Math.random() * 600));
+    if (mode !== 'blind') await b.sleep(300 + Math.floor(Math.random() * 600));
     // the stop clicks on the tap itself (G-19 part D), and with one go it also sounds the result
-    await heard(b, 'Stop', ['lamp', 'crowd'], () => b.press('tap'));
+    await heard(b, 'Stop', ['lamp', 'crowd'], () => (byKey ? enter() : b.press('tap')));
     await b.press('tap'); // a tap while the bulb rests is not a second stop
     expect(await b.eval(state('between')), 'the bulb to rest where it stopped');
-    expect((await b.text()).includes('YESTERDAY') === (mode === 'peek'), 'yesterday to stay up for the go only having peeked');
+    expect((await b.text()).includes('THE TEST 100') === (mode === 'peek'), 'the look to stay up for the go only having looked');
     await b.waitFor(state('reveal'), 8000, 'the reveal');
     expect((await b.eval('document.documentElement.dataset.house')) === 'reveal', 'the house to swell on the result (G-21 A6)');
 
@@ -98,22 +115,24 @@ try {
     const fields = stopFields(card);
     const want = placeOf(card, 'stop', openStopPoints(places, fields));
     expect(points === want, `card ${card}: stored ${points} to equal placeOf(openStopPoints) ${want} for ${d.places}`);
-    const shown = await b.eval('[...document.querySelectorAll("[data-go-score]")].map((t) => t.dataset.goScore)');
-    const each = goScores(places, fields).map(String);
-    expect(JSON.stringify(shown) === JSON.stringify(each), `each go's number: ${shown} against ${each}`);
-    const over = await b.eval('[...document.querySelectorAll("[data-go-score]")].map((t) => [Number(t.dataset.col), Number(t.getAttribute("x"))])');
-    places.forEach((x, i) => expect(over[i][0] === stopColumn(x) && over[i][1] === 33 + 27 * stopColumn(x), `go ${i + 1}'s number to stand over bulb ${stopColumn(x)}`));
-    expect((await revealInPlace(b, 'Stop')).number === String(points), 'the big number to be the stored points');
+    // G-24 1d (ruling 259): no number over the bulb; a plate on it says how many stopped there, by
+    // hand: the share of today's field in your bulb's column
+    expect((await b.eval('document.querySelectorAll("[data-go-score]").length')) === 0, 'no number over the bulb (it read as a count of people)');
+    const col = stopColumn(places[0]);
+    const here = Math.round((100 * fields[0].filter((x) => stopColumn(x) === col).length) / fields[0].length);
+    const plate = await b.eval('[...document.querySelectorAll("[data-plate]")].map((p) => p.dataset.plate)');
+    expect(plate.includes(`YOU · ${here} HERE`), `the plate on your bulb to say YOU · ${here} HERE, got ${plate}`);
+    await resultSays(b, 'Stop', { points });
 
     const text = await b.text();
-    expect((await revealInPlace(b, 'Stop')).caption === 'IN 100', 'the caption beside the score (G-23 D4)');
-    const fact = crowdedThird(fields);
-    expect(text.includes(`${fact.share} in 100 stopped | ${fact.third === 'middle' ? 'in the middle.' : `on the ${fact.third}.`}`), `the fact line: ${fact.share} in 100 ${fact.third} (G-23 B3)`);
+    // ruling 259 (revised after review 1): which side more of the test 100 stopped on, ties on neither
+    const head = stopHeadline(places[0], fields[0]).join(' | ');
+    expect(text.includes(head), `the headline to be "${head}"`);
     expect(!text.includes('Peekers'), 'no peekers line (G-23 B3)');
     expect(!text.includes('YESTERDAY'), 'the reveal to show today, not yesterday');
 
     await b.press('next');
-    await b.waitFor('document.querySelector("[data-screen]").dataset.screen === "count"', 4000, 'the card to move on to Count');
+    await b.waitFor('document.querySelector("[data-screen]")?.dataset.screen === "count"', 4000, 'the card to move on to Count');
     expect((await b.eval('document.documentElement.dataset.house')) === 'rest', 'the house back at rest on the next game\'s opening (G-21 A6)');
     return { points, columns: places.map((x) => stopColumn(x)) };
   }
@@ -122,7 +141,7 @@ try {
   const c = await play(44, 'blind');
   const e = await play(1, 'none');
   expect(b.errors.length === 0, 'no page errors, got: ' + b.errors.join('; '));
-  console.log(`stop: one go by tap on cards 43 (peeked, ${a.points}), 44 (blind, ${c.points}) and 1 (no offer, ${e.points}); stored points equal openStopPoints recomputed in Node`);
+  console.log(`stop: the card over the curtains, Ready, then one go on cards 43 (looked, ${a.points}), 44 (did not look, ${c.points}) and 1 (no offer, ${e.points}); stored points equal openStopPoints recomputed in Node; the headline and the plate by hand`);
 } finally {
   await b?.close();
   await vite.close();

@@ -305,18 +305,20 @@ describe('the day adds up (R-20)', () => {
       stop: stepResult('stop', 62),
       count: stepResult('count', dared(70, rightFor('count', { base: 70 }), 'double'), { dares: { taken: 1, offered: 1, cameOff: 1 } }),
       repeat: stepResult('repeat', 0, { dares: { taken: 2, offered: 2, cameOff: 1 } }),
-      find: stepResult('find', 41),
+      hideseek: stepResult('hideseek', 41),
+      // Find yourself is off the card since G-24 (ruling 260): a stored result for it is not counted
+      find: stepResult('find', 99),
     };
     const d = dayScore(results);
     expect(d.hands).toBe(140);
     expect(d.hunch).toBe(62 + 41);
     // by hand: (62 + 140 + 0 + 41) / 4 = 60.75, so 61
     expect(d.points).toBe(61);
-    expect(d.paid).toEqual({ stop: 62, count: 140, repeat: 0, find: 41 });
+    expect(d.paid).toEqual({ stop: 62, count: 140, repeat: 0, hideseek: 41 });
     expect(d.dares).toEqual({ taken: 3, offered: 3, cameOff: 2 });
-    // eight games of 50, 50, 50, 50, 86, 90, 70, 60 make 63 (the page's example)
-    const eight = Object.fromEntries(STEPS.map((s, i) => [s, stepResult(s, [50, 50, 50, 50, 86, 90, 70, 60][i])]));
-    expect(dayScore(eight).points).toBe(63);
+    // seven games of 50, 50, 50, 50, 86, 90, 70: 446 / 7 = 63.7, so 64
+    const seven = Object.fromEntries(STEPS.map((s, i) => [s, stepResult(s, [50, 50, 50, 50, 86, 90, 70][i])]));
+    expect(dayScore(seven).points).toBe(64);
   });
 
   it('a step lands in its own bucket; an extra Hunch is always Hunch', () => {
@@ -345,7 +347,8 @@ describe('the day adds up (R-20)', () => {
       const F = fieldDay(c);
       const n = fieldsFor(c).count.answers.length;
       expect(F.points).toHaveLength(n);
-      for (const s of STEPS) {
+      // Find yourself is off the card since G-24 (ruling 260) but its numbers are still made: checked too
+      for (const s of [...STEPS, 'find' as const]) {
         expect(F.paid[s]).toHaveLength(n);
         expect(F.base[s]).toHaveLength(n);
         // every game's number is 0 to 100 (ruling 241); the field takes no lever
@@ -354,7 +357,7 @@ describe('the day adds up (R-20)', () => {
         if (RANKED.has(s)) expect(F.paid[s]).toEqual(placesWithin(F.base[s]));
         else expect(F.paid[s]).toEqual(F.base[s].map((x) => Math.round(x)));
       }
-      // the day is the average of the eight, rounded (ruling 242)
+      // the day is the average of the seven on the card, rounded (ruling 242; Find not counted)
       F.points.forEach((p, i) => expect(p).toBe(Math.round(STEPS.reduce((t, s) => t + F.paid[s][i], 0) / STEPS.length)));
       F.points.forEach((_, i) => expect(F.hands[i] + F.hunch[i]).toBe(STEPS.reduce((t, s) => t + F.paid[s][i], 0)));
       // the field's own Find (ruling 243): each one's truth is its day over the seven, and its base
@@ -369,7 +372,7 @@ describe('the day adds up (R-20)', () => {
   it('over 10 cards: placeOf of a crowd member\'s base is its own number within 1 (the ranked games; on the rest the number is the base)', () => {
     for (const c of cards.slice(0, 10)) {
       const F = fieldDay(c);
-      for (const s of STEPS) {
+      for (const s of [...STEPS, 'find' as const]) {
         for (const i of [0, 37, 111, 250, 399]) {
           expect(Math.abs(placeOf(c, s, F.base[s][i]) - F.paid[s][i])).toBeLessThanOrEqual(1);
         }
@@ -463,7 +466,7 @@ describe('the day adds up (R-20)', () => {
 });
 
 describe('the run: one attempt, in order', () => {
-  it('walks the nine steps, then the scorecard', () => {
+  it('walks the seven steps, then the scorecard', () => {
     const steps: Record<string, unknown> = {};
     for (const s of STEPS) {
       expect(nextMove(steps, false).screen).toBe(s);

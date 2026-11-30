@@ -1,6 +1,8 @@
 // G-20 F: INK, the Stroop game (src/lib/rules/for-ink.ts). The day's twelve words, the play's
-// score by hand and over 60 cards, each guess's Hunch by hand, and the guess rotating G1, G2, G3
-// by card from G1 on card 1 (rulings 184, 185, 188).
+// score by hand and over 60 cards, each guess's Hunch by hand. G-24 (his picks D3 and G1): fewer
+// clashing words (3 on a Monday to 5 on a Sunday) and one guess on every card, G3 (how many got all
+// twelve right). G1 and G2 stay in the rules (rulings 184, 188) and are tested here on G-20's
+// settings, passed in as G20.
 import { describe, expect, it } from 'vitest';
 import { dayOfCard, weekdayStep } from '../src/lib/card';
 import { fieldDay, placeOf, STEPS, type StepResult } from '../src/lib/rules/for-day';
@@ -29,28 +31,34 @@ import {
   type InkCard,
   type InkTap,
 } from '../src/lib/rules/for-ink';
+import { inkParams } from '../src/lib/rules/for-ink';
 import { overlap } from '../src/lib/reads';
 import { strokeToBins } from '../src/lib/rules/read';
 
 const cards = Array.from({ length: 60 }, (_, i) => i + 1);
+/** G-20's settings, before G-24's D3 and G1: 6 to 9 clashes, the guess rotating G1, G2, G3. */
+const G20 = { ...inkParams(), clashMonday: 6, clashStepPerDay: 0.5, forms: ['slower', 'draw', 'all'] as ('slower' | 'draw' | 'all')[] };
 const right = (c: InkCard, ms: number): InkTap[] => c.words.map((w) => ({ ink: w.ink, ms }));
 
 describe("the day's twelve words", () => {
-  it('card 1 by hand: a Thursday, eight clash, a word stays up 2.4 s', () => {
+  it('card 1 by hand: a Thursday, four clash, a word stays up 2.4 s (G-24 D3)', () => {
     const c = inkCard(1);
     expect(c.step).toBe(3); // Thursday
-    // 6 clash on a Monday and half a word more a day: 6 + 1.5 = 7.5, rounded up to 8
-    expect(c.clashes).toBe(8);
+    // 3 clash on a Monday and 0.34 of a word more a day: 3 + 1.02 = 4.02, rounded to 4
+    expect(c.clashes).toBe(4);
     // 3000 ms on a Monday, 200 less a day: 3000 - 600
     expect(c.wordMs).toBe(2400);
+    // re-pinned by hand for G-24: words 1, 5, 7 and 8 clash, the other eight match
     expect(c.words.map((w) => `${INK_NAMES[w.word]}/${INK_NAMES[w.ink]}`)).toEqual([
-      'RED/BLUE', 'BLUE/BLUE', 'RED/RED', 'BLUE/GREEN', 'RED/BLUE', 'ORANGE/GREEN',
-      'RED/BLUE', 'BLUE/ORANGE', 'ORANGE/ORANGE', 'BLUE/GREEN', 'RED/RED', 'ORANGE/BLUE',
+      'RED/BLUE', 'BLUE/BLUE', 'RED/RED', 'BLUE/BLUE', 'GREEN/BLUE', 'RED/RED',
+      'ORANGE/GREEN', 'RED/BLUE', 'BLUE/BLUE', 'GREEN/GREEN', 'ORANGE/ORANGE', 'BLUE/BLUE',
     ]);
+    // G-20's settings still make G-20's eight
+    expect(inkCard(1, G20).clashes).toBe(8);
   });
 
   it('over 60 cards: twelve words, the day\'s clashes, no word twice in a row, more clashes and less time through the week', () => {
-    const want = [6, 7, 7, 8, 8, 9, 9]; // Monday to Sunday: round(6 + 0.5 x step), halves up
+    const want = [3, 3, 4, 4, 4, 5, 5]; // Monday to Sunday: round(3 + 0.34 x step) (G-24 D3); most words match
     const ms = [3000, 2800, 2600, 2400, 2200, 2000, 1800];
     for (const n of cards) {
       const c = inkCard(n);
@@ -147,10 +155,11 @@ describe('the play: time per right answer, a wrong answer costing a fixed time (
   });
 });
 
-describe('the guess, rotating G1, G2, G3 by card (rulings 184, 188)', () => {
-  it('G1 on card 1, G2 on 2, G3 on 3, G1 on 4', () => {
-    expect([1, 2, 3, 4, 5, 6, 7].map((n) => inkForm(n))).toEqual(['slower', 'draw', 'all', 'slower', 'draw', 'all', 'slower']);
-    for (const n of cards) expect(inkForm(n)).toBe(['slower', 'draw', 'all'][(n - 1) % 3]);
+describe('the guess: G3 on every card since G-24 (his G1); G1, G2, G3 rotating on G-20\'s settings (rulings 184, 188)', () => {
+  it('G3 on every card; on G-20\'s settings G1 on card 1, G2 on 2, G3 on 3, G1 on 4', () => {
+    for (const n of cards) expect(inkForm(n)).toBe('all');
+    expect([1, 2, 3, 4, 5, 6, 7].map((n) => inkForm(n, G20))).toEqual(['slower', 'draw', 'all', 'slower', 'draw', 'all', 'slower']);
+    for (const n of cards) expect(inkForm(n, G20)).toBe(['slower', 'draw', 'all'][(n - 1) % 3]);
   });
 
   it('G1 and G3 Hunch by hand: 100 less a point of the dial off, never below 0', () => {
@@ -161,20 +170,21 @@ describe('the guess, rotating G1, G2, G3 by card (rulings 184, 188)', () => {
     // G3's dial is 0 to 100: 9 off is 91
     expect(nearHunch(40, 31)).toBe(91);
     expect(nearHunch(0, 100)).toBe(0);
-    // through the rules on card 1 (G1) and card 3 (G3)
-    const t1 = crowdSlower(1)!;
-    expect(inkGuessScore(1, { form: 'slower', value: t1 + 6 })).toEqual({ hunch: 90, truth: t1 });
+    // through the rules on card 1 (G1, on G-20's settings) and card 3 (G3)
+    const t1 = crowdSlower(1, G20)!;
+    expect(inkGuessScore(1, { form: 'slower', value: t1 + 6 }, G20)).toEqual({ hunch: 90, truth: t1 });
     const t3 = crowdAllRight(3)!;
     expect(inkGuessScore(3, { form: 'all', value: t3 - 20 })).toEqual({ hunch: 80, truth: t3 });
     // a guess of another form than the card asks is refused
-    expect(() => inkGuessScore(1, { form: 'all', value: 50 })).toThrow();
+    expect(() => inkGuessScore(1, { form: 'slower', value: 50 })).toThrow();
+    expect(() => inkGuessScore(1, { form: 'all', value: 50 }, G20)).toThrow();
   });
 
   it("G2 by hand on card 2: the read's Draw rule, overlap of your drawing with the crowd's pile", () => {
     // G2's columns, a clashing word's time: under 0.8 s, 0.8 to 0.9, 0.9 to 1.0, 1.0 to 1.1, 1.1 and over
     expect(inkAxis()).toEqual(['<0.8', '0.8', '0.9', '1.0', '1.1+']);
     expect([750, 800, 899, 900, 1099, 1100].map((ms) => inkColumn(ms))).toEqual([0, 1, 1, 2, 3, 4]);
-    const pile = inkPile(2)!;
+    const pile = inkPile(2, G20)!;
     expect(pile.reduce((a, b) => a + b, 0)).toBeCloseTo(100, 9);
     // a flat stroke across the house: every column at the same depth, so 20 in each
     const flat = [0.02, 0.2, 0.4, 0.6, 0.8, 0.98].map((x) => ({ x, y: 0.5 }));
@@ -182,7 +192,7 @@ describe('the guess, rotating G1, G2, G3 by card (rulings 184, 188)', () => {
     expect(mine.map((v) => Math.round(v))).toEqual([20, 20, 20, 20, 20]);
     // overlap by hand: the smaller of yours and the crowd's in each column, added up
     const byHand = pile.reduce((t, v) => t + Math.min(v, 20), 0);
-    const g = inkGuessScore(2, { form: 'draw', stroke: flat })!;
+    const g = inkGuessScore(2, { form: 'draw', stroke: flat }, G20)!;
     expect(g.hunch).toBe(Math.round(byHand));
     expect(g.truth).toEqual(pile);
     // the reveal's fact by hand: the busiest column and its share
@@ -190,7 +200,7 @@ describe('the guess, rotating G1, G2, G3 by card (rulings 184, 188)', () => {
     expect(inkDrawFact([40, 20, 20, 10, 10])).toEqual(['40% took', 'under 0.8 s a clash.']);
     expect(inkDrawFact([10, 10, 20, 20, 40])).toEqual(['40% took', '1.1 s or more a clash.']);
     // a stroke too short to read is no guess
-    expect(inkGuessScore(2, { form: 'draw', stroke: [{ x: 0.5, y: 0.5 }] })).toBeNull();
+    expect(inkGuessScore(2, { form: 'draw', stroke: [{ x: 0.5, y: 0.5 }] }, G20)).toBeNull();
   });
 
   it("over 60 cards: the field's Hunch is 0 to 100, and on G2 each drawing is scored as yours is", () => {
@@ -200,15 +210,23 @@ describe('the guess, rotating G1, G2, G3 by card (rulings 184, 188)', () => {
       for (const v of h) expect(Number.isInteger(v) && v >= 0 && v <= 100).toBe(true);
       if (inkForm(n) === 'draw') expect(h[0]).toBe(Math.round(overlap(inkDrawings(n)[0], inkPile(n)!)));
     }
+    // and on G-20's settings, over the same 60 cards, every G2 card's drawings scored as yours are
+    for (const n of cards) {
+      if (inkForm(n, G20) !== 'draw') continue;
+      const h = inkFieldHunch(n, G20);
+      for (const v of h) expect(Number.isInteger(v) && v >= 0 && v <= 100).toBe(true);
+      expect(h[0]).toBe(Math.round(overlap(inkDrawings(n, G20)[0], inkPile(n, G20)!)));
+    }
   });
 });
 
 describe("INK's result is the rules' (ruling 185)", () => {
-  it('by hand on card 1: all right at 0.8 s and G1 said 6 over the crowd: Hands and Hunch stored', () => {
+  it('by hand on card 1: all right at 0.8 s and G3 said 10 under the crowd: Hands and Hunch stored', () => {
     const c = inkCard(1);
     const taps = right(c, 800);
-    const t1 = crowdSlower(1)!;
-    const o = inkOutcome(1, taps, { form: 'slower', value: t1 + 6 })!;
+    const t1 = crowdAllRight(1)!;
+    expect(t1).toBeGreaterThanOrEqual(10);
+    const o = inkOutcome(1, taps, { form: 'all', value: t1 - 10 })!;
     // Hands by hand (review 24): 800 ms a right answer against each simulated player's time per
     // right answer, a slower one or none right beaten, a tie half
     let beat = 0;
@@ -230,11 +248,11 @@ describe("INK's result is the rules' (ruling 185)", () => {
     expect(o.base).toBe(o.hands + 90);
     const f = fieldDay(1).base.ink;
     expect(o.place).toBe(Math.round(((f.filter((v) => v < o.base).length + f.filter((v) => v === o.base).length / 2) / f.length) * 100));
-    expect(o.result).toEqual({ hands: o.place, hunch: 0, play: { taps, guess: { form: 'slower', value: t1 + 6 } } });
+    expect(o.result).toEqual({ hands: o.place, hunch: 0, play: { taps, guess: { form: 'all', value: t1 - 10 } } });
   });
 
-  it('over 60 cards: one number 0 to 100 (G-23 ruling 241), the field based the same way, and INK on the card before Find', () => {
-    expect(STEPS).toEqual(['stop', 'count', 'repeat', 'jump', 'hideseek', 'pair', 'ink', 'find']);
+  it('over 60 cards: one number 0 to 100 (G-23 ruling 241), the field based the same way, and INK last on the card (G-24 ruling 260)', () => {
+    expect(STEPS).toEqual(['stop', 'count', 'repeat', 'jump', 'hideseek', 'pair', 'ink']);
     for (const n of cards) {
       const c = inkCard(n);
       const form = inkForm(n);
