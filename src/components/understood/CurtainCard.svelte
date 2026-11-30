@@ -7,6 +7,9 @@
   // the curtain's sound; when they are open the game starts (onready). The game is drawn behind
   // the curtains from the first frame, so it is already there as they open. onready is told whether
   // Ready came from a keyboard, so the game can put the focus on its own control (review 1).
+  // Ruling 278 (his "M1 but improved"): the curtains are heavy cloth (src/lib/cloth.ts), six wide
+  // folds a side whose edges bend and swing as they gather to the wings; the game starts once the
+  // cloth has left the stage.
   import type { Snippet } from 'svelte';
   import { onDestroy } from 'svelte';
   import Button from '../stage/Button.svelte';
@@ -14,7 +17,8 @@
   import { click } from '../../lib/click';
   import { NAME, signSub } from '../../lib/rules/for-scorecard';
   import type { StepId } from '../../lib/rules/for-day';
-  import { tokenMs } from '../../lib/tokens';
+  import { tokenMs, tokenRaw } from '../../lib/tokens';
+  import { easeFrom, halfPaths, makeCloth, packFrom, type ClothFrame } from '../../lib/cloth';
 
   let { step, lines, onready, picture, y = 168, h = 380 }: { step: StepId; lines: string[]; onready: (byKey: boolean) => void; picture?: Snippet; y?: number; h?: number } = $props();
 
@@ -22,20 +26,69 @@
   let gone = $state(false);
   let byKey = false; // Ready was pressed with Enter or Space
   let timer: ReturnType<typeof setTimeout> | undefined;
-  onDestroy(() => clearTimeout(timer));
+  let frame = 0;
+  onDestroy(() => {
+    clearTimeout(timer);
+    cancelAnimationFrame(frame);
+  });
 
+  // a half is 198 wide, so the two overlap by 6 at the middle, as the old drapes did
+  const HALF = 198;
+  // every timing and the gather are the stylesheet's tokens; makeCloth holds a bad pair in range
+  // rather than refusing it, so a game always opens (review 1, findings 2 and 4)
+  const DURATIONS = ['--dur-card-out', '--dur-curtain', '--dur-curtain-stagger', '--dur-curtain-trail'];
+  const raw: Record<string, string> = { '--curtain-gather': tokenRaw('--curtain-gather'), '--ease-curtain': tokenRaw('--ease-curtain') };
+  for (const d of DURATIONS) raw[d] = tokenRaw(d);
+  const ease = easeFrom(raw['--ease-curtain']);
+  const pack = packFrom(raw['--curtain-gather'], HALF);
+  const travel = tokenMs('--dur-curtain');
+  // said only when the stylesheet is there but a curtain token cannot be read: with no stylesheet
+  // at all (a component test) there is nothing to say (review 2, F and O). A duration must be a
+  // number in ms or s (review 3: "1100" or "1100px" would read as seconds; 0ms stays legal).
+  const unread = [...(ease ? [] : ['--ease-curtain']), ...(pack === null ? ['--curtain-gather'] : []), ...DURATIONS.filter((d) => !/^(\d+(\.\d+)?|\.\d+)m?s$/.test(raw[d]))];
+  if (Object.values(raw).some((v) => v !== '') && (unread.length || !(travel > 0)))
+    console.warn('CurtainCard: curtain tokens cannot be read; the cloth may jump:', unread.join(', ') || '--dur-curtain is 0');
+  const cloth = makeCloth({
+    half: HALF,
+    pack: pack ?? 0,
+    travel,
+    stagger: tokenMs('--dur-curtain-stagger'),
+    trail: tokenMs('--dur-curtain-trail'),
+    ease: ease ?? ((u) => u),
+  });
+  let fr = $state.raw<ClothFrame>(cloth.step(0));
+  const left = $derived(halfPaths(fr, false));
+  const right = $derived(halfPaths(fr, true));
+
+  function finish() {
+    gone = true;
+    // for the motion-on play check: how the open ended, and how many have (review 2, B and C)
+    if (typeof document !== 'undefined') {
+      const d = document.documentElement.dataset;
+      d.curtainEnded = fr.ended ?? 'still';
+      d.curtainsOpened = String(Number(d.curtainsOpened ?? 0) + 1);
+    }
+    onready(byKey);
+  }
   function ready() {
     if (open) return;
     open = true;
     click('curtain');
     const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    timer = setTimeout(
-      () => {
-        gone = true;
-        onready(byKey);
-      },
-      still ? 0 : tokenMs('--dur-card-out') + tokenMs('--dur-curtain'),
-    );
+    if (still) {
+      timer = setTimeout(finish, 0);
+      return;
+    }
+    // the card fades first; then the cloth moves, one step a frame, until it has left the stage
+    timer = setTimeout(() => {
+      const t0 = performance.now();
+      const tick = (now: number) => {
+        fr = cloth.step(now - t0);
+        if (fr.done) finish();
+        else frame = requestAnimationFrame(tick);
+      };
+      frame = requestAnimationFrame(tick);
+    }, tokenMs('--dur-card-out'));
   }
 
   // the line's baseline: the lines sit together near the card's foot
@@ -50,26 +103,71 @@
     class="curtain-card"
     class:open
     data-curtain={open ? 'opening' : 'closed'}
-    onkeydown={(e) => {
-      if (e.key === 'Enter' || e.key === ' ') byKey = true;
+    onkeydowncapture={(e) => {
+      // in the capture phase, so it is read before Ready's own handler opens the curtains; only
+      // before Ready: a key during the open must not move the focus as if Ready had been keyed (review 1)
+      // a held key's repeats are ignored, as Button ignores them (review 2, L)
+      if (!open && !e.repeat && (e.key === 'Enter' || e.key === ' ')) byKey = true;
     }}
-    onclick={(e) => {
+    onclickcapture={(e) => {
       // a press with no finger behind it (a screen reader's or a switch's) counts as a keyboard's (review 2)
-      if (e.detail === 0) byKey = true;
+      if (!open && e.detail === 0) byKey = true;
     }}
   >
     <!-- the house curtains, closed across the whole stage: they take every touch until they open -->
     <rect width="390" height="720" fill="transparent" class="catch" />
-    <g class="drape left">
-      <rect x="0" y="0" width="198" height="720" fill="url(#fc-curt)" />
-      <rect x="0" y="0" width="198" height="720" fill="url(#fc-shade)" />
-      <path d="M198 0 V720" stroke-width="3" opacity=".5" style="stroke:var(--curtain-dark)" />
-    </g>
-    <g class="drape right">
-      <rect x="192" y="0" width="198" height="720" fill="url(#fc-curt)" />
-      <rect x="192" y="0" width="198" height="720" fill="url(#fc-shade)" />
-      <path d="M192 0 V720" stroke-width="3" opacity=".5" style="stroke:var(--curtain-dark)" />
-    </g>
+    <defs>
+      <!-- one fold's light across it: a dark valley, the lit ridge, a dark valley -->
+      <linearGradient id="cc-face" x1="0" x2="1" y1="0" y2="0">
+        <stop offset="0" style="stop-color:var(--curtain-deep)" />
+        <stop offset=".14" style="stop-color:var(--curtain-dark)" />
+        <stop offset=".34" style="stop-color:var(--curtain-shade)" />
+        <stop offset=".5" style="stop-color:var(--curtain-light)" />
+        <stop offset=".6" style="stop-color:var(--curtain)" />
+        <stop offset=".82" style="stop-color:var(--curtain-dark)" />
+        <stop offset="1" style="stop-color:var(--curtain-deep)" />
+      </linearGradient>
+      <!-- the valleys deepen as the cloth bunches (the path's opacity) -->
+      <linearGradient id="cc-deep" x1="0" x2="1" y1="0" y2="0">
+        <stop offset="0" stop-opacity=".7" style="stop-color:var(--black)" />
+        <stop offset=".35" stop-opacity="0" style="stop-color:var(--black)" />
+        <stop offset=".65" stop-opacity="0" style="stop-color:var(--black)" />
+        <stop offset="1" stop-opacity=".7" style="stop-color:var(--black)" />
+      </linearGradient>
+      <!-- the light falls from above: a sheen at the top, darker to the hem -->
+      <linearGradient id="cc-light" x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0" stop-opacity=".1" style="stop-color:var(--cream)" />
+        <stop offset=".25" stop-opacity="0" style="stop-color:var(--black)" />
+        <stop offset="1" stop-opacity=".55" style="stop-color:var(--black)" />
+      </linearGradient>
+      <!-- the soft shadow each middle edge casts on the stage beside it -->
+      <linearGradient id="cc-shl" x1="0" x2="1" y1="0" y2="0">
+        <stop offset="0" stop-opacity=".5" style="stop-color:var(--black)" />
+        <stop offset="1" stop-opacity="0" style="stop-color:var(--black)" />
+      </linearGradient>
+      <linearGradient id="cc-shr" x1="1" x2="0" y1="0" y2="0">
+        <stop offset="0" stop-opacity=".5" style="stop-color:var(--black)" />
+        <stop offset="1" stop-opacity="0" style="stop-color:var(--black)" />
+      </linearGradient>
+    </defs>
+    {#if open}
+      <!-- no blur: the gradient softens it, and a blur redrawn every frame costs a phone frames (review 1) -->
+      <path d={left.shade} fill="url(#cc-shl)" opacity={0.8 * fr.shade} />
+      <path d={right.shade} fill="url(#cc-shr)" opacity={0.8 * fr.shade} />
+    {/if}
+    {#each [left, right] as half, side (side)}
+      <g class="drape" data-drape={side ? 'right' : 'left'}>
+        {#each half.folds as f, i (i)}
+          <path d={f.d} fill="url(#cc-face)" />
+          <path d={f.d} fill="url(#cc-deep)" opacity={0.3 + 0.6 * f.bunch} />
+          <path d={f.d} fill="url(#cc-light)" />
+        {/each}
+        <!-- the weighted hem: a heavier band, a brass braid along it -->
+        <path d={half.hem} fill="none" stroke-width="16" opacity=".75" transform="translate(0 -8)" style="stroke:var(--curtain-dark)" />
+        <path d={half.hem} fill="none" stroke-width="4.5" style="stroke:var(--brass-light)" />
+        <path d={half.hem} fill="none" stroke-width="1.6" transform="translate(0 3.5)" style="stroke:var(--brass)" />
+      </g>
+    {/each}
 
     <g class="card">
       <StepSign y={34} h={98} name={NAME[step]} sub={signSub(step)} />
@@ -94,19 +192,6 @@
   .catch {
     pointer-events: all;
   }
-  .drape {
-    transform-box: fill-box;
-    transition: transform var(--dur-curtain) var(--ease-curtain) var(--dur-card-out);
-  }
-  .drape.left {
-    transform-origin: left center;
-  }
-  .drape.right {
-    transform-origin: right center;
-  }
-  .open .drape {
-    transform: scaleX(var(--curtain-gather));
-  }
   .card {
     transition:
       opacity var(--dur-card-out) var(--ease-curtain),
@@ -121,7 +206,6 @@
     font-size: var(--size-say);
   }
   @media (prefers-reduced-motion: reduce) {
-    .drape,
     .card {
       transition: none;
     }

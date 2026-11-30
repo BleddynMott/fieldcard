@@ -38,6 +38,8 @@
   const mine = (i: number, c: number) => you.includes(c) && i === n(c);
 </script>
 
+<!-- the piles as drawn, for the play checks (G-24 review 3: compare what is drawn, not a copy) -->
+<g data-counts={xs.map((_, c) => n(c)).join(' ')} display="none"></g>
 {#if floor}<path d="M0 {y0 - 50} H390 V720 H0Z" style="fill:var(--house-floor)" />{/if}
 {#each people as row, i (i)}
   {@const y = y0 + i * dy}

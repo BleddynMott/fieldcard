@@ -266,8 +266,8 @@
     {/if}
     <Heads rows={[[612, 1.7, 13], [652, 2.2, 10], [700, 2.8, 8]]} rim={gel} seed={151} />
 
-    <!-- G-18 FL1: it opens on its sign; once the light runs, the tag -->
-    {#if phase !== 'ready'}<Tag label={NAME.jump} {gel} />{/if}
+    <!-- G-18 FL1, revised by G-24 ruling 273: the tag from the first frame, behind the curtains too -->
+    <Tag label={NAME.jump} {gel} />
     {#if phase === 'reveal'}
       {#if title}<Title lines={[title]} />{/if}
       {#if crowdMark}<g data-mark="crowd"><Plate x={crowdMark.x} y={crowdMark.y} text="THE TEST 100" paint="var(--crowd)" lead={crowdMark.lead} /></g>{/if}

@@ -92,6 +92,7 @@
 
   /* ---- curtains ---- */
   --curtain-dark: #5a0d1e;
+  --curtain-deep: #2a0610;   /* G-24 ruling 278: the deepest valley of a fold */
   --curtain: #b3243a;
   --curtain-light: #d23a4c;
   --curtain-shade: #8a1528;
@@ -339,10 +340,12 @@
 
   /* ---- G-24 the instruction card over the curtains: tokens its task adds go under this line ---- */
   --dur-card-out: 280ms;     /* Ready: the card fades and lifts off the curtains */
-  --dur-curtain: 1100ms;     /* then the curtains draw back to the wings */
+  --dur-curtain: 1100ms;     /* then the top of each curtain's middle edge draws back to the wing in this; the hem trails (up to --dur-curtain-trail more) */
   --ease-curtain: cubic-bezier(.55, 0, .25, 1); /* slow to start, as heavy cloth, then gathers in */
   --card-lift: -14px;        /* how far the card rises as it fades */
-  --curtain-gather: .14;     /* a drawn curtain bunches to this share of its width */
+  --curtain-gather: .22;     /* a drawn curtain bunches to this share of its width, a plain number or a % (ruling 278: heavier cloth, was .14) */
+  --dur-curtain-stagger: 300ms; /* ruling 278: the cloth by the wing waits this long before it moves */
+  --dur-curtain-trail: 500ms;   /* ruling 278: the hem may swing on this long after the top has drawn back */
   --dur-countdown: 650ms;    /* Long jump: each of the three lamps before the light runs (G-24 4b) */
   --dur-offer-beat: 840ms;   /* Stop: the dark beat after the look is answered, so a slow double tap lands before the light runs (review 2) */
 }

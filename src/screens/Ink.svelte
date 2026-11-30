@@ -210,11 +210,9 @@
         <Footlights y={444} {results} at="ink" />
         <InkLamps y={538} {lit} flash={taps.length} ontap={phase === 'play' ? tap : undefined} />
         <Shade y={596} />
-        {#if phase === 'play'}
-          <Tag label="INK" {gel} />
-          <!-- G-24: the card said it; while you play, a reminder of four words at most -->
-          <text x="195" y="652" class="t-body line cream mid" data-line>Colour, not word.</text>
-        {/if}
+        <!-- ruling 273: the tag from the first frame; ruling 272: nothing to read once the curtains are
+             open (the card said it), so "Colour, not word." is gone -->
+        <Tag label="INK" {gel} />
       {:else}
         <!-- J2 (G-22): the same board turned over on its pivots, the guess's dial set into its
              plank back, under the same hood -->

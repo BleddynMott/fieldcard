@@ -8,7 +8,7 @@
 // on the guess's own picture; since G-23 the result is one number (ruling 241: how many in 100 of
 // the crowd the play plus the guess beats), captioned IN 100 (D4), and no SIMULATED CROWD.
 import { expect, launch } from './cdp.mjs';
-import { heard, openingSays, resultSays, rulesServer } from './same.mjs';
+import { heard, openingSays, resultSays, rulesServer, tagBehind } from './same.mjs';
 
 const vite = await rulesServer('ink');
 const load = (p) => vite.ssrLoadModule(p);
@@ -29,6 +29,7 @@ async function play(card, wrongAt, guess, runOut = -1, byKey = false) {
   await b.goto(`${process.env.BASE}/?card=${card}&at=ink`);
   await state('ready', 'INK to open on Ready');
   await openingSays(b, 'INK', 'INK', 7); // the last game since G-24 (ruling 260)
+  await tagBehind(b, 'INK', 'INK');
   // G-24 X1 and 7a: the card over the closed curtains: his line, the example's lamp lit
   const lines = await b.eval('[...document.querySelectorAll("[data-line]")].map((t) => t.textContent)');
   expect(JSON.stringify(lines) === JSON.stringify(['Tap the colour you see,', 'not the word.']), 'the card\'s line (G-24 7a), got ' + JSON.stringify(lines));
@@ -49,6 +50,9 @@ async function play(card, wrongAt, guess, runOut = -1, byKey = false) {
   await heard(b, 'INK', ['press', 'curtain'], () => (byKey ? readyByKey() : b.press('ready')));
   // from a keyboard, the first lamp takes the focus (review 1)
   if (byKey) await b.waitFor('document.activeElement?.dataset?.btn === "ink-0"', 2000, 'a keyboard\'s focus on the first lamp');
+  // ruling 272: once the curtains are open there is nothing to read (G-24 B1's "Colour, not word." is gone)
+  await b.waitFor('document.querySelector("output[data-ink-state]")?.dataset.word === "0"', 4000, 'word 1');
+  expect((await b.eval('document.querySelectorAll("[data-line]").length')) === 0 && !(await b.text()).includes('Colour, not word.'), 'no line to read while you play (ruling 272)');
   for (let k = 0; k < day.words.length; k++) {
     await b.waitFor(`document.querySelector("output[data-ink-state]").dataset.word === "${k}"`, 4000, `word ${k + 1}`);
     const w = day.words[k];

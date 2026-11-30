@@ -7,7 +7,7 @@
 // recomputed here in Node, by the rules' own functions, from the stored play record: the screen
 // did not make the score. The rules are TypeScript, so Vite loads them (no browser involved).
 import { expect, launch } from './cdp.mjs';
-import { focusIsWhite, heard, resultSays, rulesServer } from './same.mjs';
+import { focusIsWhite, heard, resultSays, rulesServer, tagBehind } from './same.mjs';
 
 const vite = await rulesServer('stop');
 let b;
@@ -16,7 +16,7 @@ const data = () => b.eval(`(() => { const d = document.querySelector('[data-stat
 
 try {
   b = await launch();
-  const { openStopPoints, peekField, stopFields, stopHeadline } = await vite.ssrLoadModule('/src/lib/rules/for-stop.ts');
+  const { openStopPoints, peekField, stopFields } = await vite.ssrLoadModule('/src/lib/rules/for-stop.ts');
   const { placeOf } = await vite.ssrLoadModule('/src/lib/rules/for-day.ts');
   const { stopColumn } = await vite.ssrLoadModule('/src/lib/rules/for-stop-reveal.ts');
   const { fieldsFor } = await vite.ssrLoadModule('/src/lib/rules/fields.ts');
@@ -38,6 +38,15 @@ try {
     expect((await b.eval(`document.querySelector('[data-foot-rail]')?.dataset.footRail`)) === 'at to to to to to to', 'seven footlights, Stop\'s marked');
     expect((await b.eval('document.querySelectorAll("[data-curtain=closed] [data-picture] [data-example]").length')) === 1, 'a picture on the card');
     expect(!(await b.text()).includes('Show me'), 'no look offered before Ready');
+    // ruling 273: behind the curtains, the screen Stop opens on: its tag, and with a look to offer
+    // the offer's even stand-in under its overlay, so neither snaps in as the curtains open
+    await tagBehind(b, 'Stop', 'STOP');
+    // what is drawn, read from the drawing (review 2, J): the overlay's opacity, the shade's top, the piles
+    // the piles as House drew them (its own data-counts, not a copy; review 3)
+    const drawn = (sel) => `(() => { const g = document.querySelector('${sel}'); const o = g.querySelector(':scope > rect[height="468"]'); const sh = g.querySelector(':scope > rect[fill="url(#fc-shade)"]'); const h = g.querySelector(':scope > g[data-counts]'); return { overlay: o ? getComputedStyle(o).opacity : null, shade: sh ? sh.getAttribute('y') : null, cards: h ? h.dataset.counts : null }; })()`;
+    const behind = await b.eval(drawn('[data-state=card]'));
+    expect(behind.shade !== null && behind.cards !== null, `the shade and the house found behind the curtains, got ${JSON.stringify(behind)}`);
+    expect((behind.overlay !== null) === (mode !== 'none'), `the offer's overlay behind the curtains only when a look is offered, got ${JSON.stringify(behind)}`);
     // the curtains take every touch: what is under a finger on the stage is the curtain card's (review 1)
     const [cx, cy] = await b.stagePoint(195, 400);
     expect(await b.eval(`!!document.elementFromPoint(${cx}, ${cy})?.closest('[data-curtain]')`), 'the curtains to be what a finger meets');
@@ -52,13 +61,20 @@ try {
     await heard(b, 'Stop', ['press', 'curtain'], () => (byKey ? readyByKey() : b.press('ready')));
     if (mode === 'none') {
       expect(peekField(card) === null, `card ${card} to have no yesterday`);
+      // with no look, behind the curtains is the play screen: no overlay, the same shade (review 2, J)
+      await b.waitFor(`${state('ready')} || ${state('running')}`, 4000, `card ${card}: the play once the curtains are open`);
+      const play = await b.eval(drawn('[data-state=ready], [data-state=running]'));
+      expect(JSON.stringify(play) === JSON.stringify(behind), `behind the curtains to be the play screen, got ${JSON.stringify(behind)} then ${JSON.stringify(play)}`);
     } else {
       await b.waitFor(state('offer'), 4000, `card ${card}: the offer once the curtains are open`);
       if (byKey) await b.waitFor('document.activeElement?.dataset?.btn === "a"', 2000, 'a keyboard\'s focus on the offer\'s first button');
       const offer = await b.text();
-      expect(offer.includes('See where the test 100 stopped?') && offer.includes('No') && offer.includes('Show me'), 'the offer and its two buttons (G-24 1b′)');
+      expect(offer.includes("See where yesterday's test 100 stopped?") && offer.includes('No') && offer.includes('Show me'), 'the offer and its two buttons (G-24 1b′)');
       // the offer's cards are an even stand-in with no label over them, so nothing of the test 100
       // shows before it is answered and nothing claims to (ruling 167)
+      // ruling 273: what was behind the curtains is the offer's own screen: the same seats, overlay and shade
+      const offerDrawn = await b.eval(drawn('[data-state=offer]'));
+      expect(JSON.stringify(offerDrawn) === JSON.stringify(behind), `behind the curtains to be the offer's screen, got ${JSON.stringify(behind)} then ${JSON.stringify(offerDrawn)}`);
       const cards = (await b.eval(`document.querySelector('[data-state=offer]').dataset.cards`)).split(' ');
       expect(cards.length === 13 && new Set(cards).size === 1, 'the offer\'s cards to be an even stand-in, got ' + cards.join(' '));
       expect(!offer.includes('THE TEST 100') && !offer.includes('YESTERDAY'), 'no label over the stand-in');
@@ -125,9 +141,8 @@ try {
     await resultSays(b, 'Stop', { points });
 
     const text = await b.text();
-    // ruling 259 (revised after review 1): which side more of the test 100 stopped on, ties on neither
-    const head = stopHeadline(places[0], fields[0]).join(' | ');
-    expect(text.includes(head), `the headline to be "${head}"`);
+    // ruling 279 (his S1): no headline on the reveal (ruling 259's is withdrawn)
+    expect(!/More stopped|As many busier|Nobody else/.test(text) && (await b.eval('document.querySelectorAll("svg.stage .t-title:not(.call)").length')) === 0, 'no headline on the reveal (ruling 279)');
     expect(!text.includes('Peekers'), 'no peekers line (G-23 B3)');
     expect(!text.includes('YESTERDAY'), 'the reveal to show today, not yesterday');
 
@@ -141,7 +156,7 @@ try {
   const c = await play(44, 'blind');
   const e = await play(1, 'none');
   expect(b.errors.length === 0, 'no page errors, got: ' + b.errors.join('; '));
-  console.log(`stop: the card over the curtains, Ready, then one go on cards 43 (looked, ${a.points}), 44 (did not look, ${c.points}) and 1 (no offer, ${e.points}); stored points equal openStopPoints recomputed in Node; the headline and the plate by hand`);
+  console.log(`stop: the card over the curtains, Ready, then one go on cards 43 (looked, ${a.points}), 44 (did not look, ${c.points}) and 1 (no offer, ${e.points}); stored points equal openStopPoints recomputed in Node; no headline, and the plate by hand; behind the curtains, the tag and the offer's own seats and overlay`);
 } finally {
   await b?.close();
   await vite.close();

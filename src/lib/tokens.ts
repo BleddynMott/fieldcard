@@ -7,3 +7,9 @@ export function tokenMs(name: string): number {
   if (Number.isNaN(n)) return 0;
   return v.endsWith('ms') ? n : n * 1000;
 }
+
+/** A token's raw value from design/tokens.css at run time ('' with no document or no such token). */
+export function tokenRaw(name: string): string {
+  if (typeof document === 'undefined') return '';
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}

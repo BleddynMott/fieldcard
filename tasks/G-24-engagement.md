@@ -15,6 +15,21 @@
   - Stop's opening, sign, offer and result fixed (273 to 275);
   - Pair harder (276).
   Start by playing Stop on the preview at phone size to see his "seats and the line overlay", and draw the curtain's motion as two or three options on one page for his pick before building (277). R7 still stands: people who have not played, on his phone, once B2 is in.
+- **30 Nov (new chat): Stop played at phone size with motion on; his "seats and the line overlay" found.** The old previews (ports 5400 and 5175) stopped; a fresh one on 5400 (`VITE_PREVIEW=1 npx vite --host --port 5400`). Frames every ~200 ms from Ready (scratchpad, not committed; the play-check browser forces reduced motion, `cdp.mjs`, so a copy without that flag was used). The cause: behind the curtains Stop draws its `card` phase (`Stop.svelte` 202 to 222): the seats bare and lit, no dark overlay, no Tag. Only when the curtains have gone does the `offer` phase draw the overlay (`rect` y 252, 82 %) and the STOP tag, so both snap in after the curtains. Long jump and INK also draw no Tag until open. The fix for 273: behind the curtains each game draws the screen it opens on (Stop: the offer's seats, overlay and tag; or the dark bar when no offer is made), so nothing changes when the curtains finish. Next: the options page for 271 (motion) and 275 (Stop's result), with 276 (Pair) as a question.
+- **30 Nov: the options page is drawn (ruling 277): `design/directions/engage-g24b.html`** (images in `design/directions/engage-g24b/`). It has three parts: behind the curtains (273, the fix shown, not a choice); the curtains' motion, M0 (today) to M3, drawn live over Stop's real screen with Ready, Play all, Slow ×4 and the curtain's sound; Stop's result, today and S1 to S3. Rendered in headless Chrome with motion on: every motion draws mid-way, `errors []`. Three questions for him below ("Questions for him (asked 30 Nov, B1b)"). Nothing built in `src/`.
+- **30 Nov: his answers (M1 improved, S1, Pair b): rulings 278 to 280. B1b built** (B2, the card on the other four games, not yet):
+  - The cloth: `src/lib/cloth.ts` and `tests/cloth.test.ts`. `CurtainCard.svelte` draws it, and the game starts once the cloth has left the stage. M1′ is on the page beside M1.
+  - Tokens: `--curtain-gather` .14 → .22; `--dur-curtain-stagger` 300ms and `--dur-curtain-trail` 500ms added.
+  - 273: Stop draws its tag, and with a look to offer the offer's stand-in and overlay, behind the curtains. Long jump and INK draw their tag behind them too (`data-tag` on `Tag.svelte`, `tagBehind` in `same.mjs`).
+  - 274: the offer reads "See where yesterday's test 100 stopped?".
+  - 279: Stop's headline is gone.
+  - 272, part: INK's "Colour, not word." is gone.
+  - 280: built, then reverted (see the ruling); asked again as question 4.
+
+  Checks: `ci-checks: all passed`, `design-check: pass`, `play-checks: 11 passed`, `npx vitest run`: 445 passed. Motion on, at phone size, frames from Ready on Stop (card 43), Long jump and INK: the cloth gathers and leaves, and the tag and Stop's overlay are there from the first open frame.
+- **30 Nov: B1b's three review rounds done (the limit), every fix made and checked. Not committed.** Last run: `ci-checks: all passed` (452 unit tests), `design-check: pass`, `play-checks: 12 passed` (the new one is `curtain.play.mjs`, with motion on). From the curtain starting to open to the game starting: 1633 ms on Stop (cards 43 and 1), Long jump and INK, each time with the cloth off the stage on its own (`curtainEnded` = gone). B1's was 1.38 s.
+- **30 Nov: he played B1b on his phone; his words and rulings 281 to 284 recorded; B1b committed.**
+- **Next:** the curtain's sound and the house bed (283); Pair (f) (281), its two colours shown first; G-25 planned (284). Then B2: the card on Count, Repeat, Hide and Seek and Pair with their picks (2a, 2b, 2d; 3a to 3c; 5b, 5b′, 5c; 6a, 6b; their words are on `engage-g24.html`, Seek's from ruling 261), and every game's opening line gone (272).
 
 Size: project, and why: it changes how every game is introduced (a new instruction overlay over the curtains on every game), the words on every screen, how a score is captioned, and at least one game's difficulty (INK's clash). Words and rules on every screen are never trivial (CLAUDE.md N01).
 
@@ -103,6 +118,36 @@ Every screen of today's card, in the order a first-timer meets it, each phase as
 ### Questions for him (asked 30 Nov, after B1)
 
 1. **Pair after a wrong shape and a double.** The reveal reads BETTER THAN 0 IN 100 (you missed the twin, so you beat nobody), with DOUBLE LOST: −100 under it. The −100 is what finding the twin would have paid (100) doubled against you. The alternative is to show 100 (what you staked) over DOUBLE LOST: −100, which reads as the stake but not as your place. (my pick: keep 0, since every game's big number is your place and the line under it says what the lever cost)
+
+### Questions for him (asked 30 Nov, B1b; the page is `design/directions/engage-g24b.html`)
+
+1. **The curtains' motion (271):** M1 gathered to the wings, M2 drawn up in swags, M3 flown out, or M0 kept. (my pick: M1: it is what a theatre's draw curtain does, it keeps "draw back to the wings" from X1, and its trailing, swinging hem is what makes it read as cloth. M2 is grander but slower, at 1.5 s, on seven games a day.)
+2. **Stop's result (275):** S1 nothing in the headline's place; S2 the test 100 in a row (31 lit, 6 half lit, you, 63 dim), plate kept; S3 the same row with the plate "YOU · 10 HERE" gone. (my pick: S3: the row draws "better than 34 in 100" exactly, by the score's own comparison, and the plate's 10 is the number that didn't match his 64.)
+3. **Pair harder (276).** Pair has no time limit; its score is how fast you find the twin against the test 100. Today it has 20 shapes, and 44 % of them are near-twins on a Monday, plus 5 points a day. (a) 30 shapes; (b) near-twins from 70 % on a Monday; (c) both; (d) a fourth trait (size or turn), so a near-twin differs by one small thing. (my pick: c, since both are numbers in `config/games.json` with no new art, and the test 100's times, `crowd.pair`, move with them.)
+
+4. **Pair harder, asked again (276, 280).** (b) did nothing on Wednesday to Sunday: a board holds at most 10 near-twins and already has them. What can work: (e) a bigger board that grows through the week, 20 shapes on a Monday to 32 on a Sunday, near-twins at the full 10 every day; (f) more near-twin kinds, the 4 kit colours (`--kit-1` to `--kit-4`) → 6, so up to 12 near-twins and the weekly rise runs to Sunday again; (g) both. (my pick: f: the board's size and layout stay as they are, it keeps the weekly rise, and it needs two new kit colours in `tokens.css` that read apart from the four on a phone; e changes the layout, which wants a sketch first.)
+
+5. **Two things still appear as the curtains finish (review 1, findings 15 and 16; ruling 273 is met as worded).** On a card with no look to offer (card 1), Stop's dim "Tap to stop" comes in when the curtains have gone; INK's board changes from the dim example word to word 1. (a) Leave both: they are the game starting; (b) draw Stop's dim call behind the curtains too. (my pick: a: the call and the first word are the start of play, which is what the curtains opening announces.)
+
+### His answers, 30 Nov, after playing B1b on his phone (as written)
+
+> Curtain noise plays too long, bit too harsh. Timpani roll during the chords should be removed I think. Pair f. All round, games are still too easy. Perceptle has great balance of games hard enough that you want to return. I pick a for curtains fiish. the commit B1b
+
+**My reading:**
+1. The curtain's sound (`curtain.mp3`, 3.6 s) is too long and a bit harsh.
+2. "The chords" are the house bed (`house.mp3`, round 2's A6: a held chord every 6 s and a far timpani roll). The timpani roll goes; the chords stay.
+3. Pair (f): six kit colours.
+4. Every game is still too easy. His benchmark is Perceptle: games hard enough that you want to come back. This is a new piece of work, planned separately (ruling 284).
+5. Question 5: (a), leave both.
+6. Commit B1b.
+
+Rulings 281 to 284.
+
+### His answers, 30 Nov, B1b (as written)
+
+> m1 but improved to make fabric flow better and a bitter thicker almost. s1, b
+
+**My reading:** M1, with the cloth flowing more and heavier ("thicker"); S1 (no headline, nothing in its place); Pair (b), more near-twins. Rulings 278 to 280.
 
 ### His notes on B1, 30 Nov, after playing it on his phone (as written)
 
@@ -324,6 +369,52 @@ User can now:
     - `openStopSides` still repeats `openStopScore`'s loop.
     - Pair after a wrong shape: a question for him (B1 below).
   - Reviews stopped after round 3, as CLAUDE.md K05 says.
+- 30 Nov. **B1b review round 1** (fresh context, CI first: `ci-checks: all passed`, `design-check: pass`, `play-checks: 11 passed`; svelte-check 0 errors 0 warnings). It found no ruling broken; 24 findings.
+  - **Fixed:**
+    - The motion path was untested (play checks force reduced motion): `launch({ motion })` and `curtain.play.mjs`.
+    - Copied token values in CurtainCard (`|| 0.22`, `|| 1100`) and a constructor that threw on a bad token pair: no copies; `makeCloth` holds bad timings in range.
+    - `easeFrom`'s silent fallback: it reads named easings too and returns null otherwise; CurtainCard warns.
+    - Unbounded catch-up after a hidden page: `step` capped at travel + trail + one step.
+    - The edge's shadow snapped away at the wings: it fades as the top draws back. A first fix (the cloth travelling past its shadow) added 0.15 s and was undone.
+    - `byKey` could flip during the open: read only before Ready, in the capture phase (first tried in the bubble phase, which broke the keyboard path on three play checks).
+    - Tests that passed with the feature broken: cloth's off-stage check unconditional, bounded loops; Stop's backdrop compared with the offer's by shared constants.
+    - Shallower valleys than M1′: `--curtain-deep`.
+    - The shadow's per-frame blur removed.
+    - Comments and wording: Jump's tag comment, the Stop summary, rulings 278 and 269, the page's M1′ note, the token comments; `h` renamed `side`.
+  - **Left:**
+    - 11: `tagBehind` checks the tag exists, not that it is under the cloth (fine today).
+    - 15, 16: question 5 for him.
+    - 18: `stopHeadline` and `openStopSides` kept and tested, as ruling 279 says.
+    - 21: stroke widths and opacities in SVG markup, as every screen has.
+    - 23: `.claude/worktrees/agent-aeb93920752bdcb18/`, an old agent checkout, untracked; left for him.
+- 30 Nov. **B1b review round 2** (round 1's fixes only; CI first: `ci-checks: all passed` with 447 tests, `design-check: pass`, `play-checks: 12 passed`). 3 problems and 12 small ones.
+  - **Fixed:**
+    - A: the shadow followed the edge's top, so it was gone at about 0.7 s with the hem mid-stage. It now follows the edge's furthest point.
+    - B: the motion check timed from before its tap and could not tell a cloth that left from one cut at its cap. It now times from the page (`[data-curtain=opening]`) and checks `curtainEnded` = gone.
+    - C: "starts once" is counted (`curtainsOpened`).
+    - D: `easeFrom` turned malformed numbers into NaN. It is now strict as CSS, case-blind for names.
+    - E: the gather was unclamped and parsed inline. Now `packFrom` and a clamp.
+    - F and O: a zero timing went unsaid, and the warning fired with no stylesheet.
+    - G: the cloth tests now read `tokens.css`.
+    - H and I: a test name and more bad cases.
+    - J: Stop's backdrop check read attributes. It now reads the drawing.
+    - L: held keys.
+    - M, N and P: wording.
+  - **Left:** K, the reveal's shade keeps its own number (it lays out the score); a comment says so.
+- 30 Nov. **B1b review round 3** (round 2's fixes only, the last allowed; CI first: `ci-checks: all passed` with 452 tests, `design-check: pass`, `play-checks: 12 passed`). No correctness regression; 12 small findings.
+  - **Fixed:**
+    - Three checks that would pass with their guard broken. The bad-value test now checks every x is finite, and the gathers end gone; an hour's catch-up stays under 50 ms. Stop's piles are read from House's own `data-counts`, and its overlay by computed opacity, with the shade required.
+    - The warning now checks all four curtain durations by format (a unit-less "1100" read as seconds) and names the bad tokens.
+    - `makeCloth`'s default gather is 0, not a copied 44.
+    - The motion check's window comes from the tokens; it counts one open and no change back.
+    - `easeFrom` allows a leading + and refuses "1." and Infinity; `packFrom` reads e+.
+    - The shade docstring.
+    - This log.
+  - **Left:**
+    - The page carries test marks (`curtainEnded`, `curtainsOpened` on `<html>`), as `click.ts` already does with its sound log.
+    - The reduced-motion `still` end is not asserted.
+    - The warning fires once per curtain, up to seven times a day if a token is bad.
+  - Reviews stopped after round 3, as CLAUDE.md K05 says.
 - 30 Nov. He played B1 on his phone from the preview served by this Mac (`VITE_PREVIEW=1 npx vite --host --port 5400`). His notes and rulings 270 to 277 recorded. B1 committed. Nothing more built.
 - 30 Nov. The unit tests' timeout raised to 30 s (`vite.config.ts`). Two 60-card tests timed out at vitest's 5 s default while the reviewer's CI ran alongside (`TestTimeoutError: Test timed out in 5000ms`, `hideseek.test.ts` and `scorecard.test.ts`), as one did earlier on a markdown-only change. They had the right answers, just slowly. After: `task-checks: pass`, 436 passed.
 - 30 Nov. A by-the-way note: `npx vitest run` failed 1 to 2 of 433 tests on two of four runs (a different test each time, each just over 5 s, e.g. `ink.test.ts` "over 60 cards …" at 5644 ms) and passed 433 on the other two. These look like the 5 s test timeout under load, not this task (only markdown had changed). Left for B1's CI run to watch.
@@ -378,9 +469,16 @@ Mine, under K03, numbering on from G-23 (up to 247).
 - **275 (Stop's result).** The headline "More stopped somewhere busier / quieter / As many busier as quieter" goes (ruling 259's headline withdrawn). What replaces it, if anything, is drawn for his pick; the plate on your bulb and BETTER THAN N IN 100 stay.
 - **276 (Pair harder, his "this pair one is easy as well").** By how much and how (more near-twins, more shapes, less time) is asked in the new chat; the simulated crowd moves with it.
 - **277.** The curtain's motion (271) and Stop's result (275) are drawn as options on one page by id before they are built ([[feedback-compare-by-screen]]).
+- **278 (his "m1 but improved").** The curtains gather to the wings (M1), and the cloth is made heavier and more fluid. Each fold edge is a chain of six points from top to hem, each following the one above it on a spring, so a fold bends in an S as it moves and a wave runs down it. There are fewer, wider folds with deeper valleys and a weighted hem, and the swing is slower and more damped. M1′ is drawn on the page beside M1 and built straight into `CurtainCard.svelte`, without waiting for a second pick: it is easy to undo, and his phone is the judge.
+- **279 (his S1).** Stop's result has no headline and nothing in its place. Kept: the seats, the plate on your bulb and BETTER THAN N IN 100. `stopHeadline` and `openStopSides` are no longer drawn; the code stays tested until it is removed.
+- **280 (his Pair b), built, then held back.** Built as asked (`nearShareMonday` 0.44 → 0.70), then reverted, because my option was wrong. A board can hold at most 10 near-twins (5 other forms + 3 other kits + 2 other styles; `generatePair`, `events/pair.ts` 39 clamps to that). On today's settings Wednesday to Sunday already hold all 10; counted over cards 36 to 49: 10 on every day but Monday (8) and Tuesday (9). So (b) changed only Monday and Tuesday, not the cards he played (43 to 45, Thursday to Saturday), and it broke the signed weekly rise: three unit tests failed ("Pair: more shapes one feature from the pair on Sunday", `rules.test.ts` 103: expected 10 to be greater than 10; its round-2 twin; R-22's trap-day decoy, `pick.test.ts`). The test 100's times already follow the near share (`crowd.ts` 73, 101). Asked again, with options that can work (question 4 below).
+- **281 (his Pair f).** Pair gets six kit colours (`config.kits`, `--kit-5` and `--kit-6` added to `tokens.css`), so a board can hold up to 12 near-twins and the weekly rise runs to Sunday again. The two new colours must read apart from the four on a phone, so they are shown on a page before the build. The test 100's Pair times follow the near share, as they already do.
+- **282 (his "a" to question 5).** On card 1, Stop's dim "Tap to stop" and INK's first word come in as the curtains finish: they are the game starting.
+- **283 (the curtain's sound and the house bed).** The curtain's sound is cut shorter and softened; the house bed loses its timpani roll and keeps its chords. Both are our own edits of logged files, and the log (`design/sound/SOURCES.md`) says so.
+- **284 (his "games are still too easy").** Difficulty across every game is planned as a task of its own (G-25), against his benchmark of games hard enough that you want to return. It is not folded into G-24's B2, which is about being understood.
 - **269 (words changed while building, against the page).**
   - Long jump's card says "Jump as near the / edge as you dare." (the page: "Tap to jump as near / the edge as you dare."). This keeps the card to 12 words with its picture's "PAST IT: NO JUMP". The plate on the edge while you play says EDGE (was THE EDGE), which keeps play to 4 words.
-  - INK keeps a reminder under the lamps while you play, "Colour, not word." (3 words; it replaces G-23's "Tap the ink, not the word.").
+  - INK keeps a reminder under the lamps while you play, "Colour, not word." (3 words; it replaces G-23's "Tap the ink, not the word."). *Withdrawn by ruling 272: the line is gone.*
   - The date reads THU 7 JAN, as the board writes it (the page drew THURSDAY 7 JAN).
   - The all-twelve dial's ends say NONE and ALL 100 (were NOBODY and EVERYONE).
   - Ready on the card is cream, as every Ready is (the page drew it yellow, which is the player's colour).

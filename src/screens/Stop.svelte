@@ -20,7 +20,6 @@
   import Shade from '../components/stage/Shade.svelte';
   import Stage from '../components/stage/Stage.svelte';
   import Tag from '../components/stage/Tag.svelte';
-  import Title from '../components/stage/Title.svelte';
   import TopStage from '../components/stage/TopStage.svelte';
   import TwoButtons from '../components/stage/TwoButtons.svelte';
   import { stopParams } from '../lib/config';
@@ -28,7 +27,7 @@
   import { dareStopCard } from '../lib/rules/dare';
   import { PLAIN_CAPTION, placeOf, stepResult, type StepId, type StepResult } from '../lib/rules/for-day';
   import { signSub } from '../lib/rules/for-scorecard';
-  import { openStopPoints, peekField, stopFields, stopHeadline } from '../lib/rules/for-stop';
+  import { openStopPoints, peekField, stopFields } from '../lib/rules/for-stop';
   import { BAR, stopColumn } from '../lib/rules/for-stop-reveal';
   import { columns, CX, type BulbKind } from '../lib/stage';
   import { tokenMs } from '../lib/tokens';
@@ -181,16 +180,19 @@
   // the offer shows what a look is with an even, faint pile, not the test 100's, and no label over
   // it: No stays blind and nothing on screen claims to be where they stopped (ruling 167)
   const STAND_IN = 3;
+  // the offer's dark overlay and where its shade starts (and the play's), shared with the card's
+  // backdrop so what is behind the curtains is the screen it opens on (ruling 273, review 1). The
+  // reveal's shade is its own (it lays out the score), so it keeps its own number.
+  const OVERLAY = 0.82;
+  const OFFER_SHADE = 520;
+  const PLAY_SHADE = 560;
   const standIn = CX.map(() => STAND_IN);
 
   // the reveal: the test 100's stops today, the one go (three before G-20) on the house, and yours among them
   const crowd = $derived(columns(fields.flat(), 0, 1, BAR, PILE));
   const points = $derived(result ? result.hunch : 0);
-  // G-24 1d (ruling 259): Stop pays the share of the test 100 who stopped somewhere busier than you,
-  // so the headline says which side more of them stopped on, by the score's own comparison (revised
-  // after review 1: a tie at your busyness counts on neither side, so the line is never false); the
-  // plate on your bulb says how many stopped there
-  const factLines = $derived(places.length ? stopHeadline(places[0], fields[0] ?? []) : ['Nobody else', 'played today.']);
+  // ruling 279 (his S1): the reveal has no headline (ruling 259's "More stopped somewhere busier"
+  // confused him); the plate on your bulb says how many stopped there, and the score its place
   const here = $derived(fields.length && mine.length ? Math.round((100 * fields[0].filter((x) => stopColumn(x) === mine[0]).length) / Math.max(1, fields[0].length)) : 0);
   // the card's picture: an uneven house with one quiet seat, the light falling on it (an example,
   // not the day's)
@@ -201,11 +203,17 @@
 
 {#if phase === 'card'}
   <Stage label={`Stop, ${signSub('stop')}: ${LINES.join(' ')}`}>
-    <g data-state="card">
+    <!-- ruling 273: behind the curtains, the screen Stop opens on, from the first frame: with a look
+         to offer, the offer's even stand-in under its dark overlay; with none, the bare house; the
+         tag on both. The offer's question and buttons come once the curtains are open. -->
+    <g data-state="card" data-cards={yesterday ? standIn.join(' ') : none.join(' ')}>
       <TopStage />
       <BulbBar y={204} states={[]} />
-      <House counts={none} />
+      <House counts={yesterday ? standIn : none} />
+      {#if yesterday}<rect x="0" y="252" width="390" height="468" opacity={OVERLAY} style="fill:var(--dark)" />{/if}
+      <Tag label="STOP" gel="var(--stop)" />
       <Footlights y={250} {results} at="stop" />
+      <Shade y={yesterday ? OFFER_SHADE : PLAY_SHADE} />
       <CurtainCard step="stop" lines={LINES} onready={opened}>
         {#snippet picture()}
           <clipPath id="cc-stop-pic"><rect x="40" y="186" width="310" height="250" /></clipPath>
@@ -221,16 +229,16 @@
     </g>
   </Stage>
 {:else if phase === 'offer'}
-  <Stage label="Stop: see where the test 100 stopped?">
+  <Stage label="Stop: see where yesterday's test 100 stopped?">
     <g data-state="offer" data-cards={standIn.join(' ')} bind:this={offerEl}>
       <TopStage />
       <BulbBar y={204} states={[]} />
       <House counts={standIn} />
-      <rect x="0" y="252" width="390" height="468" opacity=".82" style="fill:var(--dark)" />
+      <rect x="0" y="252" width="390" height="468" opacity={OVERLAY} style="fill:var(--dark)" />
       <Tag label="STOP" gel="var(--stop)" />
       <Footlights y={250} {results} at="stop" />
-      <Shade y={520} />
-      <text x="195" y="580" class="t-body line cream mid">See where the test 100 stopped?</text>
+      <Shade y={OFFER_SHADE} />
+      <text x="195" y="580" class="t-body line cream mid">See where yesterday's test 100 stopped?</text>
       <TwoButtons y={606} a="No" b="Show me" ona={() => answer(false)} onb={() => answer(true)} />
     </g>
   </Stage>
@@ -238,7 +246,6 @@
   <Stage label="Stop: where the test 100 stopped, and your score">
     <g data-state="reveal" data-points={points} data-places={JSON.stringify((result.play as { places: number[] }).places)} data-peeked={(result.play as { peeked: boolean }).peeked}>
       <Tag label="STOP" gel="var(--stop)" />
-      <Title lines={factLines} />
       <TopStage />
       <BulbBar y={204} states={CX.map((_, c) => (mine.includes(c) ? 'you' : 'off'))} />
       <House counts={crowd} you={mine} rise />
@@ -264,7 +271,7 @@
       {/each}
       {#if peeked}<Dots x={195} y={239} text="THE TEST 100" size="s" paint="var(--crowd)" wide />{/if}
       <Footlights y={250} {results} at="stop" />
-      <Shade y={560} />
+      <Shade y={PLAY_SHADE} />
       <!-- G-24: the card said it; while you play, the call alone (dim until the light runs) -->
       <g bind:this={tapEl} class="hit" role="button" tabindex="0" aria-label="Stop the light" aria-disabled={phase !== 'running'} data-btn="tap" onpointerdown={press} onclick={click} onkeydown={key}>
         <rect width="390" height="720" fill="transparent" />

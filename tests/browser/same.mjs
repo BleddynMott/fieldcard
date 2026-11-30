@@ -165,6 +165,13 @@ export async function openingSays(b, who, name, n) {
   expect((await b.eval('document.querySelectorAll("svg.stage .t-title:not(.call)").length')) === 0, `${who}: no title at the top on the opening`);
 }
 
+/** G-24 ruling 273: behind the closed curtains, the game's name tag is already drawn, so nothing
+ *  snaps in as they open. */
+export async function tagBehind(b, who, name) {
+  const tags = await b.eval(`[...document.querySelectorAll('[data-tag]')].map((t) => t.dataset.tag)`);
+  expect((await b.eval('!!document.querySelector("[data-curtain=closed]")')) && tags.length === 1 && tags[0] === name, `${who}: the tag ${name} behind the closed curtains, got ${JSON.stringify(tags)}`);
+}
+
 /** G-19 part D: the touch in `act` is heard. Clears the page's sound log, runs act, and expects
  *  every name in `names` among the sounds played (lib/click.ts keeps the last 24 on <html>). */
 export async function heard(b, who, names, act, notNames = []) {

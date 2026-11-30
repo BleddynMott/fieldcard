@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fieldcard · G-24 B1b: the curtains' motion and Stop's result, for your pick</title>
+<style>
+/* Mock-up page: values are written literally here (design/directions/ is exempt). Curtain colours
+   are tokens.css's --curtain-dark, --curtain-shade, --curtain, --curtain-light, --brass-light, --brass. */
+*{box-sizing:border-box}
+body{margin:0;background:#e9e6df;color:#22201c;font:400 16px/1.45 system-ui,sans-serif;padding:28px 28px 80px}
+h1{font-size:28px;margin:0 0 8px} h2{font-size:22px;margin:44px 0 6px;border-top:3px solid #22201c;padding-top:12px}
+p{max-width:900px;margin:6px 0}
+.scroll{overflow-x:auto;padding-bottom:14px} .row{display:flex;gap:22px;margin-top:12px;align-items:flex-start}
+figure{margin:0;flex:none;width:300px}
+figure img,figure svg.phone{display:block;width:300px;height:554px;border-radius:24px;box-shadow:0 8px 24px #0002;background:#0c040a}
+figcaption{font-size:14px;font-weight:700;margin:6px 0 0} figcaption i{font-style:normal;background:#22201c;color:#fff;border-radius:5px;padding:0 6px;margin-right:4px}
+figure.today figcaption i{background:#8a857c}
+.note{font-size:14px;color:#4a443c;font-weight:400;margin-top:2px}
+.pick{background:#f5c518;border-radius:5px;padding:0 6px;font-size:12px;margin-left:4px}
+button{font:700 14px system-ui;border:0;border-radius:999px;padding:8px 16px;background:#22201c;color:#fff;cursor:pointer;margin-top:8px}
+.bar{display:flex;gap:10px;align-items:center;margin-top:10px} .bar button{margin:0}
+.bar label{font-size:14px}
+</style>
+</head>
+<body>
+<h1>G-24 B1b: the curtains' motion and Stop's result</h1>
+<p>Each motion is drawn live over Stop's real screen. Press <b>Ready</b> under a phone, or <b>Play all</b>. <b>Slow</b> plays them at a quarter speed so you can see the cloth move.</p>
+
+<h2>Behind the curtains (ruling 273, not a choice)</h2>
+<p>Why Stop looked odd: while the curtains open, Stop draws bare lit seats with no overlay and no STOP tag. Once they have gone, it swaps to the real screen. The fix: the real screen is behind the curtains from the first frame, so nothing changes when they open. Long jump and INK get their tag the same way.</p>
+<div class="scroll"><div class="row">
+  <figure class="today"><img src="engage-g24b/today-mid-open.png" alt=""><figcaption><i>today</i>behind the curtains, mid-open</figcaption></figure>
+  <figure class="today"><img src="engage-g24b/today-open.png" alt=""><figcaption><i>today</i>after they've gone: the overlay and tag snap in</figcaption></figure>
+  <figure><img src="engage-g24b/behind-fixed.png" alt=""><figcaption><i>fix</i>this screen from the first frame</figcaption></figure>
+</div></div>
+
+<h2>The curtains' motion (ruling 271)</h2>
+<div class="bar"><button id="all">Play all</button><label><input type="checkbox" id="slow"> Slow (×4)</label><label><input type="checkbox" id="snd" checked> Sound</label></div>
+<div class="scroll"><div class="row" id="motions"></div></div>
+<p class="note">The card fades first, as today (0.28 s), and isn't drawn here. The game starts when the cloth has left the screen. Times are at normal speed.</p>
+
+<h2>Stop's result (ruling 275)</h2>
+<p>The headline "More stopped somewhere quieter" goes. Why "10 here" can't explain 34: the score asks how busy it was <i>near</i> each stop (a sliding window), but the seats count stops in 13 columns. On this card, of the test 100, 31 stopped somewhere busier than you, 6 as busy and 63 quieter: 31 + 6 ÷ 2 = 34.</p>
+<div class="scroll"><div class="row">
+  <figure class="today"><img src="engage-g24b/result-today.png" alt=""><figcaption><i>today</i>headline 4 words, plate 3</figcaption></figure>
+  <figure><img src="engage-g24b/result-no-headline.png" alt=""><figcaption><i>S1</i>nothing in its place<div class="note">The seats, your plate and the number. 3 words. It says least about why 34.</div></figcaption></figure>
+  <figure><svg class="phone" viewBox="0 0 390 720" id="s2"></svg><figcaption><i>S2</i>the test 100 in a row, plate kept<div class="note">One mark for each of the 100, busiest spot on the left. The 31 you beat are lit, the 6 as busy are half lit, and you stand between. That row is the caption, drawn. 7 words.</div></figcaption></figure>
+  <figure><svg class="phone" viewBox="0 0 390 720" id="s3"></svg><figcaption><i>S3</i>the row, plate gone <span class="pick">my pick</span><div class="note">As S2 without "YOU · 10 HERE", the number that didn't match. 4 words.</div></figcaption></figure>
+</div></div>
+
+<script>
+const NS = 'http://www.w3.org/2000/svg';
+const W = 390, H = 720, HALF = 198;
+const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+
+// tokens.css --ease-curtain: cubic-bezier(.55, 0, .25, 1)
+function bezier(x1, y1, x2, y2) {
+  const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx, cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+  const X = (t) => ((ax * t + bx) * t + cx) * t, Y = (t) => ((ay * t + by) * t + cy) * t, dX = (t) => (3 * ax * t + 2 * bx) * t + cx;
+  return (x) => { if (x <= 0) return 0; if (x >= 1) return 1; let t = x; for (let i = 0; i < 6; i++) t -= (X(t) - x) / dX(t); return Y(t); };
+}
+const ease = bezier(.55, 0, .25, 1), easeOut = bezier(.2, .7, .3, 1);
+const clamp = (v) => Math.max(0, Math.min(1, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+
+// shared defs: one fold's light across it (valley, ridge, valley), the light falling from above,
+// and the brass braid on the hem
+function defs(svg, id) {
+  const d = el('defs', {}, svg);
+  const g = el('linearGradient', { id: id + 'f', x1: 0, x2: 1, y1: 0, y2: 0 }, d);
+  [[0, '#5a0d1e'], [.22, '#8a1528'], [.5, '#d23a4c'], [.7, '#b3243a'], [1, '#5a0d1e']].forEach(([o, c]) => el('stop', { offset: o, 'stop-color': c }, g));
+  const v = el('linearGradient', { id: id + 'v', x1: 0, x2: 0, y1: 0, y2: 1 }, d);
+  [[0, '#ffe9cf', .10], [.25, '#000', 0], [1, '#000', .55]].forEach(([o, c, a]) => el('stop', { offset: o, 'stop-color': c, 'stop-opacity': a }, v));
+  const deep = el('linearGradient', { id: id + 'd', x1: 0, x2: 1, y1: 0, y2: 0 }, d);
+  [[0, '#000', .7], [.35, '#000', 0], [.65, '#000', 0], [1, '#000', .7]].forEach(([o, c, a]) => el('stop', { offset: o, 'stop-color': c, 'stop-opacity': a }, deep));
+  const F = el('linearGradient', { id: id + 'F', x1: 0, x2: 1, y1: 0, y2: 0 }, d);
+  [[0, '#2a0610'], [.14, '#5a0d1e'], [.34, '#8a1528'], [.5, '#d23a4c'], [.6, '#b3243a'], [.82, '#5a0d1e'], [1, '#2a0610']].forEach(([o, c]) => el('stop', { offset: o, 'stop-color': c }, F));
+  const blur = el('filter', { id: id + 'b', x: '-50%', y: '-5%', width: '200%', height: '110%' }, d); el('feGaussianBlur', { stdDeviation: 7 }, blur);
+  [['sh', 0, 1], ['shR', 1, 0]].forEach(([n, a, b]) => { const g = el('linearGradient', { id: id + n, x1: a, x2: b, y1: 0, y2: 0 }, d); el('stop', { offset: 0, 'stop-color': '#000', 'stop-opacity': .5 }, g); el('stop', { offset: 1, 'stop-color': '#000', 'stop-opacity': 0 }, g); });
+  const s = el('linearGradient', { id: id + 's', x1: 0, x2: 0, y1: 0, y2: 1 }, d);
+  [[0, '#000', 0], [1, '#000', .6]].forEach(([o, c, a]) => el('stop', { offset: o, 'stop-color': c, 'stop-opacity': a }, s));
+}
+
+// a set of fold paths, re-shaped every frame from boundary curves. Each boundary k is
+// { tx, bx, by, bulge }: its top x (at y = top), its foot (bx, by) and how far its middle bows.
+// depth (0..1) darkens the valleys as the cloth bunches.
+function drape(svg, id, n) {
+  const g = el('g', {}, svg);
+  const folds = Array.from({ length: n }, () => ({ face: el('path', { fill: `url(#${id}f)` }, g), deep: el('path', { fill: `url(#${id}d)` }, g), light: el('path', { fill: `url(#${id}v)` }, g) }));
+  const hem = el('path', { fill: 'none', stroke: '#e6c079', 'stroke-width': 3, 'stroke-linejoin': 'round' }, g);
+  const hem2 = el('path', { fill: 'none', stroke: '#a87c3a', 'stroke-width': 1.2, transform: 'translate(0 3)' }, g);
+  return {
+    g,
+    draw(B, top = 0, depth = 0, sag = 0) {
+      let hd = '';
+      for (let i = 0; i < n; i++) {
+        const a = B[i], b = B[i + 1];
+        const ma = (a.tx + a.bx) / 2 + a.bulge, mb = (b.tx + b.bx) / 2 + b.bulge;
+        const my = (top + Math.max(a.by, b.by)) / 2;
+        // the foot of a fold curls under a little: a scallop between the two feet
+        const cx = (a.bx + b.bx) / 2, cy = Math.max(a.by, b.by) + sag;
+        const d = `M${a.tx} ${top} L${b.tx} ${top} Q${2 * mb - (b.tx + b.bx) / 2} ${my} ${b.bx} ${b.by} Q${cx} ${cy} ${a.bx} ${a.by} Q${2 * ma - (a.tx + a.bx) / 2} ${my} ${a.tx} ${top}Z`;
+        folds[i].face.setAttribute('d', d);
+        folds[i].deep.setAttribute('d', d);
+        folds[i].deep.setAttribute('opacity', depth);
+        folds[i].light.setAttribute('d', d);
+        hd += (i === 0 ? `M${a.bx} ${a.by}` : '') + ` Q${cx} ${cy} ${b.bx} ${b.by}`;
+      }
+      hem.setAttribute('d', hd); hem2.setAttribute('d', hd);
+    },
+  };
+}
+
+// M1′'s cloth: each fold edge k (0 at the wing, N at the middle edge) is a chain of points from top
+// to hem. The top is drawn to the wing on --ease-curtain, the middle edge first; every point below
+// follows the one above it on a spring, and is pulled towards the line between its neighbours, so
+// the edge bends in an S and a wave runs down it. Stepped at 240 Hz whatever the frame rate.
+function makeCloth({ N = 6, P = 6, PACK = 44, D = 1100, STAGGER = 300, K = 120, C = 15, STIFF = 70 } = {}) {
+  const rest = (k) => (k * HALF) / N, packed = (k) => -PACK - 26 + (k * PACK) / N;
+  const edges = Array.from({ length: N + 1 }, (_, k) => Array.from({ length: P }, (_, j) => ({ x: rest(k), v: 0, y: (j * H) / (P - 1) })));
+  let now = 0;
+  const top = (k, t) => { const st = ((N - k) / N) * STAGGER; return lerp(rest(k), packed(k), ease(clamp((t - st) / (D - st)))); };
+  return {
+    N,
+    step(t) {
+      const h = 1 / 240;
+      while (now < t) {
+        now = Math.min(t, now + h * 1000);
+        for (let k = 0; k <= N; k++) {
+          const e = edges[k];
+          e[0].x = top(k, now);
+          for (let j = 1; j < P; j++) {
+            const q = e[j], up = e[j - 1].x, mid = j < P - 1 ? (e[j - 1].x + e[j + 1].x) / 2 : up;
+            const a = K * (up - q.x) + STIFF * (mid - q.x) - C * q.v;
+            q.v += a * h; q.x += q.v * h;
+          }
+          // the weighted hem lifts a little as it swings
+          const foot = e[P - 1]; foot.y = H - Math.min(22, Math.abs(foot.v) * .03);
+        }
+      }
+      const bunch = Array.from({ length: N }, (_, i) => clamp(1 - (edges[i + 1][0].x - edges[i][0].x) / (HALF / N)));
+      const done = t > D && edges.every((e) => e.every((q) => q.x < -6));
+      return { edges, bunch, done };
+    },
+  };
+}
+// a smooth path through points (Catmull-Rom as cubics); first: start with M, else continue with L
+function curve(pts, first) {
+  let d = (first ? 'M' : ' L') + `${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+    d += ` C${(p1.x + (p2.x - p0.x) / 6).toFixed(1)} ${(p1.y + (p2.y - p0.y) / 6).toFixed(1)} ${(p2.x - (p3.x - p1.x) / 6).toFixed(1)} ${(p2.y - (p3.y - p1.y) / 6).toFixed(1)} ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+  }
+  return d;
+}
+
+// --- the motions. Each returns { draw(tMs) -> done } over a fresh svg. ---
+const N = 9; // folds a half
+const MOTIONS = [
+  {
+    id: 'M0', name: 'today', today: true, ms: 1100,
+    note: 'Both halves squashed sideways towards the wings, then removed. It reads as a picture being stretched.',
+    make(svg, id) {
+      const L = drape(svg, id, N), R = drape(svg, id, N);
+      const rest = (k, side) => (side ? W - HALF + (k * HALF) / N : (k * HALF) / N);
+      return (t) => {
+        const p = ease(clamp(t / 1100)), s = lerp(1, .14, p);
+        L.draw(Array.from({ length: N + 1 }, (_, k) => { const x = rest(k, 0) * s; return { tx: x, bx: x, by: H, bulge: 0 }; }));
+        R.draw(Array.from({ length: N + 1 }, (_, k) => { const x = W - (W - rest(k, 1)) * s; return { tx: x, bx: x, by: H, bulge: 0 }; }));
+        const done = t >= 1100; L.g.style.display = R.g.style.display = done ? 'none' : '';
+        return done;
+      };
+    },
+  },
+  {
+    id: 'M1', name: 'gathered to the wings (your pick)', ms: 1350,
+    note: 'Pulled from the middle edge, the cloth bunches fold by fold towards the wings. The hem trails the top and swings, the folds deepen as they bunch, and the pile slides out of sight. Like a theatre\'s draw curtain.',
+    make(svg, id) {
+      const L = drape(svg, id, N), R = drape(svg, id, N);
+      const PACK = 30; // the bunched cloth's width, as --curtain-gather (.14) of a half
+      // a spring for each fold's foot, so the hem trails the top and swings past
+      const feet = [0, 1].map((side) => Array.from({ length: N + 1 }, (_, k) => { const x = (k * HALF) / N; return { x, v: 0 }; }));
+      let last = 0;
+      return (t) => {
+        const dt = Math.min(.034, Math.max(0, (t - last) / 1000)); last = t;
+        let done = true;
+        const B = [[], []];
+        let depth = 0;
+        for (let k = 0; k <= N; k++) {
+          // the edge (k = N) moves first; the cloth near the wing waits until the bunch reaches it
+          const start = ((N - k) / N) * 330, p = ease(clamp((t - start) / (1000 - start)));
+          const rest = (k * HALF) / N, packed = -PACK - 14 + (k * PACK) / N;
+          const top = lerp(rest, packed, p);
+          depth = Math.max(depth, p);
+          for (const side of [0, 1]) {
+            const f = feet[side][k];
+            const a = 120 * (top - f.x) - 13 * f.v; f.v += a * dt; f.x += f.v * dt;
+            if (f.x > -3) done = false;
+            const bulge = (f.x - top) * .18;
+            B[side].push(side ? { tx: W - top, bx: W - f.x, by: H, bulge: -bulge } : { tx: top, bx: f.x, by: H, bulge });
+          }
+        }
+        // the folds deepen as they bunch; the hem scallops more
+        L.draw(B[0], 0, depth * .9, 4 + depth * 10);
+        R.draw(B[1].slice().reverse(), 0, depth * .9, 4 + depth * 10);
+        done = done && t > 1000;
+        L.g.style.display = R.g.style.display = done ? 'none' : '';
+        return done;
+      };
+    },
+  },
+  {
+    id: 'M1′', name: 'gathered, heavier and flowing', pick: true, ms: 1400,
+    note: 'Your M1, improved. Each fold is a chain of springs from top to hem, so it bends in an S and a wave runs down it as it moves. Six wide, deep velvet folds a side, a weighted hem that lifts as it swings, a slower and heavier swing, and a soft shadow on the stage beside the edge. In the game as built, two things differ from this drawing: the shadow has no blur (cheaper on a phone) and fades as the edge leaves, and the game starts once the cloth has left the stage, about 1.35 s after the card's fade.',
+    make(svg, id) {
+      const cloth = makeCloth();
+      const shG = el('g', { filter: `url(#${id}b)`, opacity: .8 }, svg), sh = [0, 1].map((side) => el('path', { fill: `url(#${id}${side ? 'shR' : 'sh'})` }, shG));
+      const sides = [0, 1].map(() => {
+        const g = el('g', {}, svg);
+        const folds = Array.from({ length: cloth.N }, () => ({ face: el('path', { fill: `url(#${id}F)` }, g), deep: el('path', { fill: `url(#${id}d)` }, g), light: el('path', { fill: `url(#${id}v)` }, g) }));
+        const band = el('path', { fill: 'none', stroke: '#5a0d1e', 'stroke-width': 16, opacity: .75, transform: 'translate(0 -8)' }, g);
+        const hem = el('path', { fill: 'none', stroke: '#e6c079', 'stroke-width': 4.5 }, g);
+        const hem2 = el('path', { fill: 'none', stroke: '#a87c3a', 'stroke-width': 1.6, transform: 'translate(0 3.5)' }, g);
+        return { g, folds, band, hem, hem2 };
+      });
+      return (t) => {
+        const s = cloth.step(t);
+        for (const side of [0, 1]) {
+          const S = sides[side], mx = (x) => (side ? W - x : x);
+          const B = s.edges.map((pts) => pts.map((p) => ({ x: mx(p.x), y: p.y })));
+          let hd = '';
+          for (let i = 0; i < cloth.N; i++) {
+            const a = B[i], b = B[i + 1];
+            const fa = a[a.length - 1], fb = b[b.length - 1];
+            const cy = Math.max(fa.y, fb.y) + Math.min(5 + 9 * s.bunch[i], Math.abs(fb.x - fa.x) * .3);
+            const d = curve(a, true) + ` Q${(fa.x + fb.x) / 2} ${cy} ${fb.x} ${fb.y}` + curve(b.slice().reverse(), false) + 'Z';
+            S.folds[i].face.setAttribute('d', d); S.folds[i].deep.setAttribute('d', d); S.folds[i].light.setAttribute('d', d);
+            S.folds[i].deep.setAttribute('opacity', .3 + .6 * s.bunch[i]);
+            hd += (i === 0 ? `M${fa.x} ${fa.y}` : '') + ` Q${(fa.x + fb.x) / 2} ${cy} ${fb.x} ${fb.y}`;
+          }
+          S.hem.setAttribute('d', hd); S.hem2.setAttribute('d', hd); S.band.setAttribute('d', hd);
+          // the edge's soft shadow on the stage
+          const lead = B[cloth.N], off = side ? -30 : 30;
+          sh[side].setAttribute('d', curve(lead, true) + curve(lead.map((q) => ({ x: q.x + off, y: q.y })).reverse(), false) + 'Z');
+          S.g.style.display = sh[side].style.display = s.done ? 'none' : '';
+        }
+        return s.done;
+      };
+    },
+  },
+  {
+    id: 'M2', name: 'drawn up in swags', ms: 1500,
+    note: 'One curtain across the stage, hauled up on cords from the hem. It rises in scallops, gathering into heavier swags as it goes, and leaves through the top. Old theatre, grander, a little slower.',
+    make(svg, id) {
+      const NF = 18, CORDS = [0, 65, 130, 195, 260, 325, 390];
+      const C = drape(svg, id, NF);
+      const swags = el('g', {}, svg);
+      const rows = Array.from({ length: 7 }, () => ({ dark: el('path', { fill: 'none', stroke: '#2a0610', 'stroke-width': 6, opacity: .55 }, swags), lit: el('path', { fill: 'none', stroke: '#d23a4c', 'stroke-width': 2, opacity: .7 }, swags) }));
+      const scal = (y, depth) => CORDS.slice(1).map((x, i) => `Q${(x + CORDS[i]) / 2} ${y + depth * 2} ${x} ${y}`).join(' ');
+      return (t) => {
+        const p = ease(clamp(t / 1500));
+        const hemY = lerp(H + 8, -110, p);
+        const depth = 8 + 34 * Math.min(1, p * 2.2);
+        // folds hang straight; their feet follow the scallops (lower between cords)
+        const B = Array.from({ length: NF + 1 }, (_, k) => {
+          const x = (k * W) / NF, seg = Math.min(5, Math.floor(x / 65)), u = (x - CORDS[seg]) / 65;
+          const dip = 4 * u * (1 - u) * depth;
+          return { tx: x, bx: x, by: hemY + dip, bulge: 0 };
+        });
+        C.draw(B, -20, .25 + p * .4, 0);
+        // the gathered rows just above the hem: closer and heavier near it
+        rows.forEach((r, i) => {
+          const y = hemY - 14 - i * (10 + i * 5) * (0.4 + p);
+          const show = p > .03 && y > -40 && i < 2 + p * 9;
+          r.dark.style.display = r.lit.style.display = show ? '' : 'none';
+          if (show) { const d = `M0 ${y} ` + scal(y, depth * (1 - i * .12)); r.dark.setAttribute('d', d); r.lit.setAttribute('d', d); r.lit.setAttribute('transform', 'translate(0 -3)'); }
+        });
+        const done = t >= 1500; C.g.style.display = swags.style.display = done ? 'none' : '';
+        return done;
+      };
+    },
+  },
+  {
+    id: 'M3', name: 'flown out', ms: 950,
+    note: 'One curtain across the stage, flown straight up into the roof. A ripple runs along the hem as it lifts. The quickest, and the plainest.',
+    make(svg, id) {
+      const NF = 18, C = drape(svg, id, NF);
+      return (t) => {
+        const p = ease(clamp(t / 950));
+        const y0 = lerp(H, -60, p), amp = 9 * Math.sin(Math.PI * Math.min(1, p * 1.3));
+        const B = Array.from({ length: NF + 1 }, (_, k) => ({ tx: (k * W) / NF, bx: (k * W) / NF, by: y0 + amp * Math.sin(k * .9 - t / 70), bulge: 0 }));
+        C.draw(B, -20, .2, 6);
+        const done = t >= 950; C.g.style.display = done ? 'none' : '';
+        return done;
+      };
+    },
+  },
+];
+
+const sound = new Audio('../../src/assets/sound/curtain.mp3');
+const players = [];
+const row = document.getElementById('motions');
+MOTIONS.forEach((m, i) => {
+  const fig = document.createElement('figure'); if (m.today) fig.className = 'today';
+  const svg = el('svg', { class: 'phone', viewBox: `0 0 ${W} ${H}` }, fig);
+  el('image', { href: 'engage-g24b/behind-fixed.png', width: W, height: H }, svg);
+  defs(svg, 'c' + i);
+  const cap = document.createElement('figcaption');
+  cap.innerHTML = `<i>${m.id}</i>${m.name}${m.pick ? '<span class="pick">my pick</span>' : ''}<div class="note">${m.note} About ${(m.ms / 1000).toFixed(2)} s.</div>`;
+  const btn = document.createElement('button'); btn.textContent = 'Ready';
+  fig.append(btn, cap); row.appendChild(fig);
+  let draw = null, t0 = 0, raf = 0;
+  const play = () => {
+    cancelAnimationFrame(raf);
+    [...svg.querySelectorAll('g')].forEach((g) => g.remove());
+    draw = m.make(svg, 'c' + i); draw(0);
+    const slow = document.getElementById('slow').checked ? 4 : 1;
+    t0 = performance.now() + 300 * slow; // the card's fade (--dur-card-out, 280 ms) comes first
+    const tick = (now) => { const t = Math.max(0, (now - t0) / slow); if (!draw(t)) raf = requestAnimationFrame(tick); else setTimeout(reset, 1400); };
+    raf = requestAnimationFrame(tick);
+  };
+  const reset = () => { [...svg.querySelectorAll('g')].forEach((g) => g.remove()); draw = m.make(svg, 'c' + i); draw(0); };
+  reset();
+  btn.onclick = () => { if (document.getElementById('snd').checked) { sound.currentTime = 0; sound.play().catch(() => {}); } play(); };
+  players.push(play);
+});
+document.getElementById('all').onclick = () => players.forEach((p) => p());
+
+// --- Stop's result: S2 and S3, the test 100 in a row over the real result screen ---
+// card 43, your stop at 0.9301: busier 123, as busy 23, quieter 254 of 400 (openStopSides),
+// so per 100: 31 busier, 6 as busy, 63 quieter; openStopScore 33.6, shown 34
+function result(svgId, plate) {
+  const svg = document.getElementById(svgId);
+  el('image', { href: plate ? 'engage-g24b/result-no-headline.png' : 'engage-g24b/result-no-plate.png', width: W, height: H }, svg);
+  const g = el('g', {}, svg);
+  el('rect', { x: 0, y: 500, width: W, height: 76, fill: '#0c040a', opacity: .88 }, g);
+  el('text', { x: 24, y: 520, fill: '#ffb884', 'font-family': 'monospace', 'font-size': 11, 'letter-spacing': 2 }, g).textContent = 'THE TEST 100';
+  const x0 = 24, step = 3.36, y = 530;
+  let x = x0;
+  const mark = (fill, h, op) => { el('rect', { x: x.toFixed(2), y: y + (18 - h), width: 2.4, height: h, rx: .6, fill, opacity: op }, g); x += step; };
+  for (let i = 0; i < 31; i++) mark('#73e0e6', 18, 1);
+  for (let i = 0; i < 6; i++) mark('#73e0e6', 18, .45);
+  const youX = x + 1; x += 6;
+  for (let i = 0; i < 63; i++) mark('#5a4a55', 18, .7);
+  el('rect', { x: youX, y: y - 6, width: 4, height: 30, rx: 1, fill: '#f5c518' }, g);
+  el('text', { x: youX + 2, y: y + 38, fill: '#f5c518', 'font-family': 'monospace', 'font-size': 11, 'text-anchor': 'middle', 'letter-spacing': 2 }, g).textContent = 'YOU';
+  // the score moved down a little to make room (sketch)
+}
+result('s2', true);
+result('s3', false);
+</script>
+</body>
+</html>

@@ -7,7 +7,7 @@
 // opens on the card over the closed curtains (X1, 4a); Ready opens them; three lamps count down
 // (4b) and the light runs by itself: no Tap to start; the reveal has no headline but a no-jump's (4c).
 import { expect, launch } from './cdp.mjs';
-import { focusIsWhite, heard, openingSays, railOf, resultSays, rulesServer } from './same.mjs';
+import { focusIsWhite, heard, openingSays, railOf, resultSays, rulesServer, tagBehind } from './same.mjs';
 
 const vite = await rulesServer('jump');
 const b = await launch();
@@ -20,6 +20,7 @@ async function open(card, byKey = false) {
   await b.waitFor('document.querySelector("[data-screen]")?.dataset.screen === "jump"', 4000, 'Long jump to open');
   expect((await state()) === 'ready' && (await b.eval('!!document.querySelector("[data-curtain=closed]")')), 'the card over the closed curtains');
   await openingSays(b, 'Long jump', 'LONG JUMP', 4); // G-18 FL1, G-24 A1
+  await tagBehind(b, 'Long jump', 'LONG JUMP');
   const lines = await b.eval('[...document.querySelectorAll("[data-line]")].map((t) => t.textContent)');
   expect(JSON.stringify(lines) === JSON.stringify(['Jump as near the', 'edge as you dare.']), 'the card\'s line (G-24 4a), got ' + JSON.stringify(lines));
   expect((await b.text()).includes('PAST IT: NO JUMP'), 'the card\'s picture to say what is past the edge');
