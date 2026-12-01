@@ -45,7 +45,8 @@
 - **30 Nov: B2's three review rounds done (the limit), every fix made and checked. Not committed.** Last run in the log.
 - **30 Nov: his "commit b2"; B2 committed.** He looked at the preview and asked what was intended; told that B2 changed how four games open, and that difficulty is G-25.
 - **1 Dec: signed by him, with G-21, G-22 and G-23** ("g24 is good for now"). Not merged.
-- **Next:** the pull request of `g24-engagement` into `main` (G-21 to G-24), when he says. R7 stays to be done. G-25 runs in a new chat.
+- **1 Dec: his "yes": pull request #3 opened, `g24-engagement` into `main` (G-21 to G-24, 22 commits): https://github.com/BleddynMott/fieldcard/pull/3. GitHub reports it mergeable. Not merged.**
+- **Next:** he merges #3 (or says to), then each task's Merge line is filled. R7 stays to be done. G-25 runs in a new chat.
 
 Size: project, and why: it changes how every game is introduced (a new instruction overlay over the curtains on every game), the words on every screen, how a score is captioned, and at least one game's difficulty (INK's clash). Words and rules on every screen are never trivial (CLAUDE.md N01).
 
