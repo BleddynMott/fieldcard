@@ -44,7 +44,8 @@
 - **30 Nov: B2 review round 2 done, its fixes made; round 3 (the last) next.** After the fixes: `ci-checks: all passed` (456 tests), `design-check: pass`, `play-checks: 12 passed`.
 - **30 Nov: B2's three review rounds done (the limit), every fix made and checked. Not committed.** Last run in the log.
 - **30 Nov: his "commit b2"; B2 committed.** He looked at the preview and asked what was intended; told that B2 changed how four games open, and that difficulty is G-25.
-- **Next:** R7 (named check 3): people who have not played, on his phone, the whole card; his verdict recorded here. Then G-24 and G-23 are signed together (ruling 255), and the branch merged. G-25 runs in a new chat.
+- **1 Dec: signed by him, with G-21, G-22 and G-23** ("g24 is good for now"). Not merged.
+- **Next:** the pull request of `g24-engagement` into `main` (G-21 to G-24), when he says. R7 stays to be done. G-25 runs in a new chat.
 
 Size: project, and why: it changes how every game is introduced (a new instruction overlay over the curtains on every game), the words on every screen, how a score is captioned, and at least one game's difficulty (INK's clash). Words and rules on every screen are never trivial (CLAUDE.md N01).
 
@@ -275,9 +276,9 @@ The page offers fixes D1 to D4. My pick is D2 with D3; D1 is the stronger one, k
 - Count's lever and Hide and Seek's lever, which are off the card.
 - A Sunday card. The walk used cards 43 to 45 (Thursday to Saturday), not the Sunday the plan said; Sunday's harder settings were not looked at.
 
-Signed:
+Signed: 1 Dec 2026, on `g24-engagement` (with G-21 to G-23); his words: "the sounds are good. g22 is good. g24 is good for now. Then I will move to g25 in new chat". "For now": named check 3 (R7, people who have not played, on his phone) was not run before he signed; it stays to be done, and G-25 changes the games next.
 Merge:
-User can now:
+User can now: open every game on a card over the curtains that shows the move in a picture and says it in one line, then play with nothing else to read; see "better than N in 100" on every reveal; hear a shorter, softer curtain and the house without its timpani.
 
 ## Log
 

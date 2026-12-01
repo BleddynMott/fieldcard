@@ -119,9 +119,9 @@ hideseek, looking straight at a piece: best play 72 to 100 (median 82); worst pl
 
 **My reading:** A is signed off. D1 to D3 are all rejected: they answered "unclear" with more words. His complaint is the number of sentences on the later screens, so B becomes cutting, not rewording: the openings say the action only, and the crowd appears only where it is the goal. His question on scoring: if every game's number is "how many in 100 you are", then the day's number should be one you can work out from the eight. Round 2 of the page answers both.
 
-Signed:
+Signed: 1 Dec 2026, on `g24-engagement`, together with G-24, as his answer to G-24's question 4 set (ruling 255); his words: "the sounds are good. g22 is good. g24 is good for now. Then I will move to g25 in new chat".
 Merge:
-User can now:
+User can now: read every game's number as how many of the test 100 you beat, and the day as the average of the games, in plainer words on every screen.
 
 ## Log
 

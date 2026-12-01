@@ -51,6 +51,7 @@ Rulings 285 and 286.
 
 ## Restart point
 
+- **1 Dec: G-21 to G-24 signed; G-25 is next, in a new chat, on top of them.**
 - **Next (a new chat):** run D2 and D3 (D1 is answered: his places are high). Start from "What makes a Fieldcard game feel easy" and rulings 285 and 286. The named checks are fixed by his yes.
 
 Signed:

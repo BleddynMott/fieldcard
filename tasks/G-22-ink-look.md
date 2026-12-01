@@ -23,9 +23,9 @@ Size: project, and why: it restyles one game's every screen (opening, play, thre
 1. Options: the page rendered at 390 by 720 for each screen and looked at; his pick recorded.
 2. Build: `bash scripts/ci-checks.sh` → `ci-checks: all passed`; `bash scripts/design-check.sh` → `design-check: pass`; `bash scripts/play-checks.sh` → `play-checks: 12 passed` (`ink.play.mjs` among them); INK's opening, play, G1, G2, G3 and reveal looked at, 390 by 720, before and after. One fresh-context review, CI first.
 
-Signed:
+Signed: 1 Dec 2026, on `g24-engagement` (with G-21, G-23, G-24); his words: "the sounds are good. g22 is good. g24 is good for now. Then I will move to g25 in new chat". Not run before he signed: the one fresh-context review this file's restart point names (his call).
 Merge:
-User can now:
+User can now: play INK on a lit board hung on chains under a hooded lamp, answering on four brass lamps.
 
 ## Log
 

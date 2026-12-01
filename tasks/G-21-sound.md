@@ -53,9 +53,9 @@ Fetched its page and scripts; the sound is one small class in one chunk (`14_ryj
 2. C: every file in `SOURCES.md` with its page, author and licence, each licence read on its page that day; the page rendered in headless Chrome, every button played without a page error, each file decoded; the card's total sound weight stated. The ear is his.
 3. B: `bash scripts/ci-checks.sh` → `ci-checks: all passed`; `bash scripts/design-check.sh` → `design-check: pass`; `bash scripts/play-checks.sh` → `play-checks: N passed`, with a play test that hears each object's sound on its touch. One fresh-context review, CI first.
 
-Signed:
+Signed: 1 Dec 2026, on `g24-engagement` (with G-22 to G-24); his words: "the sounds are good. g22 is good. g24 is good for now. Then I will move to g25 in new chat". His "sounds ok" of 30 Nov (G-24) covered the curtain and the house bed.
 Merge:
-User can now:
+User can now: hear the theatre on every touch: real recorded sounds (CC0, logged in `design/sound/SOURCES.md`) for buttons, lamps, flaps, the lever, right and wrong, the sign and the curtain; the pit band's chords under every screen; the crowd on every reveal, by how many you beat.
 
 ## Log
 
