@@ -1,7 +1,7 @@
 <svelte:options namespace="svg" />
 
 <script lang="ts">
-  // Pair's machine: a shadow screen lit from behind, with sixteen cut-outs on rods (the picked
+  // Pair's machine: a shadow screen lit from behind, with twenty cut-outs on rods (the picked
   // page's pair10). lit: the shape the game lights, a warm lamp and a cream ring (litRing: how bright). mine:
   // your pick, lit yellow from behind. four and crowd: what the four tapped, as teal rings with
   // one small card a person; the crowd's answer is the bright ring. truth: the twin's white ring.
@@ -43,11 +43,18 @@
   const x2 = 352;
   const y1 = 128;
   const y2 = 478;
-  // four rows of four (G-20 ruling 179: sixteen; it was three rows of twelve). Rows 0 and 1 hang
-  // from the top, 2 and 3 stand on the bottom; rows 1 and 3 sit half a place over, so every rod
-  // runs between the shapes of the row it passes, and a rod's three beads end inside the screen
-  const row = (i: number) => Math.floor(i / 4);
-  const pos = (i: number): [number, number] => [72 + (i % 4) * 70 + (row(i) % 2 === 1 ? 35 : 0), 190 + row(i) * 74];
+  // four rows of five (G-23 ruling 238: twenty; G-20 hung four rows of four, sixteen). Rows 0
+  // and 1 hang from the top, 2 and 3 stand on the bottom; rows 1 and 3 sit half a place over, so
+  // every rod runs between the shapes of the row it passes, and a rod's three beads end inside
+  // the screen. Five across is a closer pitch, so the cut-outs and every ring round them are k of
+  // their sixteen-board size.
+  const across = 5;
+  const pitch = 56;
+  const k = 21 / 23;
+  const sz = 23 * k;
+  const R = (r: number) => r * k;
+  const row = (i: number) => Math.floor(i / across);
+  const pos = (i: number): [number, number] => [69 + (i % across) * pitch + (row(i) % 2 === 1 ? pitch / 2 : 0), 190 + row(i) * 74];
 
   // the cloth's folds are the same every day; how each cut-out hangs is the day's own
   const folds = (() => {
@@ -96,42 +103,42 @@
 {#if up}
   <!-- the lamps behind the cloth: the game's on the lit shape, yours on your pick -->
   <g class="lamp-on">
-    <circle cx={pos(lit)[0]} cy={pos(lit)[1]} r="42" opacity=".9" filter="url(#fc-blur14)" style="fill:var(--bulb)" />
-    <circle cx={pos(lit)[0]} cy={pos(lit)[1]} r="26" opacity=".7" filter="url(#fc-blur6)" style="fill:var(--cream)" />
+    <circle cx={pos(lit)[0]} cy={pos(lit)[1]} r={R(42)} opacity=".9" filter="url(#fc-blur14)" style="fill:var(--bulb)" />
+    <circle cx={pos(lit)[0]} cy={pos(lit)[1]} r={R(26)} opacity=".7" filter="url(#fc-blur6)" style="fill:var(--cream)" />
   </g>
   {#if mine >= 0}
     {#key mine}
       <g class="lamp-on" data-mine={mine}>
-        <circle cx={pos(mine)[0]} cy={pos(mine)[1]} r="42" opacity=".95" filter="url(#fc-blur14)" style="fill:var(--you)" />
-        <circle cx={pos(mine)[0]} cy={pos(mine)[1]} r="26" opacity=".7" filter="url(#fc-blur6)" style="fill:var(--you-beam)" />
+        <circle cx={pos(mine)[0]} cy={pos(mine)[1]} r={R(42)} opacity=".95" filter="url(#fc-blur14)" style="fill:var(--you)" />
+        <circle cx={pos(mine)[0]} cy={pos(mine)[1]} r={R(26)} opacity=".7" filter="url(#fc-blur6)" style="fill:var(--you-beam)" />
       </g>
     {/key}
   {/if}
 
   <!-- every mark is light behind the cloth, so it is drawn under the cut-outs: a ring or a card
        never hides a bead, and what a shape is stays readable whatever is marked on it -->
-  <circle cx={pos(lit)[0]} cy={pos(lit)[1]} r="33" fill="none" opacity={litRing} class="ring-cream" />
+  <circle cx={pos(lit)[0]} cy={pos(lit)[1]} r={R(33)} fill="none" opacity={litRing} class="ring-cream" />
   {#each rings as ring (ring.i)}
     {@const [x, y] = pos(ring.i)}
     <g opacity={ring.i === crowd ? 1 : 0.6} data-ring={ring.i} data-cards={ring.k}>
       {#each Array.from({ length: ring.k }, (_, j) => j) as j (j)}
-        <Card x={x + 26 - j * 13} y={y - 32.5} w={12} h={14.5} />
+        <Card x={x + R(26) - j * R(13)} y={y - R(32.5)} w={R(12)} h={R(14.5)} />
       {/each}
-      <circle cx={x} cy={y} r="36" fill="none" class="ring-crowd" />
-      {#if ring.i === crowd}<circle cx={x} cy={y} r="36" fill="none" stroke-width="6" opacity=".45" filter="url(#fc-blur3)" style="stroke:var(--crowd)" />{/if}
+      <circle cx={x} cy={y} r={R(36)} fill="none" class="ring-crowd" />
+      {#if ring.i === crowd}<circle cx={x} cy={y} r={R(36)} fill="none" stroke-width="6" opacity=".45" filter="url(#fc-blur3)" style="stroke:var(--crowd)" />{/if}
     </g>
   {/each}
   {#if said >= 0}
-    <circle cx={pos(said)[0]} cy={pos(said)[1]} r="30" fill="none" stroke-width="2.5" stroke-dasharray="5 5" style="stroke:var(--you-dim)" />
-    <text x={pos(said)[0]} y={pos(said)[1] + (row(said) < 2 ? 44 : -36)} class="t-dots dots-xs cap mid" style="fill:var(--you-dim)">SAID</text>
+    <circle cx={pos(said)[0]} cy={pos(said)[1]} r={R(30)} fill="none" stroke-width="2.5" stroke-dasharray="5 5" style="stroke:var(--you-dim)" />
+    <text x={pos(said)[0]} y={pos(said)[1] + (row(said) < 2 ? R(44) : -R(36))} class="t-dots dots-xs cap mid" style="fill:var(--you-dim)">SAID</text>
   {/if}
   {#if truth >= 0}
-    <circle cx={pos(truth)[0]} cy={pos(truth)[1]} r="38" fill="none" stroke-width="8" opacity=".6" filter="url(#fc-blur6)" style="stroke:var(--truth)" />
-    <circle cx={pos(truth)[0]} cy={pos(truth)[1]} r="38" fill="none" class="ring-truth" data-truth={truth} />
+    <circle cx={pos(truth)[0]} cy={pos(truth)[1]} r={R(38)} fill="none" stroke-width="8" opacity=".6" filter="url(#fc-blur6)" style="stroke:var(--truth)" />
+    <circle cx={pos(truth)[0]} cy={pos(truth)[1]} r={R(38)} fill="none" class="ring-truth" data-truth={truth} />
   {/if}
 
   {#each looks as look, i (i)}
-    <Cutout {look} x={pos(i)[0]} y={pos(i)[1]} to={row(i) < 2 ? y1 : y2} rot={tilts[i]} />
+    <Cutout {look} x={pos(i)[0]} y={pos(i)[1]} to={row(i) < 2 ? y1 : y2} rot={tilts[i]} {sz} />
   {/each}
 {/if}
 
@@ -144,11 +151,11 @@
   {#each looks as look, i (i)}
     {#if ontap && i !== lit}
       <g class="hit" role="button" tabindex="0" aria-label={lookName(look)} aria-pressed={mine === i} data-btn="shape-{i}" onpointerdown={down(i)} onkeydown={key(i)}>
-        <circle cx={pos(i)[0]} cy={pos(i)[1]} r="33" fill="transparent" class="reach" />
+        <circle cx={pos(i)[0]} cy={pos(i)[1]} r={R(33)} fill="transparent" class="reach" />
       </g>
     {:else}
       <g role="img" aria-label={(i === lit ? 'Lit: ' : '') + lookName(look)} data-btn="shape-{i}" data-lit={i === lit ? '' : undefined}>
-        <circle cx={pos(i)[0]} cy={pos(i)[1]} r="33" fill="transparent" />
+        <circle cx={pos(i)[0]} cy={pos(i)[1]} r={R(33)} fill="transparent" />
       </g>
     {/if}
   {/each}

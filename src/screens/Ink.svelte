@@ -1,18 +1,24 @@
 <script lang="ts">
   // INK, the Stroop game (G-20 part F; design/directions/stroop-g19.html, P1 with G1 to G3 by
-  // card). A colour word on a pale board, painted in an ink that names it or another: tap the
-  // lamp of the ink, not the word. Twelve words, the next on as the finger lands. Then one guess
-  // about everyone, before your own result: G1 how much slower everyone was on a clash (a dial),
-  // G2 a drawing of everyone's time a clashing word (the read's Draw), G3 how many got all twelve
-  // right (Find's dial). The reveal is on the guess's own picture: everyone's answer, your guess,
-  // your own number, and your result in H2's form. Every number comes from lib/rules/for-ink.ts:
-  // this file only asks and shows.
+  // card; its look G-22 I1 and J2). A colour word on a pale board hung on chains, painted in an
+  // ink that names it or another: tap the lamp of the ink, not the word. Twelve words, the next on
+  // as the finger lands; the board turns over for the guess and the reveal. Then one guess about
+  // the test 100, before your own result. Since G-24 (his G1) every card asks G3, how many got all
+  // twelve right (Find's dial); G1 (how much slower on a clash, a dial) and G2 (a drawing of their
+  // time a clashing word) stay drawable here for config's forms. It opens on its card over the
+  // closed curtains (X1, 7a). Every number comes from lib/rules/for-ink.ts: this file only asks and shows.
   import { onDestroy } from 'svelte';
   import { click } from '../lib/click';
   import Dial from '../components/find/Dial.svelte';
   import Draw from '../components/read/Draw.svelte';
   import InkBoard from '../components/ink/Board.svelte';
   import InkLamps from '../components/ink/Lamps.svelte';
+  import InkBackdrop from '../components/ink/Backdrop.svelte';
+  import InkBoardBack from '../components/ink/BoardBack.svelte';
+  import InkDefs from '../components/ink/Defs.svelte';
+  import InkHood from '../components/ink/Hood.svelte';
+  import InkRig from '../components/ink/Rig.svelte';
+  import InkWings from '../components/ink/Wings.svelte';
   import Button from '../components/stage/Button.svelte';
   import FlapNumber from '../components/stage/FlapNumber.svelte';
   import NextButton from '../components/stage/NextButton.svelte';
@@ -21,9 +27,9 @@
   import Tag from '../components/stage/Tag.svelte';
   import Title from '../components/stage/Title.svelte';
   import Footlights from '../components/understood/Footlights.svelte';
-  import Opening from '../components/understood/Opening.svelte';
-  import Result from '../components/understood/Result.svelte';
-  import { stepBetter, type StepId, type StepResult } from '../lib/rules/for-day';
+  import CurtainCard from '../components/understood/CurtainCard.svelte';
+  import Score from '../components/stage/Score.svelte';
+  import { PLAIN_CAPTION, type StepId, type StepResult } from '../lib/rules/for-day';
   import { dialOf, inkAxis, inkCard, inkColumn, inkDrawFact, inkExample, inkForm, inkGuessScore, inkRevealWords, inkOutcome, inkParams, inkPile, type InkGuess, type InkOutcome, type InkTap } from '../lib/rules/for-ink';
   import type { DrawScore } from '../lib/rules/for-read';
   import type { StrokePoint } from '../lib/rules/read';
@@ -50,12 +56,15 @@
   let out = $state<InkOutcome | null>(null);
   let said = $state<InkGuess | null>(null);
 
-  function ready() {
+  let keyed = false; // the card's Ready came from a keyboard: the first lamp takes the focus (review 1)
+  function ready(byKey = false) {
     if (phase !== 'ready') return;
+    keyed = byKey;
     // marked started before any word shows, so a reload cannot buy a second look
     onstart();
     phase = 'play';
     show();
+    if (keyed) requestAnimationFrame(() => document.querySelector<SVGGElement>('[data-btn=ink-0]')?.focus({ preventScroll: true }));
   }
 
   /** A word goes up: its clock starts when it is painted, and it runs out after the day's wordMs. */
@@ -88,7 +97,7 @@
     if (phase !== 'play') return;
     const now = performance.now();
     const at = stamp > shownAt && stamp <= now ? stamp : now;
-    click('lamp'); // the lamp clicks on the tap itself (G-19 part D)
+    click(i === day.words[k].ink ? 'right' : 'wrong'); // the answer is known at once: bell or buzzer, on the tap itself (G-21 W3)
     lit = i;
     answer(i, at - shownAt);
   }
@@ -124,9 +133,9 @@
   }
 
   const points = $derived(out ? out.result.hands + out.result.hunch : 0);
-  const better = $derived(out ? stepBetter(card, 'ink', points) : 0);
   // the dial's ends, by guess
-  const ends = $derived(form === 'slower' ? ['SAME SPEED', `${P.slowerMax}% SLOWER`] : ['NOBODY', 'EVERYONE']);
+  // G-24: the all-twelve dial runs from none of the test 100 to all of them
+  const ends = $derived(form === 'slower' ? ['SAME SPEED', `${P.slowerMax}% SLOWER`] : ['NONE', 'ALL 100']);
   // the dial's marks and the reveal's words come from the rules (review 36)
   const dialForm = $derived(form === 'slower' ? 'slower' : 'all');
   const truthDial = $derived(out && typeof out.guess.truth === 'number' ? dialOf(dialForm, out.guess.truth) : null);
@@ -135,22 +144,29 @@
   const words = $derived(out && said && said.form !== 'draw' ? inkRevealWords(said.form, typeof out.guess.truth === 'number' ? out.guess.truth : null, said.value, out.tally) : null);
   const title = $derived.by(() => {
     if (!out) return [''];
+    // G-24 7c (his pick): your taps, then your guess against the truth, two short lines
+    if (said?.form === 'all' && typeof out.guess.truth === 'number') return [`${out.tally.right} of ${day.words.length} right.`, `Said ${said.value}, was ${out.guess.truth}.`];
     if (words) return words.title;
     const t = out.guess.truth;
     return t === null || !Array.isArray(t) ? ['Nobody played.'] : inkDrawFact(t);
   });
-  const mine = $derived.by(() => {
-    if (!out) return '';
-    if (words) return words.mine;
-    return out.tally.clashMs === null ? 'You got no clash right.' : `Yours: ${(out.tally.clashMs / 1000).toFixed(2)} s a clash.`;
-  });
   const example = $derived(inkExample(day));
-  const asks = { slower: 'How much slower was everyone on a clash?', all: 'How many got all twelve right?', draw: 'Draw everyone’s time a clashing word.' } as const;
-  const askLines = { slower: ['How much slower', 'was everyone?'], all: ['How many got', 'all twelve right?'], draw: [] } as Record<string, string[]>;
-  const askSubs = { slower: 'On a clashing word, than a matching one.', all: 'Of everyone who played today.', draw: '' } as Record<string, string>;
+  const asks = { slower: 'How much did a clash slow everyone?', all: 'How many of the test 100 got all twelve right?', draw: 'Draw everyone’s time a clashing word.' } as const;
+  // G-23 B18, B19: the question alone
+  // G-24 G1 (his pick): the only guess on the card is all twelve, asked of the test 100
+  const askLines = { slower: ['How much did a clash', 'slow everyone?'], all: ['How many of the test 100', 'got all 12 right?'], draw: [] } as Record<string, string[]>;
+  const askSubs = { slower: '', all: '', draw: '' } as Record<string, string>;
   const word = $derived(day.words[Math.min(k, day.words.length - 1)]);
   const pile = $derived(form === 'draw' ? inkPile(card) : null);
-  const label = $derived({ ready: 'INK: get ready', play: `INK: word ${k + 1} of ${day.words.length}, tap its ink`, guess: `INK: ${asks[form]}`, reveal: 'INK: everyone, and you' }[phase]);
+  // J2's geometry (G-22): the board's back and the dial set into it. The guess keeps its dial where
+  // it was (cy 452, r 150), so the needle is pushed where the finger learned it; the board grows to
+  // hold it and the FlapNumber under it. The reveal's dial sits a little lower, as drawn.
+  const back = $derived.by(() =>
+    phase === 'reveal'
+      ? { x1: 26, y1: 300, x2: 364, y2: 524, hz: 470, front: 528, cy: 478, r: 128, chains: [[96, 230, 72, 296], [294, 230, 318, 296]] as [number, number, number, number][] }
+      : { x1: 20, y1: 266, x2: 370, y2: 586, hz: 540, front: 596, cy: 452, r: 150, chains: [[96, 230, 80, 262], [294, 230, 310, 262]] as [number, number, number, number][] },
+  );
+  const label = $derived({ ready: 'INK: get ready', play: `INK: word ${k + 1} of ${day.words.length}, tap its ink`, guess: `INK: ${asks[form]}`, reveal: 'INK: the test 100, and you' }[phase]);
 </script>
 
 {#if (phase === 'guess' || phase === 'reveal') && form === 'draw' && pile}
@@ -164,10 +180,8 @@
     ask={['Draw everyone’s', 'time a clash.']}
     askSub="Quick on the left. Deeper is more people."
     fact={title}
-    factSub={mine}
     aria="The seats: drag across them to draw everyone's time a clashing word, quick to slow"
     name="INK"
-    sim
     you={out?.tally.clashMs != null ? inkColumn(out.tally.clashMs) : null}
     scorer={drawScore}
     onfinish={(_, play) => finish({ form: 'draw', stroke: play.stroke })}
@@ -178,36 +192,39 @@
 {:else}
   <Stage {label}>
     <g data-ink={phase} data-form={form}>
+      <InkDefs />
       <rect width="390" height="720" style="fill:var(--stage-dark)" />
-      <ellipse cx="195" cy="250" rx="260" ry="190" opacity=".16" filter="url(#fc-blur14)" style:fill={gel} />
       {#if phase === 'ready' || phase === 'play'}
+        <!-- I1 (G-22): the board hung on chains from a batten, one hood lighting it from above,
+             its light falling over the board to the boards -->
+        <InkBackdrop hz={398} front={452} wash={0.22} />
+        <path d="M178 70 H212 L360 452 H30Z" fill="url(#fc-ink-cone)" opacity=".55" />
+        <ellipse cx="195" cy="250" rx="200" ry="150" opacity=".2" filter="url(#fc-blur14)" style:fill={gel} />
+        <ellipse cx="195" cy="430" rx="170" ry="22" opacity=".45" filter="url(#fc-blur14)" style:fill={gel} />
+        <InkRig batten={96} chains={[[88, 98, 60, 146], [302, 98, 330, 146]]} />
         <!-- the opening shows an example, RED in blue ink, never the day's first word: no word is
              seen before its clock starts -->
         <InkBoard word={phase === 'ready' ? example.word : word.word} ink={phase === 'ready' ? example.ink : word.ink} dim={phase === 'ready'} at={phase === 'play' ? k : null} of={day.words.length} />
+        <InkHood x={195} y={76} />
+        <InkWings y2={452} />
         <Footlights y={444} {results} at="ink" />
-        <InkLamps y={530} {lit} flash={taps.length} ontap={phase === 'play' ? tap : undefined} />
-        <Shade y={590} />
-        {#if phase === 'ready'}
-          <Opening step="ink" line="Tap the ink, not the word." y={614} />
-          <Button y={630} label="Ready" onclick={ready} id="ready" />
-        {:else}
-          <Tag label="INK" {gel} />
-          <text x="195" y="640" class="t-body line cream mid" data-line>Tap the ink, not the word.</text>
-        {/if}
-      {:else}
+        <InkLamps y={538} {lit} flash={taps.length} ontap={phase === 'play' ? tap : undefined} />
+        <Shade y={596} />
+        <!-- ruling 273: the tag from the first frame; ruling 272: nothing to read once the curtains are
+             open (the card said it), so "Colour, not word." is gone -->
         <Tag label="INK" {gel} />
-        {#if phase === 'guess'}
-          <Title lines={askLines[form]} sub={askSubs[form]} />
-        {:else}
-          <Title lines={title} sub={mine} subTone="you" />
-          <!-- everyone's answer is the simulated crowd's, said by it (review 9) -->
-          <text x="24" y="162" class="t-dots dots-xs cap" style="fill:var(--crowd)" data-sim>SIMULATED CROWD</text>
-        {/if}
-        <Footlights y={208} {results} at="ink" />
+      {:else}
+        <!-- J2 (G-22): the same board turned over on its pivots, the guess's dial set into its
+             plank back, under the same hood -->
+        <InkBackdrop top={218} hz={back.hz} front={back.front} wash={0.18} />
+        <path d="M178 226 H212 L370 {back.front} H20Z" fill="url(#fc-ink-cone)" opacity=".45" />
+        <ellipse cx="195" cy={back.front - 18} rx="170" ry="18" opacity=".45" filter="url(#fc-blur14)" style:fill={gel} />
+        <InkRig batten={228} chains={back.chains} />
+        <InkBoardBack x1={back.x1} y1={back.y1} x2={back.x2} y2={back.y2} />
         <Dial
           cx={195}
-          cy={phase === 'reveal' ? 470 : 452}
-          r={phase === 'reveal' ? 128 : 150}
+          cy={back.cy}
+          r={back.r}
           at={phase === 'reveal' && saidDial !== null ? saidDial : dial}
           crowd={phase === 'reveal' ? truthDial : null}
           own={phase === 'reveal' ? ownDial : null}
@@ -215,10 +232,23 @@
           label={asks[form]}
           valuetext={form === 'slower' ? `${pct}% slower` : `${dial} in 100`}
         />
-        <text x={195 - (phase === 'reveal' ? 128 : 150) - 20} y={(phase === 'reveal' ? 470 : 452) + 36} class="t-dots dots-xs cap" style="fill:var(--mute)">{ends[0]}</text>
-        <text x={195 + (phase === 'reveal' ? 128 : 150) + 20} y={(phase === 'reveal' ? 470 : 452) + 36} text-anchor="end" class="t-dots dots-xs cap" style="fill:var(--cream)">{ends[1]}</text>
+        <text x={195 - back.r - 20} y={back.cy + 36} class="t-dots dots-xs cap" style="fill:var(--mute)">{ends[0]}</text>
+        <text x={195 + back.r + 20} y={back.cy + 36} text-anchor="end" class="t-dots dots-xs cap" style="fill:var(--cream)">{ends[1]}</text>
+        <InkWings y2={back.front} w={18} top={218} />
+        <InkHood x={195} y={238} s={0.85} />
+        <rect x="0" y="208" width="390" height="10" style="fill:var(--socket)" />
+        <rect x="0" y="208" width="390" height="2.4" fill="url(#fc-brass)" />
+        <rect x="0" y="216" width="390" height="2" opacity=".6" style="fill:var(--brass-deep)" />
+        <Footlights y={208} {results} at="ink" />
+        <Tag label="INK" {gel} />
         {#if phase === 'guess'}
-          <FlapNumber cx={195} y={500} value={form === 'slower' ? pct : dial} w={60} h={66} digits={2} window />
+          <Title lines={askLines[form]} sub={askSubs[form]} />
+        {:else}
+          <!-- G-23 B20: the crowd's fact alone; your guess is on the dial as SAID -->
+          <Title lines={title} />
+        {/if}
+        {#if phase === 'guess'}
+          <FlapNumber cx={195} y={500} value={form === 'slower' ? pct : dial} w={60} h={66} digits={2} window step="clock" />
           <Shade y={596} />
           <Button y={634} label={!moved ? 'Push the needle' : form === 'slower' ? `${pct}% slower` : `${dial} in 100`} disabled={!moved} onclick={lock} id="lock" />
         {:else}
@@ -227,14 +257,22 @@
         {/if}
       {/if}
     </g>
+    {#if phase === 'ready'}
+      <!-- G-24 X1 and 7a: the card over the closed curtains; the example is RED in blue, its lamp lit -->
+      <CurtainCard step="ink" lines={['Tap the colour you see,', 'not the word.']} onready={ready}>
+        {#snippet picture()}
+          <g transform="translate(39 76) scale(.8)" data-example><InkBoard word={example.word} ink={example.ink} dim={false} at={null} of={day.words.length} /></g>
+          <g transform="translate(39 -22) scale(.8)"><InkLamps y={538} lit={example.ink} flash={1} /></g>
+        {/snippet}
+      </CurtainCard>
+    {/if}
   </Stage>
 {/if}
 
 {#snippet result()}
   <g class="lamp-on">
-    <!-- INK pays 0 to 200: say what the points are made of (review 10) -->
-    <text x="30" y="566" class="t-dots dots-xs cap" style="fill:var(--you-dim)" data-ink-split>HANDS {out?.result.hands ?? 0} · HUNCH {out?.result.hunch ?? 0}</text>
-    <Result {points} {better} />
+    <!-- G-23: INK pays one number, 0 to 100, like every game (ruling 241) -->
+    <Score value={points} caption={PLAIN_CAPTION} better />
     <NextButton onclick={onnext} />
   </g>
 {/snippet}

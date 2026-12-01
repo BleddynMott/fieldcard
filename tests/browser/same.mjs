@@ -29,24 +29,18 @@ const noLarge = async (b, who) => expect((await b.eval('document.querySelectorAl
 /** The paint a token gives, as the browser computes it. */
 const paintOf = (b, token) => b.eval(`(() => { const e = document.createElementNS('http://www.w3.org/2000/svg', 'text'); e.style.fill = 'var(--${token})'; document.querySelector('svg.stage').append(e); const f = getComputedStyle(e).fill; e.remove(); return f; })()`);
 
-/** Ruling 122: the shared Button at y 630, labelled Ready, with one line of instruction as the
- *  title's sub line. */
-export async function readyInPlace(b, who, line) {
-  const got = await face(b, 'ready');
-  expect(same(got, ['Ready', 45, 630, 300]), `${who}: the Ready button to be the shared one at (45, 630), 300 wide, got ${JSON.stringify(got)}`);
-  const subs = await b.eval(`[...document.querySelectorAll('svg.stage text.t-body.sub')].map((t) => t.textContent)`);
-  expect(subs.length === 1 && subs[0] === line, `${who}: one line of instruction over Ready, "${line}", got ${JSON.stringify(subs)}`);
-  await noLarge(b, who);
-}
-
-/** Ruling 123 and 128: Next is the shared NextButton at (206, 604); what the step paid is the
- *  shared Score at (28, 652), captioned, and it says SIMULATED CROWD. Returns the score as shown. */
+/** Ruling 123 and 128, G-23 D4 (ruling 246): Next is the shared NextButton at (206, 604); what
+ *  the step paid is the shared Score at (28, 652) with its caption beside it (or under it when it
+ *  would reach Next); a reveal no longer says SIMULATED CROWD. Returns the score as shown. */
 export async function revealInPlace(b, who) {
   const next = await face(b, 'next');
   expect(same(next, ['Next', 206, 604, 160]), `${who}: Next to be the shared one at (206, 604), 160 wide, got ${JSON.stringify(next)}`);
-  const s = await b.eval(`(() => { const t = document.querySelector('[data-score]'); if (!t) return null; return { number: t.dataset.score, x: Number(t.getAttribute('x')), y: Number(t.getAttribute('y')), cls: t.getAttribute('class'), fill: getComputedStyle(t).fill, caption: t.nextElementSibling?.nextElementSibling?.textContent ?? '' }; })()`);
-  expect(s && s.x === 28 && s.y === 652 && s.cls.includes('dots-score'), `${who}: what the step paid to be the shared Score at (28, 652), got ${JSON.stringify(s)}`);
-  expect(s.caption.endsWith(' · SIMULATED CROWD'), `${who}: the score's caption to end SIMULATED CROWD, got "${s.caption}"`);
+  const s = await b.eval(`(() => { const t = document.querySelector('[data-score]'); if (!t) return null; return { number: t.dataset.score, x: Number(t.getAttribute('x')), y: Number(t.getAttribute('y')), cls: t.getAttribute('class'), fill: getComputedStyle(t).fill, caption: document.querySelector('[data-caption]')?.textContent ?? '' }; })()`);
+  // G-24 N1: with a line under it (after the lever) the number sits 10 higher, so both clear the foot
+  const y = (await b.eval('!!document.querySelector("[data-sub]")')) ? 642 : 652;
+  expect(s && s.x === 28 && s.y === y && s.cls.includes('dots-score'), `${who}: the score to be the shared Score at (28, ${y}), got ${JSON.stringify(s)}`);
+  expect(s.caption !== '' && !s.caption.includes('SIMULATED CROWD'), `${who}: the score captioned, without SIMULATED CROWD (G-23), got "${s.caption}"`);
+  expect(!(await b.text()).includes('SIMULATED CROWD'), `${who}: no SIMULATED CROWD on a reveal (G-23 ruling 246)`);
   expect(!/^\+/.test(s.number) && !/^-/.test(s.number), `${who}: no plus sign and a true minus on the big number, got "${s.number}"`);
   await noLarge(b, who);
   return s;
@@ -56,7 +50,7 @@ export async function revealInPlace(b, who) {
  *  words, on whatever state it is called on. */
 export async function noLever(b, who) {
   const got = await b.eval(`({ levers: document.querySelectorAll('[data-btn=bank], [data-btn=double]').length, text: document.querySelector('svg.stage').textContent })`);
-  expect(got.levers === 0 && !got.text.includes('Sure of 50?') && !got.text.includes('All in order?') && !/BANKED|DOUBLED|UNDER 50|NOT ALL IN ORDER|DOUBLE LOST/.test(got.text), `${who}: no lever and none of its words (one lever a day, on Pair)`);
+  expect(got.levers === 0 && !got.text.includes('Sure of 50?') && !got.text.includes('Found it, and quick?') && !got.text.includes('All in order?') && !/BANKED|DOUBLED|MISSED|UNDER 50|NOT ALL IN ORDER|DOUBLE LOST/.test(got.text), `${who}: no lever and none of its words (one lever a day, on Pair)`);
 }
 
 /** Ruling 125: the lever asks at the same size and place on every step that has one; the words
@@ -64,28 +58,34 @@ export async function noLever(b, who) {
 export async function leverAsks(b, who, ask = { title: 'Sure of 50?', sub: 'Right is a score of 50 or more.' }) {
   const t = await b.eval(`({ titles: [...document.querySelectorAll('svg.stage text.t-title')].filter((t) => /title-/.test(t.getAttribute('class'))).map((t) => [t.textContent, /title-(\\w)/.exec(t.getAttribute('class'))[1], Number(t.getAttribute('x')), Number(t.getAttribute('y'))]), subs: [...document.querySelectorAll('svg.stage text.t-body.sub')].map((t) => t.textContent) })`);
   expect(same(t.titles, [[ask.title, 'm', 24, 88]]), `${who}: the lever's title to be "${ask.title}" at m, at (24, 88), got ${JSON.stringify(t.titles)}`);
-  expect(same(t.subs, [ask.sub]), `${who}: the lever's sub line, got ${JSON.stringify(t.subs)}`);
+  expect(same(t.subs, ask.sub ? [ask.sub] : []), `${who}: the lever's sub line, got ${JSON.stringify(t.subs)}`);
   const words = await b.eval(`['bank', 'double'].map((c) => { const x = document.querySelector('[data-btn=' + c + '] text'); return [x.textContent, Number(x.getAttribute('x')), Number(x.getAttribute('y'))]; })`);
   expect(same(words, [['Bank', 103, 608], ['Double', 287, 608]]), `${who}: the shared lever at its own place, got ${JSON.stringify(words)}`);
 }
 
 /**
- * Ruling 124: after the lever the big number is what the step paid in its own bucket, in the
- * loss paint only for a lost double; the caption is leverCaption(base, right, choice), worked out
- * by the caller in Node from the rules, and nothing else; keep or switch's Hunch, where it is
- * not 0, is one line under it. hunch: a number where the step has keep or switch, else omitted.
+ * Ruling 124, G-24 N1 and L1 (rulings 253, 264): the big number is your place, "BETTER THAN" over
+ * it and IN 100 beside it, always in your yellow. After the lever (choice not null) the number is
+ * the base and the lever's word goes under it, leverCaption(base, right, choice) as `caption`,
+ * worked out by the caller in Node, with what it paid unless it banked right ("DOUBLED: 200"),
+ * in the loss paint for a lost double. With no lever the number is what the step paid.
  */
-export async function paidSays(b, who, { paid, caption, choice, right, hunch }) {
+export async function paidSays(b, who, { paid, base = paid, caption, choice, right }) {
   const s = await revealInPlace(b, who);
-  const want = String(paid).replace('-', '−');
-  expect(s.number === want, `${who}: the big number to be what the step paid, ${want}, got ${s.number}`);
-  expect(s.caption === `${caption} · SIMULATED CROWD`, `${who}: the caption to be leverCaption's "${caption}" and SIMULATED CROWD, got "${s.caption}"`);
-  const lost = choice === 'double' && !right;
-  expect(s.fill === (await paintOf(b, lost ? 'lose' : 'you')), `${who}: the big number to be in ${lost ? 'the loss paint' : 'your yellow'}`);
-  const line = await b.eval(`(() => { const h = document.querySelector('[data-hunch-line]'); return h ? h.textContent.replace(/\\s+/g, ' ').trim() : ''; })()`);
-  const said = hunch ? `KEEP OR SWITCH · HUNCH ${hunch > 0 ? '+' : '−'}${Math.abs(hunch)}` : '';
-  expect(line === said, `${who}: the Hunch line to be "${said}", got "${line}"`);
-  expect((await b.text()).includes('HUNCH') === !!hunch, `${who}: Hunch to be said when it is not 0, and only then`);
+  const want = String(choice ? base : paid).replace('-', '−');
+  expect(s.number === want, `${who}: the big number to be ${want}, got ${s.number}`);
+  expect(s.caption === 'IN 100', `${who}: the caption to be IN 100, got "${s.caption}"`);
+  expect((await b.eval('document.querySelector("[data-lead]")?.textContent ?? ""')) === 'BETTER THAN', `${who}: BETTER THAN over the number (G-24 N1)`);
+  const sub = !choice ? '' : choice === 'bank' && right ? caption : `${caption}: ${String(paid).replace('-', '−')}`;
+  // and it ends clear of Next (review 1: DOUBLE LOST: −100 POINTS ran under it)
+  if (sub) expect((await b.eval('(() => { const t = document.querySelector("[data-sub]"); const r = t.getBBox(); return r.x + r.width; })()')) < 206, `${who}: the line under the number to end before Next`);
+  // and the longest it can be, whatever this run's stake was (review 2): DOUBLE LOST: −100
+  if (sub) expect((await b.eval('(() => { const t = document.querySelector("[data-sub]"); const c = t.cloneNode(); c.textContent = "DOUBLE LOST: −100"; t.after(c); const r = c.getBBox(); c.remove(); return r.x + r.width; })()')) < 206, `${who}: the longest line under the number to end before Next`);
+  const got = await b.eval('(() => { const t = document.querySelector("[data-sub]"); return t ? [t.textContent, getComputedStyle(t).fill] : ["", ""]; })()');
+  expect(got[0] === sub, `${who}: the line under the number to be "${sub}", got "${got[0]}"`);
+  if (sub) expect(got[1] === (await paintOf(b, choice === 'double' && !right ? 'lose' : 'cream')), `${who}: the line under the number in ${choice === 'double' && !right ? 'the loss paint' : 'cream'}`);
+  expect(s.fill === (await paintOf(b, 'you')), `${who}: the big number in your yellow`);
+  expect(!(await b.text()).includes('HUNCH'), `${who}: no Hunch line (G-23 ruling 245)`);
   return s;
 }
 
@@ -125,50 +125,102 @@ export async function doubleTapStays(b, x, y, screen, who) {
   expect(on === screen, `${who}: a double tap to leave the reveal up, not press Next (still on ${screen}), got ${on}`);
 }
 
-/** G-18 H2: a reveal's result in one form: the points with POINTS, the small dial with its needle
- *  at your place in the crowd at this game, and the line "BETTER THAN N IN 100 · SIMULATED
- *  CROWD"; Next in its place. better is worked out by the caller in Node (stepBetter). */
-export async function resultSays(b, who, { points, better }) {
-  const next = await face(b, 'next');
-  expect(same(next, ['Next', 206, 604, 160]), `${who}: Next to be the shared one at (206, 604), 160 wide, got ${JSON.stringify(next)}`);
-  const r = await b.eval(`(() => { const g = document.querySelector('[data-result-points]'); if (!g) return null; const m = g.querySelector('[data-meter]'); return { points: Number(g.dataset.resultPoints), better: Number(g.dataset.resultBetter), shown: g.querySelector('[data-score]').textContent, word: [...g.querySelectorAll('text')].some((t) => t.textContent === 'POINTS'), meter: Number(m.dataset.meter), lit: m.querySelectorAll('.bulb.lit').length, needle: !!m.querySelector('[data-needle]'), line: g.querySelector('[data-result-line]').textContent }; })()`);
-  expect(r, `${who}: the result in H2's form`);
-  expect(r.points === points && r.shown === String(points).replace('-', '−') && r.word, `${who}: the points to be ${points}, with POINTS, got ${JSON.stringify(r)}`);
-  expect(r.better === better && r.meter === better && r.needle, `${who}: the dial's needle at ${better}, got ${JSON.stringify(r)}`);
-  expect(r.lit === Math.floor(better / 10) + 1, `${who}: the dial's bulbs lit up to ${better} (${Math.floor(better / 10) + 1}), got ${r.lit}`);
-  // where the needle points, read from its drawing: LAST is left, BEST is right, half way is up
-  const tip = await b.eval(`(() => { const d = document.querySelector('[data-result-points] [data-needle]').getAttribute('d'); const n = d.match(/-?[\\d.]+/g).map(Number); const ends = [...document.querySelectorAll('[data-result-points] [data-meter] text')].map((t) => [t.textContent, Number(t.getAttribute('x'))]); return { cx: n[0], cy: n[1], x: n[2], y: n[3], ends }; })()`);
-  const angle = (Math.atan2(tip.cy - tip.y, tip.x - tip.cx) * 180) / Math.PI; // 180 at LAST, 0 at BEST
-  expect(Math.abs(angle - 180 * (1 - better / 100)) < 2, `${who}: the needle to point at ${better} of LAST to BEST, got ${angle.toFixed(1)} degrees`);
-  expect(tip.ends[0][0] === 'LAST' && tip.ends[1][0] === 'BEST' && tip.ends[0][1] < tip.ends[1][1], `${who}: LAST on the left and BEST on the right, got ${JSON.stringify(tip.ends)}`);
-  expect(r.line === `BETTER THAN ${better} IN 100 · SIMULATED CROWD`, `${who}: the line, got "${r.line}"`);
-  await noLarge(b, who);
+/** G-24 N1 (his pick, ruling 253): a reveal's result in one form: "BETTER THAN" over the number,
+ *  IN 100 beside it, no dial; Next in its place. points is worked out by the caller in Node from
+ *  the rules. sub: the line under the number after the lever ('' for none). */
+export async function resultSays(b, who, { points, sub = '' }) {
+  const s = await revealInPlace(b, who);
+  expect(s.number === String(points).replace('-', '−'), `${who}: the number to be ${points}, got ${s.number}`);
+  expect(s.caption === 'IN 100', `${who}: the caption to be IN 100, got "${s.caption}"`);
+  expect((await b.eval('document.querySelector("[data-lead]")?.textContent ?? ""')) === 'BETTER THAN', `${who}: BETTER THAN over the number (G-24 N1)`);
+  expect((await b.eval('document.querySelector("[data-sub]")?.textContent ?? ""')) === sub, `${who}: the line under the number to be "${sub}"`);
+  expect((await b.eval('document.querySelectorAll("[data-meter], [data-result-points]").length')) === 0, `${who}: no dial (G-23 D4)`);
 }
 
-/** G-18 S1: the small footlights, one a game (eight since G-20), as data-foot-rail says them: 'at' for this game, the played
+/** G-18 S1: the small footlights, one a game (seven since G-24), as data-foot-rail says them: 'at' for this game, the played
  *  ones by state, 'to' for those to come. */
 export const railOf = (b) => b.eval(`document.querySelector('[data-foot-rail]')?.dataset.footRail ?? null`);
 
-/** G-18 FL1 and FL3: a game opens on its sign (its footlight's name, ACT II · 2 OF 3) and the
- *  footlights, with this game marked and none after it played. n is 1 to 8: the card's eight in
- *  acts of 3, 3 and 2 since G-20 (ruling 184). */
+/** G-18 FL1, G-24 A1: a game opens on its sign (its one name, GAME n OF 7) and the footlights,
+ *  with this game marked and none after it played. n is 1 to 7: the card's seven since G-24
+ *  (ruling 260). */
 export async function openingSays(b, who, name, n) {
   const sign = await b.eval(`(() => { const s = document.querySelector('[data-sign]'); return s ? s.dataset.sign + '|' + s.dataset.signSub : null; })()`);
-  const act = n <= 3 ? 0 : n <= 6 ? 1 : 2;
-  const want = `${name}|ACT ${['I', 'II', 'III'][act]} · ${n - [0, 3, 6][act]} OF ${[3, 3, 2][act]}`;
+  const want = `${name}|GAME ${n} OF 7`;
   expect(sign === want, `${who}: the sign to say ${want}, got ${sign}`);
   const rail = ((await railOf(b)) ?? '').split(' ');
-  expect(rail.length === 8 && rail[n - 1] === 'at' && rail.slice(n).every((s) => s === 'to'), `${who}: eight footlights with game ${n} marked and none after it played, got ${rail.join(' ')}`);
+  expect(rail.length === 7 && rail[n - 1] === 'at' && rail.slice(n).every((s) => s === 'to'), `${who}: seven footlights with game ${n} marked and none after it played, got ${rail.join(' ')}`);
   // the games before it are played (?at= fills them): the screen is given the day's results
   expect(rail.slice(0, n - 1).every((s) => s !== 'to'), `${who}: the games before it shown as played, got ${rail.join(' ')}`);
   expect((await b.eval('document.querySelectorAll("svg.stage .t-title:not(.call)").length')) === 0, `${who}: no title at the top on the opening`);
 }
 
+/** G-24 X1, B2: a game opens on its card over the closed curtains: the sign (GAME n OF 7) and the
+ *  footlights (openingSays), the card's lines, the shared Ready, its tag already behind the cloth,
+ *  and no other line of instruction on the stage (ruling 272). */
+export async function cardInPlace(b, who, name, n, lines) {
+  await b.waitFor('!!document.querySelector("[data-curtain=closed]")', 4000, `${who}: the card over the closed curtains`);
+  await openingSays(b, who, name, n);
+  const got = await b.eval('[...document.querySelectorAll("[data-curtain] [data-line]")].map((t) => t.textContent)');
+  expect(JSON.stringify(got) === JSON.stringify(lines), `${who}: the card's lines ${JSON.stringify(lines)}, got ${JSON.stringify(got)}`);
+  // the shared Ready at (45, 630), 300 wide, as every Ready (ruling 122; review 1 of B2)
+  const ready = await face(b, 'ready');
+  expect(same(ready, ['Ready', 45, 630, 300]), `${who}: Ready on the card, the shared one at (45, 630), 300 wide, got ${JSON.stringify(ready)}`);
+  await noLarge(b, who);
+  const stray = await b.eval('[...document.querySelectorAll("svg.stage [data-line]")].filter((t) => !t.closest("[data-curtain]")).map((t) => t.textContent)');
+  expect(stray.length === 0, `${who}: no line to read on the stage behind the card (ruling 272), got ${JSON.stringify(stray)}`);
+  await tagBehind(b, who, name);
+}
+
+/** G-24 ruling 272 (review 1 of B2): once the curtains are open there is no line to read on the
+ *  stage; calls lists the only lines allowed (Repeat's "Watch." and "Your turn.", ruling 288). */
+export async function nothingToRead(b, who, calls = []) {
+  const got = await b.eval(`[...document.querySelectorAll('svg.stage text.line, svg.stage [data-line], svg.stage text.sub')].filter((t) => !t.closest('[data-curtain]')).map((t) => t.textContent)`);
+  expect(!(await b.eval('!!document.querySelector("[data-curtain]")')) && got.every((t) => calls.includes(t)), `${who}: nothing to read once open but ${JSON.stringify(calls)}, got ${JSON.stringify(got)}`);
+}
+
+/** G-24 (review 3 of B2): wait past a card's hold on Ready, worked out from the tokens it is made
+ *  of (CurtainCard: the longer of --dur-card-out and --dur-step) plus a beat, so a change to them
+ *  cannot make every scripted Ready be swallowed. */
+export async function pastHold(b) {
+  const ms = await b.eval(`Math.max(...['--dur-card-out', '--dur-step'].map((n) => { const v = getComputedStyle(document.documentElement).getPropertyValue(n).trim(); return v.endsWith('ms') ? parseFloat(v) : parseFloat(v) * 1000; }))`);
+  await b.sleep(ms + 50);
+}
+
+/** Ready pressed with Enter on a card, past its hold. */
+export async function keyReady(b) {
+  await pastHold(b);
+  await b.eval('(() => { const r = document.querySelector("[data-btn=ready]"); r.focus(); r.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); return true; })()');
+}
+
+/** G-24 (review 1 of B2): Ready pressed from a keyboard opens the curtains and puts the focus on
+ *  the game's first control (focus: a CSS selector), within ms. */
+export async function readyByKey(b, who, focus, ms = 4000) {
+  await keyReady(b);
+  await b.waitFor('!document.querySelector("[data-curtain]")', 4000, `${who}: the curtains open after Ready by key`);
+  // the first such control exactly, not any of them (review 2 of B2)
+  await b.waitFor(`document.activeElement !== null && document.activeElement === document.querySelector(${JSON.stringify(focus)})`, ms, `${who}: a keyboard's focus on the first ${focus}`);
+}
+
+/** G-24 ruling 273: behind the closed curtains, the game's name tag is already drawn, so nothing
+ *  snaps in as they open. */
+export async function tagBehind(b, who, name) {
+  const tags = await b.eval(`[...document.querySelectorAll('[data-tag]')].map((t) => t.dataset.tag)`);
+  expect((await b.eval('!!document.querySelector("[data-curtain=closed]")')) && tags.length === 1 && tags[0] === name, `${who}: the tag ${name} behind the closed curtains, got ${JSON.stringify(tags)}`);
+}
+
 /** G-19 part D: the touch in `act` is heard. Clears the page's sound log, runs act, and expects
  *  every name in `names` among the sounds played (lib/click.ts keeps the last 24 on <html>). */
-export async function heard(b, who, names, act) {
-  await b.eval('(document.documentElement.dataset.soundLog = "", true)');
+export async function heard(b, who, names, act, notNames = []) {
+  await b.waitFor('document.documentElement.dataset.soundLoaded === "true"', 8000, `${who}: the recordings to be in`);
+  await b.eval('(document.documentElement.dataset.soundLog = "", document.documentElement.dataset.soundStartedLog = "", true)');
   await act();
   const log = (await b.eval('document.documentElement.dataset.soundLog ?? ""')).split(' ');
-  for (const n of names) expect(log.includes(n), `${who}: the touch to sound ${n}, heard "${log.join(' ')}"`);
+  const started = (await b.eval('document.documentElement.dataset.soundStartedLog ?? ""')).split(' ');
+  for (const n of names) {
+    expect(log.includes(n), `${who}: the touch to sound ${n}, heard "${log.join(' ')}"`);
+    // G-21 review T1: each named sound's recording started, not only its name logged
+    expect(started.includes(n), `${who}: ${n}'s recording to start, started "${started.join(' ')}"`);
+  }
+  for (const n of notNames) expect(!log.includes(n), `${who}: the touch not to sound ${n}, heard "${log.join(' ')}"`);
 }

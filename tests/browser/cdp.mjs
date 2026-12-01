@@ -9,9 +9,12 @@ import { join } from 'node:path';
 const CHROME = process.env.CHROME_BIN || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export async function launch({ width = 390, height = 720, scale = 1, mobile = true } = {}) {
+// motion: true leaves motion on (G-24 review 1: the curtains' cloth runs only with motion, and every
+// other check forces reduced motion so its timings are steady)
+export async function launch({ width = 390, height = 720, scale = 1, mobile = true, motion = false } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'fieldcard-chrome-'));
-  const proc = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${dir}`, '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--mute-audio', '--force-prefers-reduced-motion', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  const flags = ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${dir}`, '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--mute-audio', ...(motion ? [] : ['--force-prefers-reduced-motion']), 'about:blank'];
+  const proc = spawn(CHROME, flags, { stdio: ['ignore', 'ignore', 'pipe'] });
   const port = await new Promise((resolve, reject) => {
     let err = '';
     const t = setTimeout(() => reject(new Error('Chrome did not start: ' + err.slice(-400))), 20000);

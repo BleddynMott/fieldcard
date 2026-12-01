@@ -10,9 +10,10 @@
 
   let { y, h, name, sub }: { y: number; h: number; name: string; sub: string } = $props();
   const bulbs = Array.from({ length: 14 }, (_, k) => 78 + k * 18);
-  // the sign lands on its chains with a thud as it drops in (G-19 part D); it shows on the touch
+  const size = $derived(name.length > 10 ? 'dots-l' : name.length > 6 ? 'dots-xl' : 'dots-2xl');
+  // the sign drops in to a snare roll (G-21 C9); it shows on the touch
   // that brought the game on (Play, Next or Go on)
-  onMount(() => void clicks.afterTouch('thud'));
+  onMount(() => void clicks.afterTouch('sign'));
 </script>
 
 <g data-sign={name} data-sign-sub={sub} class="drop">
@@ -27,9 +28,10 @@
     <Bulb x={bx} y={y + 9} r={2.6} kind="on" />
     <Bulb x={bx} y={y + h - 9} r={2.6} kind="on" />
   {/each}
-  <!-- a name longer than the board holds at its own size is set a size down (INTERVAL) -->
-  <text x="195" y={y + h * 0.6} class="t-dots {name.length > 6 ? 'dots-xl' : 'dots-2xl'} mid name" filter="url(#fc-blur6)" opacity=".8" aria-hidden="true">{name}</text>
-  <text x="195" y={y + h * 0.6} class="t-dots {name.length > 6 ? 'dots-xl' : 'dots-2xl'} mid name">{name}</text>
+  <!-- a name longer than the board holds at its own size is set a size down (LONG JUMP), and the
+       longest a size further (G-24 A1: HIDE AND SEEK on one sign) -->
+  <text x="195" y={y + h * 0.6} class="t-dots {size} mid name" filter="url(#fc-blur6)" opacity=".8" aria-hidden="true">{name}</text>
+  <text x="195" y={y + h * 0.6} class="t-dots {size} mid name">{name}</text>
   <text x="195" y={y + h - 19} class="t-dots dots-xs cap mid sub">{sub}</text>
 </g>
 

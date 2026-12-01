@@ -6,7 +6,7 @@
 // guess about the crowd, asked before your own result (ruling 185): G1 how much slower everyone
 // was on a clash, G2 a drawing of the crowd's time per clashing word, G3 how many got all twelve
 // right. Card n asks G[(n - 1) mod 3]. The crowd is simulated from made-up numbers (the Stroop
-// page's: 0.75 s a matching word, +15 % on a clash, 0 or 1 wrong); every reveal says so.
+// page's: 0.75 s a matching word, +15 % on a clash, 0 or 1 wrong). The reveals said so until G-24 removed the label (ruling 252); config says so.
 // Pure and seeded; the numbers are in config/screens.json "ink".
 import { dayOfCard, weekdayStep } from '../card';
 import { config } from '../config';
@@ -14,7 +14,7 @@ import { dexp, dgauss } from '../dmath';
 import { overlap } from '../reads';
 import { stream } from '../rng';
 import { clamp, pickIndex, sharesWithin, shareBeaten, shuffle } from '../stats';
-import { stepResult, type StepResult } from './for-day';
+import { placeOf, stepResult, type StepResult } from './for-day';
 import { screens } from './for-screens';
 import { rules } from './params';
 import { averageDrawing, drawResult, normalise, strokeToBins, type StrokePoint } from './read';
@@ -91,7 +91,8 @@ export function inkCard(card: number, p = inkParams()): InkCard {
   return { step, words, clashes, wordMs };
 }
 
-/** Which guess the card asks: G1 'slower', G2 'draw', G3 'all', by card number, G1 on card 1. */
+/** Which guess the card asks, by card number from config's forms: since G-24 only 'all' (his G1);
+ *  G-20 rotated 'slower', 'draw', 'all' from card 1. */
 export function inkForm(card: number, p = inkParams()): InkForm {
   return p.forms[(((card - 1) % p.forms.length) + p.forms.length) % p.forms.length];
 }
@@ -337,7 +338,9 @@ export function inkFieldPaid(card: number, p = inkParams()): number[] {
 
 export interface InkOutcome {
   tally: InkTally;
-  hands: number;
+  hands: number; // the play's score, 0 to 100 (inkHands)
+  base: number; // INK's own score: the play plus the guess, 0 to 200, what the number is ranked on
+  place: number; // the number (G-23 ruling 241): how many in 100 of the crowd the base beats
   guess: InkGuessScore;
   result: StepResult;
 }
@@ -350,8 +353,11 @@ export function inkOutcome(card: number, taps: InkTap[], guess: InkGuess, p = in
   const score = inkGuessScore(card, guess, p);
   if (!score) return null;
   const hands = inkHands(tally, inkField(card, p).tallies);
-  const result = stepResult('ink', hands, { extraHunch: score.hunch, play: { taps: taps.map((t) => ({ ink: t.ink, ms: t.ms })), guess } });
-  return { tally, hands, guess: score, result };
+  const base = hands + score.hunch;
+  const place = placeOf(card, 'ink', base);
+  // the whole number is paid as INK's, in Hands (ruling 241: the play and the guess are one game)
+  const result = stepResult('ink', place, { play: { taps: taps.map((t) => ({ ink: t.ink, ms: t.ms })), guess } });
+  return { tally, hands, base, place, guess: score, result };
 }
 
 /** The opening's example word (review 2): RED in blue ink, unless that is the day's first word,

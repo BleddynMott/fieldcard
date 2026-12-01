@@ -1,11 +1,10 @@
 // G-06: the card's run and how a day adds up. Worked examples by hand, and properties over 60 cards.
 import { describe, expect, it } from 'vitest';
-import { findYourself } from '../src/lib/rules/read';
 import { nextMove, resultsOf, STEPS } from '../src/lib/run';
 import { doubleOrBank } from '../src/lib/rules/dare';
 import { fieldsFor } from '../src/lib/rules/fields';
 import { countScore, hideSeekPoints, jumpRun, jumpScore, lightAt, lightOf, repeatScore, sortScore, takeoffAt } from '../src/lib/rules/for-events';
-import { abandonedStep, BEFORE_FIND, BUCKET, dared, dayPersonality, leverOdds, oddsLine, stakeFor, dayRecord, dayScore, doubles, fieldDay, leverAsk, leverCaption, paidFor, placeSoFar, PLAIN_CAPTION, readForm, rightFor, selectScore, stepBetter, stepResult } from '../src/lib/rules/for-day';
+import { abandonedStep, BEFORE_FIND, BUCKET, dared, dayPersonality, leverOdds, oddsLine, stakeFor, dayRecord, dayScore, doubles, fieldDay, leverAsk, leverCaption, dayBeforeFind, findBaseOf, paidFor, placeOf, placesWithin, PLAIN_CAPTION, RANKED, readForm, rightFor, selectScore, stepResult } from '../src/lib/rules/for-day';
 import { pairField, pairPickCard, pairPickScore } from '../src/lib/rules/for-pair';
 import { openStopPoints, openStopScore, openStopScoresWithin, peekField, peekLine, simPeekLine, simStopPoints, stopFields } from '../src/lib/rules/for-stop';
 import { AttemptStore, MemoryKV } from '../src/lib/store';
@@ -219,20 +218,14 @@ describe('double or bank on 0 to 100 (ruling 11)', () => {
 });
 
 describe('the words under the number after the lever (G-17 ruling 124)', () => {
-  it('always tells the base, and says what happened to it', () => {
-    expect(leverCaption(56, true, 'bank', 'count')).toBe('56 BANKED');
-    expect(leverCaption(56, true, 'double', 'count')).toBe('56 DOUBLED');
-    expect(leverCaption(43, false, 'bank', 'count')).toBe('43 · UNDER 50');
-    expect(leverCaption(43, false, 'double', 'count')).toBe('43 · DOUBLE LOST');
-    // Sort (ruling 164): a wrong bank says the order was not all right, not a score under 50
-    expect(leverCaption(80, false, 'bank', 'sort')).toBe('80 · NOT ALL IN ORDER');
-    // a lost double on a staked step (Pair since G-20) loses the stake, not the base, so its
-    // caption says why (G-19 ruling 175); Sort is no longer staked, so its base is told
-    expect(leverCaption(30, false, 'double', 'pair')).toBe('DOUBLE LOST');
-    expect(leverCaption(30, false, 'bank', 'pair')).toBe('30 · UNDER 50');
-    expect(leverCaption(80, true, 'double', 'pair')).toBe('80 DOUBLED');
-    expect(leverCaption(80, false, 'double', 'sort')).toBe('80 · DOUBLE LOST');
-    expect(leverCaption(96, true, 'double', 'sort')).toBe('96 DOUBLED');
+  it('one or two words beside the number (G-23 D4, ruling 246), the same on every step', () => {
+    for (const step of ['count', 'pair', 'sort', 'hideseek'] as const) {
+      expect(leverCaption(56, true, 'bank', step)).toBe('BANKED');
+      expect(leverCaption(43, false, 'bank', step)).toBe('MISSED');
+      expect(leverCaption(56, true, 'double', step)).toBe('DOUBLED');
+      expect(leverCaption(43, false, 'double', step)).toBe('DOUBLE LOST');
+    }
+    expect(() => leverCaption(NaN, true, 'bank', 'pair')).toThrow();
   });
 
   it('what the lever asks follows what right means (ruling 164)', () => {
@@ -307,22 +300,28 @@ describe('no choice is always best (G-02b named check 2, for ruling 11)', () => 
 });
 
 describe('the day adds up (R-20)', () => {
-  it('worked example: Hands and Hunch are sums, and the day is both', () => {
+  it('worked example: the day is the average of the games played (G-23 ruling 242); Hands and Hunch are sums', () => {
     const results = {
       stop: stepResult('stop', 62),
-      count: stepResult('count', dared(70, rightFor('count', { base: 70 }), 'double'), { extraHunch: 2, dares: { taken: 1, offered: 1, cameOff: 1 } }),
+      count: stepResult('count', dared(70, rightFor('count', { base: 70 }), 'double'), { dares: { taken: 1, offered: 1, cameOff: 1 } }),
       repeat: stepResult('repeat', 0, { dares: { taken: 2, offered: 2, cameOff: 1 } }),
-      find: stepResult('find', -13),
+      hideseek: stepResult('hideseek', 41),
+      // Find yourself is off the card since G-24 (ruling 260): a stored result for it is not counted
+      find: stepResult('find', 99),
     };
     const d = dayScore(results);
     expect(d.hands).toBe(140);
-    expect(d.hunch).toBe(62 + 2 - 13);
-    expect(d.points).toBe(191);
-    expect(d.paid).toEqual({ stop: 62, count: 142, repeat: 0, find: -13 });
+    expect(d.hunch).toBe(62 + 41);
+    // by hand: (62 + 140 + 0 + 41) / 4 = 60.75, so 61
+    expect(d.points).toBe(61);
+    expect(d.paid).toEqual({ stop: 62, count: 140, repeat: 0, hideseek: 41 });
     expect(d.dares).toEqual({ taken: 3, offered: 3, cameOff: 2 });
+    // seven games of 50, 50, 50, 50, 86, 90, 70: 446 / 7 = 63.7, so 64
+    const seven = Object.fromEntries(STEPS.map((s, i) => [s, stepResult(s, [50, 50, 50, 50, 86, 90, 70][i])]));
+    expect(dayScore(seven).points).toBe(64);
   });
 
-  it('a step lands in its own bucket; keep-or-switch is always Hunch', () => {
+  it('a step lands in its own bucket; an extra Hunch is always Hunch', () => {
     for (const s of STEPS) {
       const r = stepResult(s, 40, { extraHunch: 2 });
       expect(r.hands).toBe(BUCKET[s] === 'hands' ? 40 : 0);
@@ -331,11 +330,10 @@ describe('the day adds up (R-20)', () => {
     expect(() => stepResult('stop', Number.NaN)).toThrow();
   });
 
-  it('an empty day is 0, and an abandoned step pays nothing', () => {
+  it('an empty day is 0, and an abandoned step pays nothing, Find yourself too (ruling 241)', () => {
     expect(dayScore({}).points).toBe(0);
     expect(dayScore({ jump: abandonedStep('jump') }).paid).toEqual({ jump: 0 });
-    // leaving Find yourself must not beat playing it: 0 is its best score
-    expect(abandonedStep('find').hunch).toBe(-100);
+    expect(abandonedStep('find')).toEqual({ hands: 0, hunch: 0, abandoned: true });
   });
 
   it('the graph read rotates through its three forms; Select is all or nothing', () => {
@@ -349,55 +347,77 @@ describe('the day adds up (R-20)', () => {
       const F = fieldDay(c);
       const n = fieldsFor(c).count.answers.length;
       expect(F.points).toHaveLength(n);
-      for (const s of STEPS) {
+      // Find yourself is off the card since G-24 (ruling 260) but its numbers are still made: checked too
+      for (const s of [...STEPS, 'find' as const]) {
         expect(F.paid[s]).toHaveLength(n);
-        // INK pays its play's Hands and its guess's Hunch, so up to 200 (ruling 185)
-        for (const v of F.paid[s]) expect(s === 'find' ? v <= 0 && v >= -100 : v >= 0 && v <= (s === 'ink' ? 200 : 100)).toBe(true);
+        expect(F.base[s]).toHaveLength(n);
+        // every game's number is 0 to 100 (ruling 241); the field takes no lever
+        for (const v of F.paid[s]) expect(Number.isInteger(v) && v >= 0 && v <= 100).toBe(true);
+        // a RANKED game's number is its base against the rest, ties half, a miss 0; any other is its base
+        if (RANKED.has(s)) expect(F.paid[s]).toEqual(placesWithin(F.base[s]));
+        else expect(F.paid[s]).toEqual(F.base[s].map((x) => Math.round(x)));
       }
-      F.points.forEach((p, i) => expect(p).toBe(F.hands[i] + F.hunch[i]));
-      // each one's total before Find is their seven games' paid, added up (ruling 165; G-20)
-      F.before.forEach((t, i) => expect(t).toBe(BEFORE_FIND.reduce((s, st) => s + F.paid[st][i], 0)));
-      const half = { stop: stepResult('stop', 50), count: stepResult('count', 40) };
-      const b = placeSoFar(c, half);
-      // by hand on every card: the field below 90 over the seven games, and level with it at half
-      expect(b).toBe(Math.round(((F.before.filter((t) => t < 90).length + F.before.filter((t) => t === 90).length / 2) / F.before.length) * 100));
-      expect(placeSoFar(c, half)).toBe(b);
-      // the field's own Find (F2): each one's truth is their rank on the seven games, and their score
-      // is the signed findYourself of their guess against it
-      const ranks = F.before.map((t) => ((F.before.filter((u) => u < t).length + (F.before.filter((u) => u === t).length - 1) / 2) / (F.before.length - 1)) * 100);
-      F.findGuesses.forEach((g, i) => expect(F.paid.find[i]).toBe(Math.round(findYourself(g, Math.round(ranks[i])).hunch)));
-      for (const s of ['jump', 'hideseek'] as const) {
-        const n = stepBetter(c, s, 60);
-        expect(n >= 0 && n <= 100 && Number.isInteger(n)).toBe(true);
-      }
+      // the day is the average of the seven on the card, rounded (ruling 242; Find not counted)
+      F.points.forEach((p, i) => expect(p).toBe(Math.round(STEPS.reduce((t, s) => t + F.paid[s][i], 0) / STEPS.length)));
+      F.points.forEach((_, i) => expect(F.hands[i] + F.hunch[i]).toBe(STEPS.reduce((t, s) => t + F.paid[s][i], 0)));
+      // the field's own Find (ruling 243): each one's truth is its day over the seven, and its base
+      // 100 minus the gap of its guess from that
+      F.before.forEach((t, i) => expect(t).toBeCloseTo(BEFORE_FIND.reduce((s, st) => s + F.paid[st][i], 0) / 7, 9));
+      F.findGuesses.forEach((g, i) => expect(F.base.find[i]).toBe(100 - Math.abs(Math.round(g) - Math.round(F.before[i]))));
       expect(F.findGuesses).toHaveLength(n);
       for (const g of F.findGuesses) expect(g >= 0 && g <= 100).toBe(true);
     }
   }, 60_000);
 
-  it('where you finish (F2, ruling 165): your eight games before Find against the field\'s, ties half; Find itself does not count', () => {
-    const F = fieldDay(9);
-    // by hand: count the field below and level with a day of 300 over the eight games
-    const day300 = { stop: stepResult('stop', 100), count: stepResult('count', 100), repeat: stepResult('repeat', 100) };
-    const below = F.before.filter((t) => t < 300).length;
-    const level = F.before.filter((t) => t === 300).length;
-    expect(placeSoFar(9, day300)).toBe(Math.round(((below + level / 2) / F.before.length) * 100));
-    // Find's own score is left out, so the scorecard's number is Find's truth for the same day
-    expect(placeSoFar(9, { ...day300, find: stepResult('find', -60) })).toBe(placeSoFar(9, day300));
-    expect(placeSoFar(9, Object.fromEntries(BEFORE_FIND.map((s) => [s, stepResult(s, 200)])))).toBe(100);
-    expect(placeSoFar(9, {})).toBeLessThanOrEqual(5);
-    // a step's own place: the field's scores on that step below yours, ties half
-    const j = F.paid.jump;
-    expect(stepBetter(9, 'jump', 50)).toBe(Math.round(((j.filter((v) => v < 50).length + j.filter((v) => v === 50).length / 2) / j.length) * 100));
-    expect(stepBetter(9, 'jump', 1000)).toBe(100);
-    expect(() => stepBetter(9, 'jump', NaN)).toThrow();
+  it('over 10 cards: placeOf of a crowd member\'s base is its own number within 1 (the ranked games; on the rest the number is the base)', () => {
+    for (const c of cards.slice(0, 10)) {
+      const F = fieldDay(c);
+      for (const s of [...STEPS, 'find' as const]) {
+        for (const i of [0, 37, 111, 250, 399]) {
+          expect(Math.abs(placeOf(c, s, F.base[s][i]) - F.paid[s][i])).toBeLessThanOrEqual(1);
+        }
+      }
+    }
   });
 
-  it('the day\'s record is the score, its place and its word, and is the same twice', () => {
+  it('placesWithin by hand: ties half, a miss 0', () => {
+    // five players: 0 is a miss; 40, 40 tie; 70 beats three of the other four, 90 all four
+    expect(placesWithin([0, 40, 40, 70, 90])).toEqual([0, 38, 38, 75, 100]);
+  });
+
+  it('a game\'s number (ruling 241): RANKED games against the field\'s bases, ties half; others are their base', () => {
+    const F = fieldDay(9);
+    const h = F.base.hideseek;
+    expect(placeOf(9, 'hideseek', 50)).toBe(Math.round(((h.filter((v) => v < 50).length + h.filter((v) => v === 50).length / 2) / h.length) * 100));
+    expect(placeOf(9, 'hideseek', 0)).toBe(0);
+    expect(placeOf(9, 'ink', 1000)).toBe(100);
+    expect(placeOf(9, 'jump', 62)).toBe(62);
+    expect(placeOf(9, 'count', 37.4)).toBe(37);
+    expect(() => placeOf(9, 'jump', NaN)).toThrow();
+    expect([...RANKED].sort()).toEqual(['find', 'hideseek', 'ink']);
+  });
+
+  it('Find yourself\'s truth is your day over the seven before it, a game not played counting 0 (ruling 243)', () => {
+    const day = { stop: stepResult('stop', 100), count: stepResult('count', 100), repeat: stepResult('repeat', 100) };
+    // by hand: 300 over seven is 42.9, so 43; Find's own number is left out
+    expect(dayBeforeFind(day)).toBe(43);
+    expect(dayBeforeFind({ ...day, find: stepResult('find', 60) })).toBe(43);
+    expect(dayBeforeFind(Object.fromEntries(BEFORE_FIND.map((s) => [s, stepResult(s, 80)])))).toBe(80);
+    expect(dayBeforeFind({})).toBe(0);
+    // held to 0 to 100: six games at 100 and a doubled Pair at 200 is 800 / 7 = 114, so 100; a lost
+    // double alone is below 0, so 0
+    expect(dayBeforeFind({ ...Object.fromEntries(BEFORE_FIND.map((s) => [s, stepResult(s, 100)])), pair: stepResult('pair', 200) })).toBe(100);
+    expect(dayBeforeFind({ pair: stepResult('pair', -90) })).toBe(0);
+    expect(findBaseOf(70, 55)).toBe(85);
+    expect(findBaseOf(40, 55)).toBe(85);
+    expect(findBaseOf(55, 55)).toBe(100);
+  });
+
+  it('the day\'s record is the score and its word, and is the same twice', () => {
     const results = { stop: stepResult('stop', 62), count: stepResult('count', 140, { dares: { taken: 1, offered: 1, cameOff: 1 } }) };
     const rec = dayRecord(12, results);
-    expect(rec.score.points).toBe(202);
-    expect(rec.better).toBe(placeSoFar(12, results));
+    expect(rec.score.points).toBe(101);
+    expect(Object.keys(rec).sort()).toEqual(['card', 'personality', 'score', 'simulated']);
     expect(rec.personality).toBeNull();
     expect(dayRecord(12, results)).toEqual(rec);
   });
@@ -427,10 +447,10 @@ describe('the day adds up (R-20)', () => {
     }
   });
   it('a step with no lever pays its 0-to-100 score as it is, and tallies no dare', () => {
-    const d = dayScore({ count: stepResult('count', 37), pair: stepResult('pair', 81, { extraHunch: 2 }), hideseek: stepResult('hideseek', 44) });
-    expect(d.paid).toEqual({ count: 37, pair: 83, hideseek: 44 });
+    const d = dayScore({ count: stepResult('count', 37), pair: stepResult('pair', 81), hideseek: stepResult('hideseek', 44) });
+    expect(d.paid).toEqual({ count: 37, pair: 81, hideseek: 44 });
     expect(d.dares).toEqual({ taken: 0, offered: 0, cameOff: 0 });
-    expect(PLAIN_CAPTION).toBe('OF 100');
+    expect(PLAIN_CAPTION).toBe('IN 100');
     // by hand: no lever pays the base whether or not it is "right"; a lever pays the signed rule
     expect(paidFor(42, false, null)).toBe(42);
     expect(paidFor(81, true, null)).toBe(81);
@@ -446,7 +466,7 @@ describe('the day adds up (R-20)', () => {
 });
 
 describe('the run: one attempt, in order', () => {
-  it('walks the nine steps, then the scorecard', () => {
+  it('walks the seven steps, then the scorecard', () => {
     const steps: Record<string, unknown> = {};
     for (const s of STEPS) {
       expect(nextMove(steps, false).screen).toBe(s);

@@ -1,0 +1,90 @@
+[
+ {
+  "key": "r2-a6-bed",
+  "peak": 0.106,
+  "loud50": 0.039,
+  "rms": 0.0132,
+  "length": 24.0,
+  "bytes": 144423
+ },
+ {
+  "key": "r2-c6-game",
+  "peak": 0.348,
+  "loud50": 0.126,
+  "rms": 0.0303,
+  "length": 1.33,
+  "bytes": 11119
+ },
+ {
+  "key": "r2-c6-interval",
+  "peak": 0.439,
+  "loud50": 0.17,
+  "rms": 0.0359,
+  "length": 2.5,
+  "bytes": 20524
+ },
+ {
+  "key": "r2-f4-once",
+  "peak": 0.252,
+  "loud50": 0.034,
+  "rms": 0.0108,
+  "length": 0.49,
+  "bytes": 4432
+ },
+ {
+  "key": "r2-f4-run",
+  "peak": 0.413,
+  "loud50": 0.121,
+  "rms": 0.0346,
+  "length": 0.99,
+  "bytes": 8403
+ },
+ {
+  "key": "r2-n6-run",
+  "peak": 0.332,
+  "loud50": 0.1,
+  "rms": 0.0296,
+  "length": 2.35,
+  "bytes": 19270
+ },
+ {
+  "key": "r2-n6-tick",
+  "peak": 0.251,
+  "loud50": 0.026,
+  "rms": 0.0087,
+  "length": 0.45,
+  "bytes": 4223
+ },
+ {
+  "key": "r2-v6-bank",
+  "peak": 0.385,
+  "loud50": 0.129,
+  "rms": 0.0362,
+  "length": 1.13,
+  "bytes": 9657
+ },
+ {
+  "key": "r2-v6-double",
+  "peak": 0.435,
+  "loud50": 0.179,
+  "rms": 0.0481,
+  "length": 2.09,
+  "bytes": 17180
+ },
+ {
+  "key": "r2-w3-right",
+  "peak": 0.244,
+  "loud50": 0.1,
+  "rms": 0.033,
+  "length": 1.11,
+  "bytes": 9448
+ },
+ {
+  "key": "r2-w3-wrong",
+  "peak": 0.161,
+  "loud50": 0.099,
+  "rms": 0.0365,
+  "length": 0.4,
+  "bytes": 3805
+ }
+]

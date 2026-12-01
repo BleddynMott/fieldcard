@@ -1,15 +1,15 @@
 // Count's own helpers (G-08): the day's truth and crowd, the 13 numbers of the rail laid straight,
 // the crowd's hill under them, and the one place Count's result is put together from the rules
-// (countScore, rightFor, paidFor, meetHunch, stepResult). Nothing here sets a number of its own:
+// (countScore, placeOf, rightFor, paidFor, stepResult). Nothing here sets a number of its own:
 // every score comes from the functions it calls. Pure and seeded; rulings 34 to 36 in
 // tasks/G-08-count.md.
 import { countParams } from '../config';
 import type { DareChoice } from './dare';
 import { values } from './field';
 import { fieldsFor } from './fields';
-import { paidFor, rightFor, stepResult, type StepResult } from './for-day';
+import { paidFor, placeOf, rightFor, stepResult, type StepResult } from './for-day';
 import { countScore } from './for-events';
-import { countPeak, meetHunch, numberDistance, type Meet } from './read';
+import { countPeak, type Meet } from './read';
 
 /** How many numbers the rail laid straight shows: one for each column of the house. */
 export const RAIL_SLOTS = 13;
@@ -107,14 +107,16 @@ export interface CountPlay {
 
 export interface CountOutcome {
   play: CountPlay;
-  /** 0 to 100 before the dare (countScore). */
+  /** Count's own score, 0 to 100 (countScore): what the number is ranked on. */
   base: number;
-  /** What "right" would mean for the lever, as rightFor rules it (G-06 ruling 11: the base is 50
-   *  or more); worked out on a day with no lever too, where it changes nothing paid. */
+  /** The number (G-23 ruling 241): how many in 100 of the crowd the base beats. */
+  place: number;
+  /** What "right" would mean for the lever, as rightFor rules it (G-06 ruling 11: the number is
+   *  50 or more); worked out on a day with no lever too, where it changes nothing paid. */
   right: boolean;
   /** What the step pays in Hands: after the dare, or the base as it is with no lever (paidFor). */
   points: number;
-  /** Keep or switch's Hunch (meetHunch against the number offered); 0 when nothing was offered. */
+  /** Keep or switch's Hunch: 0 since G-23 ruling 245 (it was meetHunch's +2 or -1). */
   hunch: number;
   result: StepResult;
 }
@@ -150,17 +152,19 @@ export function countOutcome(card: number, blind: number, meet: Meet, choice: Da
   const day = countDay(card);
   if (!Number.isInteger(blind) || blind < 0 || blind > day.max) throw new Error('countOutcome: blind must be a whole number on the rail');
   const { offer, kept, final } = countFinal(day, blind, meet);
-  const hunch = offer === null ? 0 : meetHunch(blind, offer, meet, day.truth, numberDistance) + 0;
+  // G-23 ruling 245: keep or switch pays no Hunch; your final number is what counts
+  const hunch = 0;
   const base = countScore(final, day.truth, day.answers);
-  const right = rightFor('count', { exact: final === day.truth, base });
-  const points = paidFor(base, right, choice) + 0; // + 0: a lost double of nothing is 0, not -0
+  // ruling 241: the number is how many in 100 of the crowd that base beats
+  const place = placeOf(card, 'count', base);
+  const right = rightFor('count', { exact: final === day.truth, base: place });
+  const points = paidFor(place, right, choice) + 0; // + 0: a lost double of nothing is 0, not -0
   const play: CountPlay = { blind, crowd: day.crowd, offer, final, kept, choice, truth: day.truth };
   const result = stepResult('count', points, {
-    extraHunch: hunch,
     ...(choice ? { dares: { taken: choice === 'double' ? 1 : 0, offered: 1, cameOff: choice === 'double' && right ? 1 : 0 } } : {}),
     play,
   });
-  return { play, base, right, points, hunch, result };
+  return { play, base, place, right, points, hunch, result };
 }
 
 /** The numbers under the rail when you meet the crowd: yours and theirs, never the truth's. */
@@ -180,3 +184,23 @@ export function revealRail(play: CountPlay, max?: number): number[] {
 
 /** How far an answer was from the truth: above 0 is over, below 0 is under, 0 is the truth itself. */
 export const crowdOff = (crowd: number, truth: number): number => crowd - truth;
+
+/** Every answer the test 100 gave most often, rising (one, or several when they tie). */
+export function mostSaid(answers: number[]): number[] {
+  const tally = new Map<number, number>();
+  for (const a of answers) tally.set(a, (tally.get(a) ?? 0) + 1);
+  const top = Math.max(0, ...tally.values());
+  return top === 0 ? [] : [...tally.entries()].filter(([, c]) => c === top).map(([v]) => v).sort((a, b) => a - b);
+}
+
+/**
+ * Keep or switch's title (G-24 2b, ruling 287; review 1 of B2): what the test 100 said most, true
+ * on a tie too: countPeak picks one tied answer for the offer, but the line names them all.
+ * "too" when your number is the one answer said most.
+ */
+export function meetTitle(answers: number[], yours: number): [string, string] {
+  const top = mostSaid(answers);
+  if (top.length === 0) return ['The test 100', 'gave no answer.'];
+  if (top.length > 1) return ['The test 100', `said ${top.slice(0, -1).join(', ')} and ${top[top.length - 1]} most.`];
+  return ['The test 100', yours === top[0] ? `said ${yours} most, too.` : `said ${top[0]} most.`];
+}

@@ -1,5 +1,5 @@
-// Pair as one pick (R-22): one shape is lit and you tap its twin; then the four's picks, and keep
-// or switch (R-7). The board and the score are the signed rules' (pick.ts, merged 27 Nov),
+// Pair as one pick (R-22): one shape is lit and you tap its twin; then the four's picks, shown,
+// not offered (G-23 ruling 245, revised: R-7's keep or switch left Pair). The board and the score are the signed rules' (pick.ts, merged 27 Nov),
 // re-exported so the screen's imports hold; the rest is what Pair's screen needs on top.
 import { config } from '../config';
 import { crowdFor } from '../crowd';
@@ -7,10 +7,10 @@ import type { Shape } from '../events/pair';
 import { powInt } from '../dmath';
 import { stream } from '../rng';
 import type { DareChoice } from './dare';
-import { paidFor, rightFor, stakeFor, stepResult, type StepResult } from './for-day';
+import { paidFor, placeOf, rightFor, stakeFor, stepResult, type StepResult } from './for-day';
 import { screens } from './for-screens';
 import { pairPickCard, pairPickScore, type PairPickCard } from './pick';
-import { fourFor, majority, meetHunch, pickDistance } from './read';
+import { fourFor, majority } from './read';
 
 export { pairPickCard, pairPickScore, type PairPickCard };
 
@@ -59,7 +59,8 @@ export function nearTwins(card: number): number {
 
 // ---- G-12: what a cut-out shows, the four, and the reveal's fact (rulings 70 to 79) ----------
 
-export const PAIR_FORMS = ['circle', 'square', 'triangle', 'diamond'] as const;
+// G-23 ruling 238: star and cross join, so a board can hold ten near-twins (it held eight)
+export const PAIR_FORMS = ['circle', 'square', 'triangle', 'diamond', 'star', 'cross'] as const;
 export const PAIR_STYLES = ['solid', 'outline', 'hole'] as const;
 
 /** What one cut-out shows on the shadow screen. A shadow has no colour, so the kit is the number
@@ -137,19 +138,21 @@ export interface PairPlay {
   blind: number; // the shape you tapped and locked in
   ms: number; // how long that took
   meet: PairMeet; // the four you met
-  kept: boolean; // kept your tap (true when nothing was offered)
+  kept: boolean; // always true since ruling 245, revised (kept in the record's shape)
 }
 
 export interface PairOutcome {
-  /** 0 to 100 before the lever (pairPickScore). */
+  /** Pair's own score, 0 to 100 (pairPickScore on the tap you locked in): what the number is ranked on. */
   base: number;
+  /** The number (G-23 ruling 241): how many in 100 of the crowd the base beats; 0 for a miss. */
+  place: number;
   /** The twin, and 50 or more (rightFor, kind 'half'). */
   right: boolean;
-  /** What the lever stakes (stakeFor): P on Pair. */
+  /** What the lever stakes: the number finding the twin pays at your time (ruling 244). */
   stake: number;
   /** What the step pays into Hands (paidFor). */
   paid: number;
-  /** Keep or switch's Hunch (R-7): 0 when the four agreed with you or there were none. */
+  /** Keep or switch's Hunch: 0 since G-23 ruling 245. */
   hunch: number;
   result: StepResult;
 }
@@ -159,19 +162,23 @@ export interface PairOutcome {
 export function pairOutcome(card: number, mine: PairPlay, choice: DareChoice | null): PairOutcome {
   const board = pairPickCard(card);
   const field = pairField(card).ms;
-  const twin = mine.blind === board.twin;
-  const base = pairPickScore(twin, mine.ms, field);
-  const right = rightFor('pair', { twin, base });
-  const stake = stakeFor('pair', base, pairStake(card, mine.ms, field));
-  const paid = paidFor(base, right, choice, stake);
   const crowd = mine.meet.crowd;
+  // offered: the four disagreed with you (stored as before; nothing is offered since ruling 245, revised)
   const offered = crowd !== undefined && crowd !== mine.blind;
   const kept = offered ? mine.kept : true;
-  const hunch = crowd === undefined ? 0 : meetHunch(mine.blind, crowd, kept ? 'keep' : 'switch', board.twin, pickDistance);
+  // G-23 ruling 245 (revised after review): the tap you locked in is your answer, at your time.
+  // A switch that counted handed you the four's answer at your blind tap's time (a wrong tap at
+  // 0.6 s then a switch paid 64 on average against the crowd's 34), so the screen offers none.
+  const twin = mine.blind === board.twin;
+  const base = pairPickScore(twin, mine.ms, field);
+  const place = placeOf(card, 'pair', base);
+  const right = rightFor('pair', { twin, base });
+  const stake = stakeFor('pair', place, placeOf(card, 'pair', pairStake(card, mine.ms, field)));
+  const paid = paidFor(place, right, choice, stake);
+  const hunch = 0;
   const result = stepResult('pair', paid, {
-    extraHunch: hunch,
     ...(choice ? { dares: pairDares(choice, right) } : {}),
     play: { blind: mine.blind, ms: mine.ms, four: mine.meet.four, crowd: crowd ?? null, offered, kept, ...(choice ? { choice } : {}) },
   });
-  return { base, right, stake, paid, hunch, result };
+  return { base, place, right, stake, paid, hunch, result };
 }

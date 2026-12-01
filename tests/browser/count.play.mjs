@@ -8,7 +8,7 @@
 // a score. The truth is the signed game's target, computed here too.
 import { deepStrictEqual } from 'node:assert';
 import { expect, launch } from './cdp.mjs';
-import { focusIsWhite, heard, noLever, openingSays, paidSays, railOf, readyInPlace, rulesServer } from './same.mjs';
+import { cardInPlace, focusIsWhite, heard, noLever, nothingToRead, paidSays, railOf, readyByKey, rulesServer } from './same.mjs';
 
 const vite = await rulesServer('count');
 const load = (f) => vite.ssrLoadModule(f);
@@ -17,9 +17,10 @@ const { countParams } = await load('/src/lib/config.ts');
 const { fieldsFor } = await load('/src/lib/rules/fields.ts');
 const { values } = await load('/src/lib/rules/field.ts');
 const { countScore } = await load('/src/lib/rules/for-events.ts');
-const { doubles, PLAIN_CAPTION, stepResult } = await load('/src/lib/rules/for-day.ts');
+const { doubles, PLAIN_CAPTION, placeOf, stepResult } = await load('/src/lib/rules/for-day.ts');
 expect(!doubles('count'), 'Count to offer no lever by the rules (G-20 ruling 178: it is on Pair)');
-const { countPeak, meetHunch, numberDistance } = await load('/src/lib/rules/read.ts');
+const { countPeak } = await load('/src/lib/rules/read.ts');
+const { meetTitle } = await load('/src/lib/rules/for-count.ts');
 
 const MAX = countParams().guessMax;
 // where a number's bulb is on the arc rail, in the 390 by 720 drawing (ArcRail.svelte)
@@ -53,13 +54,16 @@ async function play(b, card, blind, meet, sure) {
 
   await b.goto(`${process.env.BASE}/?card=${card}&at=count`);
   await state(b, 'ready');
-  await readyInPlace(b, 'Count', 'Count the lit ones. They cross once.');
-  await openingSays(b, 'Count', 'COUNT', 2); // G-18 FL1
+  await cardInPlace(b, 'Count', 'COUNT', 2, ['Count the lit ones.']); // G-24 2a
+  expect((await b.eval('document.querySelectorAll("[data-curtain] [data-example] [data-figure=lit]").length')) === 1, 'the card\'s picture: one lit figure');
+  expect((await b.eval('[...document.querySelectorAll("[data-figure]")].filter((f) => !f.closest("[data-curtain]")).length')) === 0, 'no figure on the boards before Ready, only on the card');
   expect(Number(await data(b, 'max')) === MAX, 'the rail to run to guessMax');
   expect(Number(await data(b, 'figures')) === game.figures.length, 'the screen to run the signed game');
 
-  await b.press('ready');
+  // Ready from a keyboard: the rail takes the focus (review 1 of B2); nothing to read once open
+  await readyByKey(b, 'Count', '[data-rail=count]');
   await state(b, 'watch');
+  await nothingToRead(b, 'Count');
   await b.waitFor('document.querySelectorAll("[data-figure=lit]").length > 0', 5000, 'a lit figure on the boards');
   await b.press('lock');
   expect((await data(b, 'state')) === 'watch', 'Lock in to wait until the troupe has crossed');
@@ -89,8 +93,15 @@ async function play(b, card, blind, meet, sure) {
     // keep or switch every day (G-19 ruling 170)
     await state(b, 'meet');
     const t = await b.text();
-    if (agreed) expect(t.includes(`The crowd says ${blind} too.`) && t.includes(`Next most said: ${offer}.`), `card ${card}: keep or switch to say the crowd agrees and name the next most said`);
-    else expect(t.includes(`The crowd says ${crowd}.`) && t.includes(`You said ${blind}.`), 'keep or switch to name both numbers');
+    // G-23 B5: the title alone; your number and the offer are on the rail and the buttons
+    // G-24 2b (ruling 287): the test 100 named, "said most", every tied answer named (review 1 of B2);
+    // the lines are the rule's, and the rule's are checked by hand in tests/count.test.ts
+    const answers = values(fieldsFor(card).count.answers);
+    const want = meetTitle(answers, blind);
+    const titles = await b.eval('[...document.querySelectorAll("svg.stage .t-title:not(.call)")].map((x) => x.textContent)');
+    expect(JSON.stringify(titles) === JSON.stringify(want), `card ${card}: keep or switch to say ${JSON.stringify(want)}, got ${JSON.stringify(titles)}`);
+    expect(!t.includes('You said') && !/\bcrowd\b/.test(t.replace(/data-crowd/g, '')), 'keep or switch: no "crowd", no fact line');
+    expect(!t.includes('SIMULATED CROWD'), 'no SIMULATED CROWD on keep or switch (G-23 ruling 246)');
     expect(t.includes(`Keep ${blind}`) && t.includes(`Switch to ${offer}`), 'the two buttons');
     expect(Number(await data(b, 'offer')) === offer, 'the offer on the page to be the one worked out here');
     if (meet === 'keep') await b.press('a');
@@ -114,22 +125,25 @@ async function play(b, card, blind, meet, sure) {
   const p = stored.play;
   deepStrictEqual(p, { blind, crowd, offer, final, kept: meet === 'keep', choice: null, truth });
   const base = countScore(p.final, truth, answers);
-  if (sure.over !== null) expect(base >= 50 === sure.over, `card ${card}: a base of ${base} to be ${sure.over ? '50 or more' : 'under 50'}`);
-  const points = base; // with no lever the step pays its score as it is, under 50 or not
-  const hunch = meetHunch(p.blind, p.offer, p.kept ? 'keep' : 'switch', truth, numberDistance) + 0;
-  const want = stepResult('count', points, { extraHunch: hunch, play: p });
+  if (sure.over !== null) expect(placeOf(card, 'count', base) >= 50 === sure.over, `card ${card}: a number of ${placeOf(card, 'count', base)} to be ${sure.over ? '50 or more' : 'under 50'}`);
+  // G-23 ruling 241: the number is how many in 100 of the crowd the base beats; with no lever it
+  // is paid as it is, under 50 or not. Ruling 245: keep or switch pays no Hunch
+  const points = placeOf(card, 'count', base);
+  const hunch = 0;
+  const want = stepResult('count', points, { play: p });
   expect(stored.dares === undefined, 'no dare stored: none was offered');
   deepStrictEqual(stored, JSON.parse(JSON.stringify(want)));
   expect(Number(await data(b, 'points')) === points && Number(await data(b, 'hunch')) === hunch, 'the reveal to show the stored points and Hunch');
 
   const t = await b.text();
   expect(t.includes(`It was ${truth}.`), 'the reveal to say the truth');
-  if (meet === 'switch') expect(t.includes(`You switched to ${offer}.`) && !t.includes('You and the crowd said'), `card ${card}: the fact line to say you switched to ${offer}`);
-  else if (agreed) expect(t.includes(`You and the crowd said ${blind}`), `card ${card}: the fact line to say you and the crowd said ${blind}`);
-  // what the big number reads is what the step paid into Hands, its score as it is, captioned
-  // OF 100 as Repeat's is; keep or switch's Hunch has its own line
-  expect(stored.hands === points && stored.hunch === hunch, 'Count to pay its score into Hands and keep or switch into Hunch');
-  await paidSays(b, 'Count', { paid: stored.hands, caption: PLAIN_CAPTION, choice: null, right: true, hunch });
+  // G-24 2d: "Spot on." when, and only when, your number was the truth
+  expect(t.includes('Spot on.') === (p.final === truth), `card ${card}: Spot on. only for an exact answer (said ${p.final}, truth ${truth})`);
+  // G-23 B6: the title alone, no fact line
+  expect(!/You switched to|You and the crowd said|You kept|You said/.test(t), `card ${card}: no fact line under the title`);
+  // what the big number reads is what the step paid into Hands, captioned IN 100 (G-23 D4)
+  expect(stored.hands === points && stored.hunch === 0, 'Count to pay its number into Hands, and no Hunch');
+  await paidSays(b, 'Count', { paid: stored.hands, caption: PLAIN_CAPTION, choice: null, right: true });
   expect(Number(await data(b, 'base')) === base, 'the base on the page to be the rules\' base');
   await b.press('next');
   await b.waitFor('document.querySelector("[data-screen]").dataset.screen === "repeat"', 4000, 'Next to reach Repeat');
@@ -140,7 +154,8 @@ const b = await launch();
 try {
   const lines = [];
   // cards 43 and 44: a number that differs from the crowd's; card 45: the crowd's own number
-  lines.push(await play(b, 43, 18, 'keep', { agreed: false, over: true, focus: true }));
+  // G-23 ruling 237 moved the numbers: card 43's truth is 23 (crowd 19), card 44's 18 (crowd 17)
+  lines.push(await play(b, 43, 23, 'keep', { agreed: false, over: true, focus: true }));
   lines.push(await play(b, 44, 13, 'switch', { agreed: false, over: true }));
   lines.push(await play(b, 45, 'crowd', 'switch', { agreed: true, over: null }));
   lines.push(await play(b, 45, 'crowd', 'keep', { agreed: true, over: null }));

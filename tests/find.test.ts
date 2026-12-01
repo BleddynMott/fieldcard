@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { values } from '../src/lib/rules/field';
 import { fieldsFor } from '../src/lib/rules/fields';
-import { placeSoFar, stepResult, STEPS, type StepId, type StepResult } from '../src/lib/rules/for-day';
+import { dayBeforeFind, fieldDay, findBaseOf, placeOf, stepResult, STEPS, type StepId, type StepResult } from '../src/lib/rules/for-day';
 import { dialValue, findCaption, needleKey, RIM_FIT, rimCards, signed, wholeShare } from '../src/lib/rules/for-find';
 import { findYourself } from '../src/lib/rules/read';
 import { dialPoint } from '../src/lib/stage';
@@ -82,19 +82,25 @@ describe('the caption and the signed number', () => {
     }
   });
 
-  it('over 60 cards: the truth is in range and the same twice, and the result built from it is minus the gap, in Hunch', () => {
+  it('over 60 cards (G-23 rulings 241, 243): the truth is your day before Find, and the number is how many in 100 of the crowd guessed further off', () => {
     for (const card of cards) {
       const results: Partial<Record<StepId, StepResult>> = {};
-      for (const s of STEPS) if (s !== 'find') results[s] = stepResult(s, (card * 7 + s.length * 13) % 101);
-      const truth = placeSoFar(card, results);
-      expect(placeSoFar(card, results)).toBe(truth);
+      // every game on the card is before Find (off the card since G-24, ruling 260; its rules stay)
+      for (const s of STEPS) results[s] = stepResult(s, (card * 7 + s.length * 13) % 101);
+      const truth = dayBeforeFind(results);
+      expect(truth).toBe(Math.round(Object.values(results).reduce((t, r) => t + r!.hands + r!.hunch, 0) / 7));
       expect(truth).toBeGreaterThanOrEqual(0);
       expect(truth).toBeLessThanOrEqual(100);
       const guess = (card * 37) % 101;
-      const { gap, hunch } = findYourself(guess, truth);
-      const r = stepResult('find', hunch, { play: { guess, truth, gap } });
+      const { gap } = findYourself(guess, truth);
+      const base = findBaseOf(guess, truth);
+      expect(base).toBe(100 - Math.abs(guess - truth));
+      const n = placeOf(card, 'find', base);
+      const field = fieldDay(card).base.find;
+      expect(n).toBe(base <= 0 ? 0 : Math.round(((field.filter((v) => v < base).length + field.filter((v) => v === base).length / 2) / field.length) * 100));
+      const r = stepResult('find', n, { play: { guess, truth, gap } });
       expect(r.hands).toBe(0);
-      expect(r.hunch).toBe(0 - Math.abs(guess - truth)); // 0 - 0 is +0: a guess that is spot on stores 0, not -0
+      expect(r.hunch).toBe(n);
       expect(['TOO PROUD', 'TOO MODEST', 'SPOT ON']).toContain(findCaption(gap));
     }
   });

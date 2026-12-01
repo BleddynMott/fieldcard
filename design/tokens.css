@@ -35,6 +35,29 @@
   --ink-blue: var(--count);
   --ink-green: var(--repeat);
   --ink-orange: var(--pair);
+  /* ---- INK's look (G-22, I1 and J2): the hung board and its lamps, lit; INK only ---- */
+  --ink-red-light: #ffb4a4;    /* each ink's glass, lit from inside (light) and at its edge (deep) */
+  --ink-blue-light: #c2d0ff;
+  --ink-green-light: #b4f2d2;
+  --ink-orange-light: #ffd0a0;
+  --ink-red-deep: #5e140c;
+  --ink-blue-deep: #17246e;
+  --ink-green-deep: #0c4e30;
+  --ink-orange-deep: #6e300c;
+  --ink-glass-hot: #fffaf0;    /* the filament's glow in the middle of the glass */
+  --ink-wood-light: #6a3e24;   /* the board's frame, stained dark, lit along its top */
+  --ink-wood: #43241a;
+  --ink-wood-deep: #241008;
+  --ink-back-edge: #2a140c;    /* the board's plank back (J2) */
+  --ink-back: #3e2016;
+  --ink-back-deep: #1e0e08;
+  --ink-paper-hot: #fffdf6;    /* the board's paper under the hood's light, to its shaded edge */
+  --ink-paper-edge: #cbbda4;
+  --ink-paper-deep: #8c7a60;
+  --ink-grain: #6a5a44;        /* the paper's grain */
+  --ink-hood-light: #5a5058;   /* the hood: cast iron */
+  --ink-hood: #2c2429;
+  --ink-hood-deep: #140f12;
 
   /* ---- states ---- */
   --truth: #ffffff;          /* the true answer: a white ring, a white beam */
@@ -69,6 +92,7 @@
 
   /* ---- curtains ---- */
   --curtain-dark: #5a0d1e;
+  --curtain-deep: #2a0610;   /* G-24 ruling 278: the deepest valley of a fold */
   --curtain: #b3243a;
   --curtain-light: #d23a4c;
   --curtain-shade: #8a1528;
@@ -255,34 +279,73 @@
   --foot-gap: 150ms;         /* between one footlight clicking on and the next */
   --copied-shows: 1600ms;    /* how long the Share button says Copied */
 
-  /* ---- G-19 clicks: every sound's level (0 to 1 of full), length and pitch, and how long the
-     phone buzzes beside it. Made in the browser by src/lib/click.ts; set by the agent, his ear
-     to tune. --snd-level scales every sound. ---- */
-  --snd-level: 0.6;
-  --snd-press-gain: 0.35;    /* a button sinks: a short bright click */
-  --snd-press-dur: 28ms;
-  --snd-press-hz: 2600;
-  --snd-lamp-gain: 0.55;     /* a lamp clicks on: a burst of noise through a filter */
-  --snd-lamp-dur: 45ms;
-  --snd-lamp-hz: 1700;
-  --snd-thud-gain: 0.9;      /* the lever, a curtain, a sign on its chains: a low falling thud */
-  --snd-thud-dur: 160ms;
-  --snd-thud-hz: 120;
-  --snd-tick-gain: 0.22;     /* a flap turns, a needle or a slide steps: a soft tick */
-  --snd-tick-dur: 14ms;
-  --snd-tick-hz: 4200;
-  --snd-result-gain: 0.3;    /* a result: a rising pair of notes */
-  --snd-result-dur: 140ms;
-  --snd-result-hz: 660;
-  --snd-result-hz-2: 990;
-  --snd-result-gap: 110ms;   /* from the first note to the second */
+  /* ---- G-21 the sound, by object (his picks of 29 Nov): recordings in src/assets/sound/, played by
+     src/lib/click.ts. Each file is already set to its section's loudness (design/sound/SOURCES.md),
+     so a gain of 1 is as heard on the listening page. --snd-level scales every sound. ---- */
+  --snd-level: 1;
+  --snd-press-gain: 1;       /* a button sinks: a typewriter key */
+  --snd-lamp-gain: 1;        /* a lamp clicks on, a pick: a searchlight switching on */
+  --snd-lamp-dur: 700ms;     /* the searchlight is cut here, so quick taps do not pile up */
+  --snd-lamp-fade: 300ms;    /* its fade before the cut */
+  --snd-tick-gain: 1;        /* a flap turns, a slide steps: one flap */
+  --snd-flaps-gain: 1;       /* a flap number turns over: the board's run */
+  --snd-flaps-bell-at: 910ms; /* the small bell as the run lands (as on round 4's page) */
+  --snd-flaps-bell-gain: 0.8;
+  --snd-right-gain: 1;       /* right, known at once: a bell */
+  --snd-wrong-gain: 1;       /* wrong, known at once: a buzzer */
+  --snd-lever-gain: 1;       /* the lever to Bank: a steel lever */
+  --snd-double-bell-at: 430ms; /* to Double: the boxing-ring bell after the lever (as on round 4's page) */
+  --snd-double-bell-gain: 1;
+  --snd-sign-gain: 1;        /* a game's sign comes down: a snare roll */
+  --snd-curtain-gain: 1;     /* the curtain comes down */
+  --snd-needle-gain: 1;      /* Find's needle runs to its place: clockwork and a chime */
+  --snd-clock-gain: 1;       /* a needle pushed a step by finger: a clockwork tick */
+  --snd-clock-dur: 250ms;    /* cut here, so each tick is short */
+  --snd-clock-gap: 60ms;     /* at most one tick in this, so a fast push never piles them up */
+  --snd-clock-fade: 100ms;
+  --snd-crowd-mid: 40;       /* beat fewer than this: a few hands; from here, a theatre's applause */
+  --snd-crowd-high: 80;      /* from here: a standing ovation */
+  --snd-crowd-dur-min: 1500ms; /* the crowd's length at 0 beaten ... */
+  --snd-crowd-dur-max: 6000ms; /* ... and at 100 */
+  --snd-crowd-gain-min: 0.25; /* his ear, 29 Nov: the clapping was too loud and abrasive */
+  --snd-crowd-gain-max: 0.55;
+  --snd-crowd-in: 250ms;     /* the crowd swells in, not all at once */
+  --snd-crowd-after-lever: 150ms; /* after a lever, the crowd waits this long past the lever's last sound */
+  --snd-crowd-fade-min: 500ms;
+  --snd-crowd-fade-max: 2000ms;
+  --snd-house-gain: 1;       /* the house: the pit band waiting, under every screen */
+  --snd-house-settle: 0.09;  /* its share while a game is played */
+  --snd-house-lift: 2.2;     /* its share on a result */
+  --snd-house-ramp: 300ms;   /* how fast it moves between them (a time constant) */
+  --snd-house-in: 800ms;     /* how fast it comes in on the first touch (a time constant) */
+  --snd-house-out: 1200ms;   /* stopped this long after the mute lamp turns it off */
   --buzz-press: 8ms;
   --buzz-lamp: 10ms;
-  --buzz-thud: 25ms;
   --buzz-tick: 5ms;
-  --buzz-result: 15ms;
-  --snd-noise-len: 200ms;    /* the noise every burst is cut from: longer than any burst */
-  --snd-band-q: 4;           /* how narrow a burst's band filter is */
-  --snd-thud-fall: 0.5;      /* a thud falls to this share of its pitch */
+  --buzz-flaps: 12ms;
+  --buzz-right: 12ms;
+  --buzz-wrong: 25ms;
+  --buzz-lever: 30ms;
+  --buzz-double: 45ms;
+  --buzz-sign: 15ms;
+  --buzz-curtain: 20ms;
+  --buzz-needle: 10ms;
+  --buzz-clock: 5ms;
+  --buzz-crowd: 15ms;
   --snd-touch-window: 1000ms; /* a sound a screen makes as it opens plays only this soon after a touch */
+  --lever-throw: 70ms;       /* the lever, let go past its catch, slams to its stop in this */
+  --lever-recoil: 6deg;      /* and kicks back this far off the stop */
+  --lever-recoil-dur: 220ms; /* and settles in this */
+  --ease-throw: cubic-bezier(.5, 0, 1, 1); /* the slam: it speeds up into the stop */
+
+  /* ---- G-24 the instruction card over the curtains: tokens its task adds go under this line ---- */
+  --dur-card-out: 280ms;     /* Ready: the card fades and lifts off the curtains; an arriving card (Seek's) fades in over this */
+  --dur-curtain: 1100ms;     /* then the top of each curtain's middle edge draws back to the wing in this; the hem trails (up to --dur-curtain-trail more) */
+  --ease-curtain: cubic-bezier(.55, 0, .25, 1); /* slow to start, as heavy cloth, then gathers in */
+  --card-lift: -14px;        /* how far the card rises as it fades */
+  --curtain-gather: .22;     /* a drawn curtain bunches to this share of its width, a plain number or a % (ruling 278: heavier cloth, was .14) */
+  --dur-curtain-stagger: 300ms; /* ruling 278: the cloth by the wing waits this long before it moves */
+  --dur-curtain-trail: 500ms;   /* ruling 278: the hem may swing on this long after the top has drawn back */
+  --dur-countdown: 650ms;    /* Long jump: each of the three lamps before the light runs (G-24 4b) */
+  --dur-offer-beat: 840ms;   /* Stop: the dark beat after the look is answered, so a slow double tap lands before the light runs (review 2) */
 }

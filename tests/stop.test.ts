@@ -2,7 +2,7 @@
 // over 60 cards the same output twice and in range.
 import { describe, expect, it } from 'vitest';
 import { columns } from '../src/lib/stage';
-import { openStopPoints, openStopScore, stopFields } from '../src/lib/rules/for-stop';
+import { openStopPoints, openStopScore, openStopSides, stopFields, stopHeadline } from '../src/lib/rules/for-stop';
 import { BAR, crowdedThird, goScores, stopColumn } from '../src/lib/rules/for-stop-reveal';
 
 const cards = Array.from({ length: 60 }, (_, i) => i + 1);
@@ -109,6 +109,50 @@ describe("the reveal's fact", () => {
       expect(['left', 'middle', 'right']).toContain(a!.third);
       expect(a!.share).toBeGreaterThanOrEqual(33);
       expect(a!.share).toBeLessThanOrEqual(100);
+    }
+  });
+});
+
+describe("G-24 1d: the reveal's headline says which side more of the test 100 stopped on (ruling 259, revised after review 1)", () => {
+  it('by hand: busier, quieter, and as many each way, with ties on neither side', () => {
+    // a field bunched at 0.5: you alone at 0.05 are quieter than all of them
+    const bunch = Array.from({ length: 20 }, () => 0.5);
+    expect(openStopSides(0.05, bunch)).toEqual({ busier: 20, same: 0, quieter: 0 });
+    expect(stopHeadline(0.05, bunch)).toEqual(['More stopped', 'somewhere busier.']);
+    // you in the bunch: everyone as busy as you; the score's half-points make 50, the headline says neither
+    expect(openStopSides(0.5, bunch)).toEqual({ busier: 0, same: 20, quieter: 0 });
+    expect(Math.round(openStopScore(0.5, bunch))).toBe(50);
+    expect(stopHeadline(0.5, bunch)).toEqual(['As many busier', 'as quieter.']);
+    // nobody else played
+    expect(stopHeadline(0.5, [])).toEqual(['Nobody else', 'played today.']);
+    // the window is 0.03 (config games.json openWindow), so these clumps do not touch each other
+    const at = (x: number, n: number) => Array.from({ length: n }, () => x);
+    // you in a clump of 10 at 0.5; ten others alone, spread out: as busy as you 10, quieter 10
+    const quiet = [...at(0.5, 10), 0.2, 0.25, 0.3, 0.35, 0.4, 0.6, 0.65, 0.7, 0.75, 0.8];
+    expect(openStopSides(0.5, quiet)).toEqual({ busier: 0, same: 10, quieter: 10 });
+    expect(Math.round(openStopScore(0.5, quiet))).toBe(25); // (0 + 10 / 2) / 20
+    expect(stopHeadline(0.5, quiet)).toEqual(['More stopped', 'somewhere quieter.']);
+    // the ruling's tie case: 4 busier, 2 as busy, 4 quieter scores 50 and says neither side
+    const even = [...at(0.5, 2), ...at(0.8, 4), 0.1, 0.2, 0.3, 0.4];
+    expect(openStopSides(0.5, even)).toEqual({ busier: 4, same: 2, quieter: 4 });
+    expect(Math.round(openStopScore(0.5, even))).toBe(50);
+    expect(stopHeadline(0.5, even)).toEqual(['As many busier', 'as quieter.']);
+    // 6 busier, 4 as busy, 3 quieter: busier
+    const busy = [...at(0.5, 4), ...at(0.8, 6), ...at(0.2, 3)];
+    expect(openStopSides(0.5, busy)).toEqual({ busier: 6, same: 4, quieter: 3 });
+    expect(stopHeadline(0.5, busy)).toEqual(['More stopped', 'somewhere busier.']);
+  });
+
+  it('over 60 cards: the sides add up to the field, and the score is (busier + same / 2) over the field', () => {
+    for (let card = 1; card <= 60; card++) {
+      const field = stopFields(card)[0];
+      for (const pos of [0.03, 0.27, 0.5, 0.81, 0.99]) {
+        const s = openStopSides(pos, field);
+        expect(s.busier + s.same + s.quieter).toBe(field.length);
+        expect(openStopScore(pos, field)).toBeCloseTo(((s.busier + s.same / 2) / field.length) * 100, 9);
+        const h = stopHeadline(pos, field);
+        expect(h).toEqual(s.busier > s.quieter ? ['More stopped', 'somewhere busier.'] : s.quieter > s.busier ? ['More stopped', 'somewhere quieter.'] : ['As many busier', 'as quieter.']);
+      }
     }
   });
 });

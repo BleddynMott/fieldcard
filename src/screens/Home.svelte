@@ -13,23 +13,19 @@
   let {
     card,
     date,
-    firstTime,
     started = false,
     closed = false,
     saving = true,
     opensOn,
-    day = 0,
     results = {},
     onplay,
   }: {
     card: number | null;
     date: string;
-    firstTime: boolean;
     started?: boolean;
     closed?: boolean;
     saving?: boolean;
     opensOn: string;
-    day?: number;
     /** what has been played today: the footlights light with it (G-18 FL1) */
     results?: Partial<Record<StepId, StepResult>>;
     onplay: () => void;
@@ -54,10 +50,13 @@
       members.push({ x, y: yy, s, lit, tilt: lit ? (rng() - 0.5) * 14 : 0 });
     }
   });
-  const line = $derived(card === null ? `CARD 1 OPENS ${opensOn}` : `CARD ${card} · ${date}`);
-  const note = $derived(
-    card === null ? '' : closed ? `Card ${card} is done. The next opens at midnight.` : !saving ? 'This browser is not saving, so a reload starts again.' : firstTime ? 'Eight quick games, in three acts.' : '',
-  );
+  // G-24 C2 and 9b (his picks): the date alone on the sign; the test 100 named once, under it, in
+  // his sentence, before you play; no card number, day count or SIMULATED CROWD (ruling 252)
+  const line = $derived(card === null ? `CARD 1 OPENS ${opensOn}` : date);
+  const note = $derived(card === null ? '' : closed ? 'Today’s games are done. New ones at midnight.' : !saving ? 'This browser is not saving, so a reload starts again.' : '');
+  const INTRO = ['100 test players played these games.', 'Beat as many as you can: a score', 'out of 100 on each.'];
+  // shown to anyone yet to start, a browser that cannot save included, with its warning under it (review 1)
+  const intro = $derived(card !== null && !closed && !started);
 </script>
 
 <Stage label="Fieldcard">
@@ -107,15 +106,17 @@
       {/if}
     </g>
   {/each}
-  <!-- G-18 FL1: the day ahead, a footlight a game (eight since G-20) on the stage's edge; lit for games played -->
-  {#if card !== null}<Footlights y={502} {results} at={null} labels />{/if}
+  <!-- G-18 FL1: the day ahead, a footlight a game (seven since G-24) on the stage's edge; lit for games played -->
+  {#if card !== null}<Footlights y={502} {results} at={null} />{/if}
   <rect y="560" width="390" height="160" fill="url(#fc-shade)" opacity=".7" />
 
-  {#if note}<text x="195" y="592" class="t-body note mid">{note}</text>{/if}
+  {#if intro}
+    {#each INTRO as l, i (i)}<text x="195" y={(note ? 562 : 584) + i * 23} class="t-body line cream mid" data-intro>{l}</text>{/each}
+    {#if note}<text x="195" y="634" class="t-body note mid">{note}</text>{/if}
+  {:else if note}<text x="195" y="606" class="t-body note mid">{note}</text>{/if}
   {#if card !== null && !closed}
-    <Button y={606} label={started ? `Carry on card ${card}` : `Play card ${card}`} onclick={onplay} id="play" />
+    <Button y={intro ? 648 : 624} label={started ? 'Carry on' : 'Play'} onclick={onplay} id="play" />
   {/if}
-  {#if day > 0}<Dots x={195} y={700} text={`DAY ${day}`} size="s" wide />{/if}
   <!-- G-19 part D: the mute lamp, on the left curtain under the pelmet -->
   <SoundLamp x={40} y={92} />
 </Stage>

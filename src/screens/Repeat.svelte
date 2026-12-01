@@ -4,15 +4,15 @@
   // you clear, bank what you hold or go on for more; a miss loses it. The pattern and its timings
   // are the signed game (lib/events/repeat.ts, config/games.json); every number shown is from
   // lib/rules/for-repeat.ts, on repeatScore. Rulings 40 to 49 in tasks/G-09-repeat.md.
-  // G-18 FL1: it opens on its sign with its rule by the thumb; a footlight a game on its stage.
+  // G-24 B2 (3a, ruling 272): it opens on its card over the closed curtains, the wall drawn behind
+  // them; once open, only the calls Watch. and Your turn. (ruling 288).
+  import { tick } from 'svelte';
   import { click } from '../lib/click';
   import Apron from '../components/stage/Apron.svelte';
   import Bulb from '../components/stage/Bulb.svelte';
-  import Button from '../components/stage/Button.svelte';
-  import Dots from '../components/stage/Dots.svelte';
   import FlapNumber from '../components/stage/FlapNumber.svelte';
   import Footlights from '../components/understood/Footlights.svelte';
-  import Opening from '../components/understood/Opening.svelte';
+  import CurtainCard from '../components/understood/CurtainCard.svelte';
   import Heads from '../components/stage/Heads.svelte';
   import House from '../components/stage/House.svelte';
   import Lens from '../components/stage/Lens.svelte';
@@ -26,7 +26,7 @@
   import { repeatParams } from '../lib/config';
   import { generateRepeat, roundLengths } from '../lib/events/repeat';
   import { pressOrClick } from '../lib/press';
-  import { stepResult, type StepId, type StepResult } from '../lib/rules/for-day';
+  import { PLAIN_CAPTION, stepResult, type StepId, type StepResult } from '../lib/rules/for-day';
   import { repeatEnd, repeatOffer, type RepeatEnd } from '../lib/rules/for-repeat';
   import type { RepeatOutcome } from '../lib/rules/dare';
   import { CX10 } from '../lib/stage';
@@ -90,8 +90,12 @@
   const later = (fn: () => void, ms: number) => timers.push(setTimeout(fn, ms));
   $effect(() => () => timers.forEach(clearTimeout));
 
-  function begin() {
+  let keyed = false; // Ready came from a keyboard: the first lamp takes the focus on your turn
+  let root = $state<SVGGElement>();
+  /** The curtains are open: the first pattern plays. */
+  function begin(byKey = false) {
     if (phase !== 'ready') return;
+    keyed = byKey;
     onstart();
     play();
   }
@@ -154,12 +158,14 @@
       inputMs += performance.now() - turnAt;
       phase = 'pause';
       said = 'Missed';
+      click('wrong'); // a wrong lamp is known at once (G-21 W3)
       settle('failed');
       later(show, tokenMs('--dur-step'));
       return;
     }
     tapped += 1;
     if (tapped < len) return;
+    click('right'); // the whole run right (G-21 W3)
     inputMs += performance.now() - turnAt;
     // the round is counted when the pause ends, so its bulbs stay lit through it
     phase = 'pause';
@@ -171,7 +177,7 @@
       if (cleared >= lengths.length) return show();
       dares.offered += 1;
       pressed = -1;
-      said = 'Bank or go on?';
+      said = 'Stop here, or one more?';
       phase = 'bank';
     }, tokenMs('--dur-step'));
   }
@@ -206,7 +212,14 @@
     play();
   }
 
-  const label = $derived(phase === 'bank' ? 'Repeat: bank or go on' : phase === 'end' ? 'Repeat: how it ended' : phase === 'watch' ? 'Repeat: watch' : phase === 'ready' ? 'Repeat' : 'Repeat: your turn');
+  // from a keyboard (Ready keyed), the focus follows the play: the first lamp on each of your
+  // turns, Stop on the stop-or-more screen (as B1's games; review 1 of B2)
+  $effect(() => {
+    const want = phase === 'turn' ? '[data-btn=lamp-0]' : phase === 'bank' ? '[data-btn=a]' : null;
+    if (keyed && want) tick().then(() => root?.querySelector<SVGGElement>(want)?.focus({ preventScroll: true }));
+  });
+
+  const label = $derived(phase === 'bank' ? 'Repeat: stop here, or one more?' : phase === 'end' ? 'Repeat: how it ended' : phase === 'watch' ? 'Repeat: watch' : phase === 'ready' ? 'Repeat' : 'Repeat: your turn');
   const flap = (n: number) => (String(n).length > 2 ? { w: 84, gap: 7 } : { w: 122, gap: 26 });
 </script>
 
@@ -214,6 +227,7 @@
 
 <Stage {label}>
   <g
+    bind:this={root}
     data-repeat
     data-state={phase}
     data-round={Math.min(cleared + 1, lengths.length)}
@@ -235,32 +249,25 @@
       <Tag label="REPEAT" {gel} />
 
       <!-- what you hold: one big number over the crowd -->
-      <FlapNumber cx={195} y={148} {value} w={f.w} h={148} gap={f.gap} window />
+      <FlapNumber cx={195} y={148} {value} w={f.w} h={148} gap={f.gap} window run={end?.outcome !== 'failed'} />
       <ellipse cx="195" cy="330" rx="150" ry="16" opacity=".3" filter="url(#fc-blur6)" style="fill:var(--you)" />
 
       {#if offer}
-        <Dots x={195} y={344} text="OF 100 · SIMULATED CROWD" />
-        <Title lines={['Bank or go on?']} />
-        <text x="195" y="372" class="t-body say cream mid">Round {offer.nextRound} makes it {offer.next}.</text>
-        <text x="195" y="398" class="t-body line crowd mid">{offer.inTen === 0 ? 'Fewer than 1' : offer.inTen} in 10 cleared it.</text>
+        <!-- G-24 3b: the question in plain words; the numbers are on the buttons, and the seats show
+             how many of the test 100 cleared the next round -->
+        <Title lines={['Stop here,', 'or one more?']} />
         <House counts={offer.counts} xs={CX10} rows={4} y0={466} dy={40} seed={172} />
         <Footlights y={414} {results} at="repeat" />
         <Shade y={560} />
-        <text x="195" y="618" class="t-body note mid">Miss a round and the {offer.hold} is gone.</text>
-        <TwoButtons y={636} a={`Bank ${offer.hold}`} b="Go on" ona={bank} onb={goOn} />
+        <TwoButtons y={636} a={`Stop: ${offer.hold}`} b={`More: ${offer.next} or 0`} ona={bank} onb={goOn} />
       {:else if end && stored}
-        <Title lines={end.outcome === 'failed' ? ['Missed.'] : end.outcome === 'banked' ? ['Banked.'] : ['Every round', 'cleared.']} />
-        <text x="195" y="372" class="t-body say cream mid" class:lost={end.lost > 0}>
-          {end.outcome === 'failed' ? (end.lost > 0 ? `The ${end.lost} is gone.` : 'A miss pays nothing.') : `You beat ${end.points} in 100.`}
-        </text>
-        <text x="195" y="398" class="t-body line crowd mid">
-          {end.inTen === 0 ? 'Fewer than 1' : end.inTen} in 10 {end.outcome === 'failed' ? `cleared round ${end.round}.` : 'got this far.'}
-        </text>
+        <!-- G-24 3c: what you did, in lamps; the number says the rest -->
+        <Title lines={end.outcome === 'failed' ? (end.cleared > 0 ? [`You repeated ${end.clearedLen},`, 'then missed.'] : ['Missed.']) : ['You repeated', `${end.clearedLen} lamp${end.clearedLen === 1 ? '' : 's'}.`]} />
         <House counts={end.counts} you={end.you} xs={CX10} rows={4} y0={466} dy={40} seed={172} rise />
         <Footlights y={414} {results} at="repeat" />
         <Shade y={560} />
         <!-- what the step paid at the left, Next at the right, as on every reveal (ruling 123) -->
-        <Score value={stored.hands} caption="OF 100" />
+        <Score value={stored.hands} caption={PLAIN_CAPTION} better />
         <NextButton onclick={next} />
       {/if}
     {:else}
@@ -290,13 +297,23 @@
       <Footlights y={490} {results} at="repeat" />
       <Shade top={130} />
 
+      <!-- ruling 273: the tag from the first frame, behind the curtains too -->
+      <Tag label="REPEAT" {gel} />
       {#if phase === 'ready'}
-        <Shade y={560} />
-        <Opening step="repeat" line="Watch the lamps, then press them back." y={612} />
-        <Button y={630} label="Ready" onclick={begin} id="ready" />
+        <CurtainCard step="repeat" lines={['Watch the lamps light up,', 'then tap them in order.']} onready={begin}>
+          {#snippet picture()}
+            <!-- G-24 3a: three lamps of the wall, numbered in the order they light -->
+            <g data-example transform="translate(0 40)">
+              {#each [[95, 2], [195, 1], [295, 3]] as [x, k] (x)}
+                <Lens {x} y={250} r={30} {gel} state={k === 1 ? 'on' : 'off'} />
+                <text x={x} y={326} class="t-dots dots-m mid" style="fill:var(--amber)" data-order={k}>{k}</text>
+              {/each}
+            </g>
+          {/snippet}
+        </CurtainCard>
       {:else}
-        <Tag label="REPEAT" {gel} />
-        <text x="195" y="612" class="t-body line cream mid" data-line>{phase === 'watch' ? 'Watch.' : 'Your turn: press them back.'}</text>
+        <!-- ruling 288: the two calls stay: they say when to tap -->
+        <text x="195" y="612" class="t-body line cream mid" data-call>{phase === 'watch' ? 'Watch.' : 'Your turn.'}</text>
         {#each lamps as l (l.cell)}
           <g
             class="hit"
@@ -337,9 +354,5 @@
   .hit:focus-visible circle {
     stroke: var(--white);
     stroke-width: var(--line-truth);
-  }
-  /* what a miss cost, with its number */
-  .lost {
-    fill: var(--lose);
   }
 </style>

@@ -5,10 +5,10 @@ import { FLATS } from '../src/components/hideseek/flats';
 import { BACK_Y, FRONT, FRONT_Y, HZ, inside, narrow, onPlayground, ringPath, ringPoints, standing, toFloor, toStage } from '../src/components/hideseek/floor';
 import { values } from '../src/lib/rules/field';
 import { fieldsFor } from '../src/lib/rules/fields';
-import { dared, rightFor, stepResult } from '../src/lib/rules/for-day';
+import { dared, placeOf, rightFor, stepResult } from '../src/lib/rules/for-day';
 import { hideSeekPoints } from '../src/lib/rules/for-events';
-import { biggestCrowd, cardCounts, hideCounts, hideSeekOutcome, hideSeekReveal, hideSeekTitle, TOP_CARDS, type HideSeekReveal } from '../src/lib/rules/for-hideseek';
-import { generatePlayground, hideScore, seekScore, spotsFound } from '../src/lib/rules/hideseek';
+import { biggestCrowd, cardCounts, hideCounts, hideSeekLines, hideSeekOutcome, hideSeekReveal, hideSeekTitle, TOP_CARDS, type HideSeekReveal } from '../src/lib/rules/for-hideseek';
+import { generatePlayground, hidePoints, hideScore, mostOneTapFinds, seekPoints, seekScore, spotsFound } from '../src/lib/rules/hideseek';
 import { rules } from '../src/lib/rules/params';
 
 const cards = Array.from({ length: 60 }, (_, i) => i + 1);
@@ -189,26 +189,32 @@ describe('a play, scored by the rules', () => {
       const look = onPlayground({ x: F.playground[(card * 5) % P.spots].x + 0.03, y: F.playground[(card * 5) % P.spots].y - 0.02 });
       const hide = hideScore(spot, values(F.seeks));
       const seek = seekScore(look, values(F.hides));
-      const base = hideSeekPoints(hide, seek);
-      const right = rightFor('hideseek', { base });
+      const hp = Math.round(hidePoints(spot, values(F.seeks), F.playground));
+      const sp = Math.round(seekPoints(look, values(F.hides)));
+      const base = hideSeekPoints(hp, sp);
+      // G-23 ruling 241: the number is how many in 100 of the crowd that base beats
+      const place = placeOf(card, 'hideseek', base);
+      const right = rightFor('hideseek', { base: place });
       for (const choice of ['bank', 'double'] as const) {
         const o = hideSeekOutcome(card, spot.id, look, choice);
         expect(o).toEqual(hideSeekOutcome(card, spot.id, look, choice));
         expect(o.base).toBe(base);
+        expect(o.place).toBe(place);
         expect(o.right).toBe(right);
-        expect(o.right).toBe(base >= 50);
+        expect(o.right).toBe(place >= 50);
         expect(o.hide).toBe(Math.round(hide));
         expect(o.seek).toBe(Math.round(seek));
-        expect(o.points).toBe(dared(base, right, choice));
-        // the signed rule, whole: bank pays the base if right and 0 if wrong; double 2 x base or - base
-        expect(o.points).toBe(choice === 'bank' ? (right ? base : 0) : right ? 2 * base : -base);
+        expect([o.hidePoints, o.seekPoints]).toEqual([hp, sp]);
+        expect(o.points).toBe(dared(place, right, choice));
+        // the signed rule, whole: bank pays the number if right and 0 if wrong; double twice it or minus it
+        expect(o.points).toBe(choice === 'bank' ? (right ? place : 0) : right ? 2 * place : place === 0 ? 0 : -place);
         expect(o.points).toBeGreaterThanOrEqual(-100);
         expect(o.points).toBeLessThanOrEqual(200);
         const taken = choice === 'double' ? 1 : 0;
         expect(o.result).toEqual(
           stepResult('hideseek', o.points, {
             dares: { taken, offered: 1, cameOff: taken && right ? 1 : 0 },
-            play: { spot: spot.id, seek: look, hide: Math.round(hide), seekScore: Math.round(seek), choice },
+            play: { spot: spot.id, seek: look, hide: Math.round(hide), seekScore: Math.round(seek), hidePoints: hp, seekPoints: sp, choice },
           }),
         );
         // Hide and Seek is Hunch (G-06 ruling 10)
@@ -249,8 +255,8 @@ describe('with no lever offered (G-18: one lever a day)', () => {
       expect(plain.base).toBe(banked.base);
       expect(plain.hide).toBe(banked.hide);
       expect(plain.seek).toBe(banked.seek);
-      expect(plain.points).toBe(plain.base); // not 0 when under 50, as a bank would be
-      expect(plain.result).toEqual(stepResult('hideseek', plain.base, { play: { spot: spot.id, seek: look, hide: plain.hide, seekScore: plain.seek } }));
+      expect(plain.points).toBe(plain.place); // not 0 when under 50, as a bank would be
+      expect(plain.result).toEqual(stepResult('hideseek', plain.place, { play: { spot: spot.id, seek: look, hide: plain.hide, seekScore: plain.seek, hidePoints: plain.hidePoints, seekPoints: plain.seekPoints } }));
       expect(plain.result.dares).toBeUndefined();
     }
   });
@@ -288,5 +294,63 @@ describe("the reveal's title says the same kind of thing as the plates (G-20 rul
         expect(t[0].startsWith('Your')).toBe(v.counts[mine] === most);
       }
     }
+  });
+});
+
+describe('each half against the best there was (G-23 ruling 233)', () => {
+  const R = { ...P, seekRadius: 0.16 };
+  const pg = [
+    { x: 0.2, y: 0.2 },
+    { x: 0.5, y: 0.5 },
+    { x: 0.8, y: 0.8 },
+  ];
+  it('Hide: 100 behind the quietest piece, 0 behind the busiest, in between by looks', () => {
+    const looks = [...Array(6).fill(pg[0]), ...Array(3).fill(pg[1]), pg[2]]; // 6, 3 and 1 look
+    expect(hidePoints(pg[0], looks, pg, R)).toBe(0);
+    expect(hidePoints(pg[2], looks, pg, R)).toBe(100);
+    expect(hidePoints(pg[1], looks, pg, R)).toBeCloseTo(60, 9); // (6 - 3) / (6 - 1)
+    expect(hidePoints(pg[0], [], pg, R)).toBe(50); // an empty field, as the raw share
+    expect(hidePoints(pg[0], Array(4).fill(pg[1]), [pg[0], pg[2]], R)).toBe(100); // nobody looked anywhere it could be
+  });
+  it('Seek: lighting the biggest crowd one look could light is 100; an empty piece 0', () => {
+    const hid = [...Array(5).fill(pg[0]), ...Array(2).fill(pg[1])];
+    expect(mostOneTapFinds(hid, R)).toBe(5);
+    expect(seekPoints(pg[0], hid, R)).toBe(100);
+    expect(seekPoints(pg[1], hid, R)).toBe(40);
+    expect(seekPoints(pg[2], hid, R)).toBe(0);
+    expect(seekPoints(pg[2], [], R)).toBe(50);
+  });
+  it('a look between two pieces close together can light both, and that is the best there was', () => {
+    const a = { x: 0.4, y: 0.4 };
+    const b = { x: 0.6, y: 0.4 }; // 0.2 apart: one look of reach 0.16 can light both
+    const hid = [...Array(3).fill(a), ...Array(3).fill(b), { x: 0.9, y: 0.9 }];
+    expect(mostOneTapFinds(hid, R)).toBe(6);
+    expect(seekPoints({ x: 0.5, y: 0.4 }, hid, R)).toBe(100);
+    expect(seekPoints(a, hid, R)).toBe(50);
+  });
+  it('over 60 cards: both halves 0 to 100; each card has a hiding place worth 100 and a look worth 100', () => {
+    for (const card of cards) {
+      const F = fieldsFor(card).hideSeek;
+      const hs = F.playground.map((s) => hidePoints(s, values(F.seeks), F.playground));
+      const best = mostOneTapFinds(values(F.hides));
+      for (const h of hs) expect(h >= 0 && h <= 100).toBe(true);
+      expect(Math.max(...hs)).toBe(100);
+      expect(Math.min(...hs)).toBe(0);
+      expect(best).toBeGreaterThanOrEqual(Math.max(...F.playground.map((s) => values(F.hides).filter((h) => Math.hypot(h.x - s.x, h.y - s.y) <= P.seekRadius).length)));
+      for (const s of F.playground) {
+        const v = seekPoints(s, values(F.hides));
+        expect(v >= 0 && v <= 100).toBe(true);
+      }
+    }
+  });
+});
+
+describe('the reveal says both halves, each number once (G-24 5c, ruling 289)', () => {
+  it('your hide: how many looked there; your look: how many hid there', () => {
+    expect(hideSeekLines(100, 96, 16)).toEqual(['Your hide: 4 looked.', 'Your look: 16 hid.']);
+    expect(hideSeekLines(100, 0, 100)).toEqual(['Your hide: 100 looked.', 'Your look: 100 hid.']);
+  });
+  it('with nobody in the field, it says nobody hid, not a flat 50', () => {
+    expect(hideSeekLines(0, 50, 50)).toEqual(['Nobody hid today.']);
   });
 });

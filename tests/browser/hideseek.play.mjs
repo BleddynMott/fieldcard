@@ -4,18 +4,17 @@
 // in Node, from the rules' own functions and the stored `play` record, and must be the same: the
 // screen did not compute the score. The rules are loaded through Vite (they are TypeScript).
 import { expect, launch } from './cdp.mjs';
-import { doubleTapStays, focusIsWhite, heard, noLever, openingSays, railOf, resultSays, rulesServer } from './same.mjs';
+import { cardInPlace, nothingToRead, readyByKey, doubleTapStays, focusIsWhite, heard, noLever, railOf, resultSays, rulesServer } from './same.mjs';
 
 const vite = await rulesServer('hideseek');
 const load = (p) => vite.ssrLoadModule(p);
 const { fieldsFor } = await load('/src/lib/rules/fields.ts');
 const { values } = await load('/src/lib/rules/field.ts');
-const { hideScore, seekScore, spotsFound } = await load('/src/lib/rules/hideseek.ts');
+const { hidePoints, hideScore, seekPoints, seekScore, spotsFound } = await load('/src/lib/rules/hideseek.ts');
 const { hideSeekPoints } = await load('/src/lib/rules/for-events.ts');
-const { doubles, stepBetter, stepResult } = await load('/src/lib/rules/for-day.ts');
+const { doubles, placeOf, stepResult } = await load('/src/lib/rules/for-day.ts');
 expect(!doubles('hideseek'), 'Hide and Seek to offer no lever by the rules');
 const { toStage, onPlayground } = await load('/src/components/hideseek/floor.ts');
-const { rules } = await load('/src/lib/rules/params.ts');
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 // a glowing line is drawn twice, one copy straight after the other: count it once. The game's
@@ -47,10 +46,18 @@ async function play(b, card, kind) {
   const { spot, look } = plan(card, kind);
   await b.goto(`${process.env.BASE}/?card=${card}&at=hideseek`);
   await b.waitFor('document.querySelector("[data-state=hide]")', 8000, 'Hide');
+  // G-24 5b: Hide opens on its card over the closed curtains; a tap on a piece under them does nothing
+  await cardInPlace(b, 'Hide and Seek', 'HIDE AND SEEK', 5, ['Hide where the test 100', "won't look."]);
+  // review 1 of B2: the pieces are out of the tab order under the closed Hide curtains
+  expect((await b.eval('[...document.querySelectorAll("[data-btn^=spot-]")].every((g) => g.getAttribute("tabindex") === "-1")')), 'no piece reachable by Tab under the closed curtains');
+  await b.eval(`(document.querySelector('[data-btn=spot-${spot}]').dispatchEvent(new MouseEvent('click', { bubbles: true })), true)`);
+  expect((await b.eval('document.querySelector("[data-state]").dataset.picked ?? ""')) === '', 'a piece under the closed curtains not to be picked');
+  // Ready from a keyboard: the first piece takes the focus (review 1 of B2)
+  await readyByKey(b, 'Hide', '[data-btn^=spot-]');
   expect((await b.eval('document.querySelectorAll("[data-btn^=spot-]").length')) === F.playground.length, 'twelve pieces to tap');
   expect(await b.eval(sealed), 'nothing of the crowd on Hide');
   expect(words(await b.eval(svgText), 'HIDE') <= 20, 'Hide to keep to 20 words');
-  await openingSays(b, 'Hide and Seek', 'HIDE', 5); // G-18 FL1
+  await nothingToRead(b, 'Hide');
 
   if (kind === 'best') await focusIsWhite(b, 'Hide', `[data-btn=spot-${spot}]`, 'circle');
   // "Hide here" does nothing until a piece is picked
@@ -62,10 +69,38 @@ async function play(b, card, kind) {
   await b.waitFor(`document.querySelector("[data-state]").dataset.picked === "${other}"`, 3000, 'a tap to pick a piece');
   await heard(b, 'Hide', ['lamp'], () => b.press(`spot-${spot}`)); // the pick clicks (G-19 part D)
   await b.waitFor(`document.querySelector("[data-state]").dataset.picked === "${spot}"`, 3000, 'a second tap to move the light');
-  await b.press('hide-here');
-  await b.waitFor('document.querySelector("[data-state=seek]")', 3000, 'Seek after Hide is locked');
+  // reviews 1 and 2 of B2: a double tap on Hide here, about 110 ms apart (80 ms and the taps' own time): its second tap lands where
+  // Seek's Ready is, and the card holds Ready as it comes up, so Seek's card stays closed
+  await b.waitFor('document.querySelector("[data-btn=hide-here]")?.getAttribute("aria-disabled") === "false"', 3000, 'Hide here enabled');
+  await b.sleep(450);
+  if (kind === 'worst') {
+    // review 3 of B2: Hide here pressed by key: Seek's Ready takes the focus when its card comes up
+    await b.eval('(() => { const h = document.querySelector("[data-btn=hide-here]"); h.focus(); h.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); return true; })()');
+    await b.waitFor('document.querySelector("[data-state=seek]")', 3000, 'Seek after Hide is locked by key');
+    await b.waitFor('document.activeElement === document.querySelector("[data-btn=ready]")', 2000, "a keyboard's focus on Seek's Ready");
+  } else {
+    await b.tapStage(195, 661);
+    await b.sleep(80);
+    await b.tapStage(195, 661);
+    await b.waitFor('document.querySelector("[data-state=seek]")', 3000, 'Seek after Hide is locked');
+    // the second tap's place is Seek's Ready (review 3 of B2: else the check proves nothing)
+    const [rx, ry] = await b.stagePoint(195, 661);
+    expect(await b.eval(`!!document.elementFromPoint(${rx}, ${ry})?.closest('[data-btn=ready]')`), "the double tap's place to be Seek's Ready");
+    await b.sleep(300);
+    expect(await b.eval('!!document.querySelector("[data-curtain=closed]")'), "a double tap on Hide here not to open Seek's card unread");
+  }
+  // G-24 5b′ (ruling 261): Seek opens on its own card
+  await cardInPlace(b, 'Hide and Seek, Seek', 'HIDE AND SEEK', 5, ['Now look where you think', 'most of them hid.']);
+  // review 1 of B2: under the closed Seek curtains, nothing of Seek can be played by key: the spot
+  // is out of the tab order, arrows do not move it, Look here does not lock it
+  const under = await b.eval(`(() => { const r = document.querySelector('rect.spot'); const before = r.closest('[data-state]').dataset.seekX; r.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true })); return { tab: r.getAttribute('tabindex'), moved: r.closest('[data-state]').dataset.seekX !== before }; })()`);
+  expect(under.tab === '-1' && !under.moved, 'the follow spot not to be reachable or movable under the closed Seek curtains, got ' + JSON.stringify(under));
+  await b.eval(`(document.querySelector('[data-btn=look-here]')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })), true)`);
+  expect(await b.eval('!!document.querySelector("[data-state=seek]")'), 'Look here not to lock Seek under the closed curtains');
+  await readyByKey(b, 'Seek', 'rect.spot');
   expect(await b.eval(sealed), 'nothing of the crowd on Seek');
   expect(words(await b.eval(svgText), 'SEEK') <= 20, 'Seek to keep to 20 words');
+  await nothingToRead(b, 'Seek');
 
   // "Look here" does nothing until the spot has been moved
   await b.press('look-here');
@@ -92,24 +127,19 @@ async function play(b, card, kind) {
   const shown = await b.eval('(() => { const g = document.querySelector("[data-state=reveal]"); return { result: JSON.parse(g.dataset.result), points: Number(g.dataset.points), crowd: document.querySelectorAll("[data-crowd-card]").length, you: document.querySelectorAll("[data-you-card]").length, hide: document.querySelector("[data-hide]").dataset.hide, seek: document.querySelector("[data-seek]").dataset.seek }; })()');
   const text = await b.text();
   expect(words(await b.eval(svgText), 'HIDE AND SEEK') <= 25, 'the reveal to keep to 25 words');
-  // H2: each half is a plate on the picture, on the stage above its edge
-  expect(text.includes(`${shown.hide} IN 100 LOOKED ELSEWHERE`) && text.includes(`${shown.seek} IN 100 HID WHERE YOU LOOKED`), 'both halves on their plates');
-  // G-20 ruling 182: the title says the same kind of thing as the plates, with its number, and
-  // whose piece it was; worked out here by hand from where everyone hid
+  // H2: each half is a plate on the picture, on the stage above its edge; G-24 5c (ruling 289):
+  // the plates name the half, and the title says both, each number once
+  expect(text.includes('YOUR HIDE') && text.includes('YOUR LOOK') && !text.includes('IN 100 LOOKED HERE') && !text.includes('IN 100 HID HERE'), 'the plates name the halves');
+  const title = `Your hide: ${100 - Number(shown.hide)} looked. | Your look: ${shown.seek} hid.`;
+  // whether this play hid behind the piece the most hid behind, worked out by hand (the plan's branches)
   const hides = values(F.hides);
   const counts = F.playground.map((p) => hides.filter((h) => h.x === p.x && h.y === p.y).length);
-  const most = Math.max(...counts);
-  const tied = counts.filter((n) => n === most).length > 1;
-  const share = Math.round((most / hides.length) * 100);
-  const kindOf = (i) => rules().hideSeek.kinds[F.playground[i].kind];
-  const yours = counts[spot] === most;
-  const title = `${yours ? `Your ${kindOf(spot)}` : `The ${kindOf(counts.indexOf(most))}`} | ${tied ? 'tied for' : 'drew'} the most: | ${share} in 100.`;
+  const yours = counts[spot] === Math.max(...counts);
   expect(text.includes(title), `the title to be "${title}", got: ${text.slice(0, 160)}`);
-  expect(!text.includes('the biggest crowd.'), 'no title without its number');
   const plateYs = await b.eval('[...document.querySelectorAll("[data-plate]")].map((p) => p.querySelector("rect").getBBox().y)');
   expect(plateYs.length === 2 && plateYs.every((y) => y > 140 && y < 536), 'the two plates to sit on the stage, got ' + plateYs);
   const rail = (await railOf(b)).split(' ');
-  expect(rail.length === 8 && rail[4] === 'at' && rail.slice(5).every((s) => s === 'to') && rail.slice(0, 4).every((s) => s !== 'to'), 'eight footlights, the four before played and Hide and Seek marked, got ' + rail.join(' '));
+  expect(rail.length === 7 && rail[4] === 'at' && rail.slice(5).every((s) => s === 'to') && rail.slice(0, 4).every((s) => s !== 'to'), 'seven footlights, the four before played and Hide and Seek marked, got ' + rail.join(' '));
   expect(shown.crowd > 0 && shown.you === 1, 'the crowd\'s cards and your one card to be up');
 
   // the same play, worked out here from the stored record and the rules alone
@@ -119,15 +149,18 @@ async function play(b, card, kind) {
   const mine = F.playground.find((s) => s.id === rec.spot);
   const hide = hideScore(mine, values(F.seeks));
   const seek = seekScore(rec.seek, values(F.hides));
-  const base = hideSeekPoints(hide, seek);
-  const points = base; // with no lever the step pays its score as it is, under 50 or not
-  const expected = stepResult('hideseek', points, { play: { spot: rec.spot, seek: rec.seek, hide: Math.round(hide), seekScore: Math.round(seek) } });
+  // G-23 ruling 233: the points are each half against the best there was; the plates keep the shares
+  const hp = Math.round(hidePoints(mine, values(F.seeks), F.playground));
+  const sp = Math.round(seekPoints(rec.seek, values(F.hides)));
+  const base = hideSeekPoints(hp, sp);
+  // G-23 ruling 241: the number is how many in 100 of the crowd the base beats; with no lever it
+  // is paid as it is, under 50 or not
+  const points = placeOf(card, 'hideseek', base);
+  const expected = stepResult('hideseek', points, { play: { spot: rec.spot, seek: rec.seek, hide: Math.round(hide), seekScore: Math.round(seek), hidePoints: hp, seekPoints: sp } });
   expect(same(shown.result, expected), `the stored result to be the rules' own: stored ${JSON.stringify(shown.result)}, rules ${JSON.stringify(expected)}`);
   expect(shown.points === points, 'the points on the page to be the points stored');
-  // G-18 H2: the big number is what the step paid into Hunch, with the small dial at your place
-  // among the simulated crowd at Hide and Seek, worked out here from the rules
-  const better = stepBetter(card, 'hideseek', shown.result.hunch);
-  await resultSays(b, 'Hide and Seek', { points: shown.result.hunch, better });
+  // G-23 D4: the big number is what the step paid into Hunch, captioned IN 100
+  await resultSays(b, 'Hide and Seek', { points: shown.result.hunch });
   expect(Number(shown.hide) === Math.round(hide) && Number(shown.seek) === Math.round(seek), 'the two halves shown to be the rules\' halves');
   expect(shown.result.hands === 0 && shown.result.hunch === points, 'Hide and Seek to pay into Hunch');
 
@@ -140,15 +173,17 @@ async function play(b, card, kind) {
 const b = await launch();
 try {
   const best = await play(b, 43, 'best');
-  expect(best.base >= 50 && best.points === best.base, 'the best play to pay its score');
-  // the worst play is under 50: it pays that score, where a bank paid 0 and a double lost it
+  // G-23 ruling 233: the best play pays near the top, not near 55 as it did
+  // G-23 ruling 241: and its number, how many in 100 it beats, is near the top too
+  expect(best.base >= 70 && best.points >= 70, 'the best play to score 70 or more and beat 70 or more in 100, got ' + best.base + ', ' + best.points);
+  // the worst play is under 50: it pays its number, where a bank paid 0 and a double lost it
   const worst = await play(b, 46, 'worst');
-  expect(worst.base > 0 && worst.base < 50 && worst.points === worst.base, 'the worst play to pay its score, got ' + worst.points);
+  expect(worst.base >= 0 && worst.base < 20 && worst.points < 20, 'the worst play to pay its number, got ' + worst.points);
   const other = await play(b, 45, 'best');
-  expect(other.points === other.base, 'card 45 to pay its score');
+  expect(other.points >= 50, 'card 45 to pay its number');
   const big = await play(b, 44, 'biggest');
   expect(big.yours && !best.yours, 'one play behind the piece the most hid behind, and one not');
-  console.log(`hideseek: four cards by finger, no lever; the best play paid ${best.points} ("${best.title}"), the worst ${worst.points}, card 45 ${other.points}, card 44 behind the biggest crowd ${big.points} ("${big.title}"); each stored result and title equals the rules worked out in Node`);
+  console.log(`hideseek: four cards by finger and key, no lever; the best play paid ${best.points} ("${best.title}"), the worst ${worst.points}, card 45 ${other.points}, card 44 behind the biggest crowd ${big.points} ("${big.title}"); each stored result equals the rules worked out in Node, and the title says the shares the screen holds`);
 } finally {
   await b.close();
   await vite.close();

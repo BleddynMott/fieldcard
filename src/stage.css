@@ -206,6 +206,18 @@
 .slide {
   transition: transform var(--dur-slide) var(--ease-machine);
 }
+/* G-21 V10: a heavy lever let go past its catch slams to its stop, then kicks back off it */
+.throw {
+  transition: transform var(--lever-throw) var(--ease-throw);
+}
+.recoil.kick {
+  animation: recoil var(--lever-recoil-dur) var(--ease-machine) var(--lever-throw) both;
+}
+@keyframes recoil {
+  35% {
+    transform: rotate(calc(var(--lever-recoil) * var(--dir, 1)));
+  }
+}
 @keyframes click {
   from {
     opacity: 0.2;
@@ -229,8 +241,12 @@
     animation: none;
   }
   .slide,
+  .throw,
   .btn-face {
     transition: none;
+  }
+  .recoil.kick {
+    animation: none;
   }
 }
 

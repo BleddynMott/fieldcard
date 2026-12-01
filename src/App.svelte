@@ -1,7 +1,7 @@
 <script lang="ts">
-  // The card, start to finish: Home, the eight steps in order (lib/run.ts; Sort and the graph read
-  // left the card in G-20, their screens kept off it), the scorecard; going
-  // on into act II or act III by hand, an interval first, which stores nothing (G-18 FL3). Each
+  // The card, start to finish: Home, the seven steps in order (lib/run.ts; Sort and the graph read
+  // left the card in G-20, Find yourself in G-24, their screens kept off it), the scorecard; going
+  // on past game 3 or game 6 by hand, a break first, which stores nothing (G-18 FL3, G-24 A1). Each
   // step's result is stored the moment it is made (one attempt, G-02 R6). A step is marked
   // started when its play begins; left before its end, it counts as played and pays nothing
   // (R11). A reload resumes at the first step not yet played; a finished card opens on its
@@ -12,6 +12,7 @@
   //   ?card=43          play that card, kept in memory only (nothing is stored on the device)
   //   ?at=count         start on that step, with every step before it filled with a middling result
   //   ?at=scorecard     the same, with every step filled
+  import { onMount } from 'svelte';
   import { click, clicks } from './lib/click';
   import Count from './screens/Count.svelte';
   import Find from './screens/Find.svelte';
@@ -27,10 +28,9 @@
   import Stop from './screens/Stop.svelte';
   import { boardDate, cardNumber, dayOfCard, localDay, parseDay } from './lib/card';
   import { config } from './lib/config';
-  import { dayRecord, stepResult, type DayRecord } from './lib/rules/for-day';
+  import { dayRecord, fieldDay, stepResult, type DayRecord } from './lib/rules/for-day';
   import { nextMove, resultsOf, STEPS, type StepId, type StepResult } from './lib/run';
   import { AttemptStore, deviceStore, MemoryKV } from './lib/store';
-  import { streak } from './lib/streak';
   import { tokenMs } from './lib/tokens';
 
   const preview = import.meta.env.DEV || import.meta.env.VITE_PREVIEW === '1';
@@ -51,7 +51,7 @@
   if (card !== null && at) {
     for (const s of STEPS) {
       if (s === at) break;
-      store.record(card, s, stepResult(s, s === 'find' ? -10 : 50, { play: { filled: true } }));
+      store.record(card, s, stepResult(s, 50, { play: { filled: true } })); // every game 50 (G-23: Find is 0 to 100 too)
     }
   }
 
@@ -64,9 +64,6 @@
   const closed = $derived(!!attempt?.finished && !('day' in steps));
   const results = $derived(resultsOf(steps));
   const day = $derived(steps.day as DayRecord | undefined);
-  const streakLine = $derived(card === null ? { current: 0, best: 0, played: 0 } : streak(store.finishedCards(card), card));
-  // the day of your run that today is: the streak so far, counting today once it is finished
-  const dayOfRun = $derived(card === null ? 0 : attempt?.finished ? streakLine.current : card !== null && card > 1 ? streak(store.finishedCards(card - 1), card - 1).current + 1 : 1);
 
   let screen: Screen = $state(initial?.finished && 'day' in initial.steps ? 'scorecard' : 'home');
 
@@ -123,11 +120,32 @@
   }
 
   const start = (s: StepId) => () => save(`${s}:started`, true);
-  // every result sounds its rising pair as it is decided, on the touch that ended the play (G-19 D)
+  // every result brings the crowd in as it is decided, on the touch that ended the play: the more
+  // of everyone you beat, the longer and louder (G-21 R10). Since G-23 (ruling 241) a game's
+  // number is how many in 100 you beat, so it is the number itself, held to 0 to 100 (a double
+  // can pay 200 or less than 0)
   const result = (s: StepId) => (r: StepResult) => {
     save(s, r);
-    click('result');
+    const n = Math.min(100, Math.max(0, r.hands + r.hunch));
+    click('crowd', n);
+    clicks.house('reveal');
   };
+  // the day's simulated field is worked out once, early and off any touch, so the first result's
+  // crowd (which asks how many you beat) is not kept waiting on it (G-21 review 2)
+  onMount(() => void setTimeout(() => {
+    try {
+      if (card !== null) fieldDay(card);
+    } catch {
+      /* the screens meet it themselves */
+    }
+  }, 0));
+  // the house drops away once a game's play begins, swells on its result, and is back as it was
+  // between games and on a game's opening (G-21 A6)
+  $effect(() => {
+    const s = screen;
+    const isStep = (STEPS as readonly string[]).includes(s);
+    clicks.house(!isStep ? 'rest' : s in steps ? 'reveal' : `${s}:started` in steps ? 'play' : 'rest');
+  });
 
   function again() {
     if (card === null) return;
@@ -166,7 +184,7 @@
 
 <div class="screens" class:held>
 {#if card === null || screen === 'home'}
-  <Home {card} {date} {opensOn} {started} {closed} {saving} {results} day={dayOfRun} firstTime={card !== null && !started && !store.playedBefore(card)} onplay={() => next()} />
+  <Home {card} {date} {opensOn} {started} {closed} {saving} {results} onplay={() => next()} />
 {:else if screen === 'stop'}
   <Stop {card} {results} onstart={start('stop')} onresult={result('stop')} onnext={() => next()} />
 {:else if screen === 'count'}
@@ -186,9 +204,9 @@
 {:else if screen === 'interval'}
   <Interval {act} {results} ongo={goOn} />
 {:else if screen === 'scorecard' && day}
-  <ScorecardScreen {card} {day} {results} streakDays={streakLine.current} {preview} onagain={again} />
+  <ScorecardScreen {card} {date} {day} {results} {preview} onagain={again} />
 {:else}
-  <Home {card} {date} {opensOn} {started} closed={true} {saving} {results} day={dayOfRun} firstTime={false} onplay={() => next()} />
+  <Home {card} {date} {opensOn} {started} closed={true} {saving} {results} onplay={() => next()} />
 {/if}
 </div>
 

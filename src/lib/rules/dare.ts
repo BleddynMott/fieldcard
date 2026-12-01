@@ -121,6 +121,27 @@ export function openStopScore(pos: number, field: number[], p = rules().dareStop
   return (s / field.length) * 100;
 }
 
+/** G-24 ruling 259 (revised after review 1): how many of one go's field stopped somewhere busier
+ *  than you, as busy, and quieter, by openStopScore's own comparison, so a headline built on them
+ *  says what the score counted: openStopScore = (busier + same / 2) / field.length x 100. */
+export function openStopSides(pos: number, field: number[], p = rules().dareStop): { busier: number; same: number; quieter: number } {
+  checkPos(pos, 'openStopSides');
+  field.forEach((x) => checkPos(x, 'openStopSides'));
+  checkWindow(p.openWindow, 'openStopSides');
+  const w = p.openWindow;
+  const sorted = field.slice().sort((a, b) => a - b);
+  const mine = business(nearCount(pos, sorted, w), pos, w);
+  const out = { busier: 0, same: 0, quieter: 0 };
+  for (const x of field) {
+    const youNear = pos >= x - w - EDGE && pos <= x + w + EDGE ? 1 : 0;
+    const theirs = business(nearCount(x, sorted, w) - 1 + youNear, x, w);
+    if (theirs > mine) out.busier += 1;
+    else if (theirs === mine) out.same += 1;
+    else out.quieter += 1;
+  }
+  return out;
+}
+
 /** R-19 for every member of one go's field at once, each against the others: exactly
  *  openStopScore(field[i], field without i), in one sort (for the peek line on the simulated field). */
 export function openStopScoresWithin(field: number[], p = rules().dareStop): number[] {

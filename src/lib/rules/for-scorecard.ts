@@ -4,7 +4,6 @@
 // results for what the record does not hold (a left step, a dare that did not come off). Pure.
 // Rulings 110 to 118 in tasks/G-16-scorecard.md.
 import { dayScore, doubles, STEPS, type CardStep, type DayRecord, type StepId, type StepResult } from './for-day';
-import { findCaption } from './for-find';
 import type { Personality } from './layers';
 
 /** A game's name on its footlight: six letters at most, so the card's games fit across a phone
@@ -22,16 +21,20 @@ export const SHORT: Record<StepId, string> = {
   find: 'FIND',
 };
 
-/** Under the scorecard's number, what you said on Find yourself and how far off (G-18 F2): Find
- *  asked for that number, so the scorecard answers it. null where Find was left or not played, or
- *  where its truth is not the scorecard's number (a card finished before F2, scored on the old
- *  truth: the line would not add up under the sentence). */
-export function saidLine(r: StepResult | undefined, better: number): string | null {
-  const p = r?.play as { guess?: unknown; gap?: unknown; truth?: unknown } | undefined;
-  if (!r || r.abandoned || typeof p?.guess !== 'number' || typeof p.gap !== 'number' || p.truth !== better) return null;
-  const cap = findCaption(p.gap);
-  return cap === 'SPOT ON' ? `YOU SAID ${p.guess} · SPOT ON` : `YOU SAID ${p.guess} · ${Math.abs(p.gap)} ${cap}`;
-}
+/** A game's one name, on its sign, its tag and in the breaks (G-24 A1, ruling 263): the same
+ *  name on every screen. The footlights keep SHORT, six letters at most. */
+export const NAME: Record<StepId, string> = {
+  stop: 'STOP',
+  count: 'COUNT',
+  repeat: 'REPEAT',
+  jump: 'LONG JUMP',
+  hideseek: 'HIDE AND SEEK',
+  pair: 'PAIR',
+  sort: 'SORT',
+  read: 'GRAPH',
+  ink: 'INK',
+  find: 'FIND YOURSELF',
+};
 
 /** Each game's stage light (DESIGN.md), as a token name; the graph read uses the game it reads. */
 export const LIGHT: Record<StepId, string> = { stop: 'stop', count: 'count', repeat: 'repeat', jump: 'jump', hideseek: 'hide', pair: 'pair', sort: 'sort', read: 'repeat', ink: 'ink', find: 'find' };
@@ -63,28 +66,26 @@ export function railLamps(results: Partial<Record<StepId, StepResult>>, at: Step
   });
 }
 
-/** G-18 FL3: the card's games in three acts, in the card's order: 3, 3 and 2 since G-20 (ruling
- *  184: INK and Find yourself are act III). */
-export const ACT_SIZES = [3, 3, 2];
+/** G-18 FL3: the card's games in three parts, in the card's order, with a break after the first
+ *  two: 3, 3 and 1 since Find yourself left (G-24 ruling 260: the breaks stay where they were). */
+export const ACT_SIZES = [3, 3, 1];
 export const ACTS: CardStep[][] = ACT_SIZES.map((_, a) => STEPS.slice(ACT_SIZES.slice(0, a).reduce((x, y) => x + y, 0), ACT_SIZES.slice(0, a + 1).reduce((x, y) => x + y, 0)));
-export const ACT_NAME = ['I', 'II', 'III'];
 /** Which act a game is in, 0 to 2; -1 for a step off the card. */
 export const actOf = (step: StepId): number => ACTS.findIndex((a) => (a as StepId[]).includes(step));
 
-/** The interval after an act (FL3): that act's three lamps with what they paid, the points so far
- *  (the day's points from what is played; never your place, which Find yourself asks for), and
+/** The interval after an act (FL3): that act's three lamps with what they paid, the day so far
+ *  (the average of what is played, G-23 ruling 242), and
  *  the next act's games by name. act: 0 or 1 (after the third act comes the scorecard). */
 export function interval(results: Partial<Record<StepId, StepResult>>, act: 0 | 1): { lamps: RailLamp[]; points: number; next: string[] } {
   const all = railLamps(results, null);
-  return { lamps: all.filter((l) => (ACTS[act] as StepId[]).includes(l.step)), points: dayScore(results).points, next: ACTS[act + 1].map((s) => SHORT[s]) };
+  return { lamps: all.filter((l) => (ACTS[act] as StepId[]).includes(l.step)), points: dayScore(results).points, next: ACTS[act + 1].map((s) => NAME[s]) };
 }
 
-/** What a game's sign says under its name: which act and which of its games (G-18 FL3; 3, 3 and 2 since G-20; FL1 said
- *  GAME n OF 9 · n TO GO). */
+/** What a game's sign says under its name: which game of the card it is (G-24 A1, ruling 263; it
+ *  said ACT II · 1 OF 3, which on Stop read as go 1 of 3). Empty for a step off the card. */
 export function signSub(step: StepId): string {
-  const a = actOf(step);
-  if (a < 0) return '';
-  return `ACT ${ACT_NAME[a]} · ${(ACTS[a] as StepId[]).indexOf(step) + 1} OF ${ACTS[a].length}`;
+  const i = (STEPS as readonly StepId[]).indexOf(step);
+  return i < 0 ? '' : `GAME ${i + 1} OF ${STEPS.length}`;
 }
 
 /** A number with a real minus sign, as the look writes a loss ("−10"). */
@@ -133,16 +134,10 @@ export function personalityLine(p: Personality): string {
 
 /**
  * The share text (ruling 115): plain text, words and numbers only, no link, nothing about the
- * card's contents. Three lines (no personality word since G-18). While the field is
- * simulated the text says so.
+ * card's contents. Two lines since G-23 (ruling 242): the card, and the day as the average of the
+ * games. "Simulated crowd" left it with the label (G-24 ruling 252).
  */
 export function shareText(day: DayRecord, card: number): string {
-  const s = day.score;
-  const lines = [
-    `Fieldcard ${card}`,
-    `${signed(s.points)} ${Math.abs(s.points) === 1 ? 'point' : 'points'} · better than ${day.better} in 100${day.simulated ? ' · simulated crowd' : ''}`,
-    `Hands ${signed(s.hands)} · Hunch ${signed(s.hunch)}`,
-  ];
-  // no personality word (G-18, his "161 no"): the scorecard shows none, so its text says none
+  const lines = [`Fieldcard ${card}`, `Day ${signed(day.score.points)} · the average of ${STEPS.length} games`];
   return lines.join('\n');
 }
