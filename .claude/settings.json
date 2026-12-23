@@ -5,7 +5,7 @@
     "hooks": [
      {
       "type": "command",
-      "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.method/bin/capture.py SessionStart",
+      "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.method/bin/capture.py SessionStart || true",
       "timeout": 5
      }
     ]
@@ -16,7 +16,7 @@
     "hooks": [
      {
       "type": "command",
-      "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.method/bin/capture.py SessionEnd",
+      "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.method/bin/capture.py SessionEnd || true",
       "timeout": 5
      }
     ]
@@ -27,7 +27,7 @@
     "hooks": [
      {
       "type": "command",
-      "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.method/bin/capture.py UserPromptSubmit",
+      "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.method/bin/capture.py UserPromptSubmit || true",
       "timeout": 5
      }
     ]
@@ -38,7 +38,7 @@
     "hooks": [
      {
       "type": "command",
-      "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.method/bin/capture.py Stop",
+      "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.method/bin/capture.py Stop || true",
       "timeout": 5
      }
     ]
@@ -49,7 +49,7 @@
     "hooks": [
      {
       "type": "command",
-      "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.method/bin/capture.py StopFailure",
+      "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.method/bin/capture.py StopFailure || true",
       "timeout": 5
      }
     ]
@@ -60,7 +60,7 @@
     "hooks": [
      {
       "type": "command",
-      "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.method/bin/capture.py PostToolUseFailure",
+      "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.method/bin/capture.py PostToolUseFailure || true",
       "timeout": 5
      }
     ]
@@ -71,7 +71,7 @@
     "hooks": [
      {
       "type": "command",
-      "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.method/bin/capture.py PermissionDenied",
+      "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.method/bin/capture.py PermissionDenied || true",
       "timeout": 5
      }
     ]
@@ -82,7 +82,7 @@
     "hooks": [
      {
       "type": "command",
-      "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.method/bin/capture.py PostCompact",
+      "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.method/bin/capture.py PostCompact || true",
       "timeout": 5
      }
     ]
@@ -93,7 +93,7 @@
     "hooks": [
      {
       "type": "command",
-      "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.method/bin/capture.py ConfigChange",
+      "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.method/bin/capture.py ConfigChange || true",
       "timeout": 5
      }
     ]
@@ -117,7 +117,7 @@
     "hooks": [
      {
       "type": "command",
-      "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.method/bin/capture.py InstructionsLoaded",
+      "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.method/bin/capture.py InstructionsLoaded || true",
       "timeout": 5
      }
     ]

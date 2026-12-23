@@ -7,7 +7,7 @@
 
 ## This project
 
-- Fieldcard: a once-a-day phone game in a sports-day look. Build 1 of the build method. No stack yet; G-02 adds it.
+- Fieldcard: a once-a-day phone game in a sports-day look. Build 1 of the build method.
 - Each task is a file in `tasks/`, carrying the lines `Signed:`, `Merge:` and `User can now:`.
 - Every colour, typeface, size, radius, spacing, shadow, line and duration value lives in `design/tokens.css` only.
 - CI's lines: `bash scripts/ci-checks.sh`. Run them before any review and before saying a change is done.
